@@ -244,10 +244,16 @@ try {
             $get = $db->prepare('SELECT data, deleted FROM docs WHERE kind = ? AND id = ?');
             $put = $db->prepare('INSERT OR REPLACE INTO docs (kind, id, data, deleted, seq, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?)');
             $applied = 0;
+            $denied = [];
             foreach ($ops as $op) {
                 $kind = $op['kind'] ?? '';
                 $id = $op['id'] ?? '';
                 if (!in_array($kind, KINDS, true) || !validId($id)) continue;
+                // the building (projects, floors, units) is changed only by administrators; inspectors work on defects
+                if ($kind !== 'defects' && !$isAdmin) {
+                    $denied[] = ['kind' => $kind, 'id' => $id];
+                    continue;
+                }
                 $get->execute([$kind, $id]);
                 $prevRow = $get->fetch();
                 $prev = ($prevRow && !(int) $prevRow['deleted']) ? json_decode((string) $prevRow['data'], true) : null;
@@ -297,7 +303,7 @@ try {
             }
             $db->prepare("UPDATE meta SET v = ? WHERE k = 'seq'")->execute([(string) $seq]);
             $db->exec('COMMIT');
-            out(['ok' => true, 'applied' => $applied, 'seq' => $seq]);
+            out(['ok' => true, 'applied' => $applied, 'denied' => $denied, 'seq' => $seq]);
 
         case 'photo':
             if ($method === 'POST') {

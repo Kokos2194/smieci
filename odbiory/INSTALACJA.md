@@ -74,8 +74,10 @@ W sieci firmowej przez `http://` aplikacja działa w pełni. Tylko praca bez zas
 
 W aplikacji: **Ustawienia** (zębatka) → **Użytkownicy** → **Dodaj**. Wpisz imię i nazwisko, login i hasło (przycisk „Losuj” podpowiada hasło), wybierz uprawnienia:
 
-- **Kontroler:** wpisuje i odhacza usterki, robi zestawienia.
-- **Administrator:** dodatkowo zarządza kontami, widzi historię zmian i może wczytać przykład.
+- **Kontroler:** wpisuje, poprawia i odhacza usterki, robi zestawienia. Nie może zmieniać budynku.
+- **Administrator:** dodatkowo zakłada budowy i zmienia budynek (kondygnacje, klatki, lokale, generator), zarządza kontami i widzi historię zmian.
+
+Jeśli budynek ma zmieniać tylko jedna osoba, tylko ona powinna mieć rolę administratora. Blokadę pilnuje też serwer, więc nie da się jej obejść z telefonu.
 
 Konto osoby, która odchodzi, wyłączasz polem „Konto aktywne”. Jej wpisy zostają.
 
