@@ -37,8 +37,9 @@ Gdy aplikacja jest otwierana z serwera z PHP (np. Synology z Web Station), telef
 2. Skopiuj folder `delegacje` do udostępnionego folderu `web` (`/volume1/web/delegacje`).
 3. W tym folderze skopiuj `config.sample.php` jako `config.php` i wpisz własne hasło (min. 8 znaków).
 4. File Station → `web/delegacje` → Właściwości → Uprawnienia: dodaj użytkownika **http** z prawem Odczyt i Zapis (zaznacz stosowanie do podfolderów).
-5. Web Station → Usługa internetowa → **Serwer domyślny** → Edytuj: wybierz profil PHP 8.2 (jeśli lista jest pusta, najpierw utwórz profil w Ustawieniach skryptów języka internetowego).
-6. Otwórz `https://ADRES-NAS/delegacje/`, wpisz hasło w Ustawieniach i dodaj stronę do ekranu głównego.
+5. Web Station → **Usługa WWW** → Utwórz → Natywna witryna internetowa języka skryptów → PHP. Nazwa `delegacje`, folder dokumentu `web/delegacje`, profil PHP 8.2, serwer HTTP Nginx.
+   Potem **Portal sieciowy** → Utwórz → Portal usługi WWW → usługa `delegacje`, typ **Alias**, alias `delegacje` (adres `https://ADRES-NAS:5001/delegacje/`) albo typ oparty na porcie (np. HTTPS 8443).
+6. Otwórz adres portalu (np. `https://ADRES-NAS:5001/delegacje/`), wpisz hasło w Ustawieniach i dodaj stronę do ekranu głównego.
 
 Dostęp spoza domu: DDNS (`nazwa.synology.me`) + certyfikat Let's Encrypt + przekierowanie portu 443 na routerze, albo Tailscale na NAS i telefonie (bez otwierania portów).
 
