@@ -186,6 +186,12 @@ h1,h2,h3{text-wrap:balance}
 .sh-h .ib:last-child{margin-right:-8px}
 .sh-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-block:16px 20px;display:flex;flex-direction:column;gap:18px}
 .sh-f{display:flex;gap:10px;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+.forms-wrap{display:flex;flex-direction:column;gap:6px}
+.forms{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-pg{display:block;padding:0;margin:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff;aspect-ratio:595.32/841.92;box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:zoom-in}
+.form-pg:hover{border-color:var(--ink-2)}
+.form-pg svg{display:block;width:100%;height:100%}
+.forms-cap{margin:0;font-size:13px;color:var(--ink-2);text-align:center}
 .pv{display:flex;flex-direction:column;gap:14px;align-items:center;background:var(--surface-2)}
 .pv svg{width:100%;max-width:820px;height:auto;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 
@@ -530,11 +536,11 @@ function pdfDoc(pages,title){
 /* ---------- lazy assets ---------- */
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Nie wczytano '+src));document.head.appendChild(s)})}
 const b64buf=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
-let fontsP=null,pdfP=null;
+let fontsP=null,pdfP=null,fontsReady=false;
 function ensureFonts(){
   return fontsP||(fontsP=(window.LIB_SANS?Promise.resolve():loadScript('vendor/liberation-sans.js')).then(async()=>{
     const f=[new FontFace('DelegSans',b64buf(LIB_SANS.regular),{weight:'400'}),new FontFace('DelegSans',b64buf(LIB_SANS.bold),{weight:'700'})];
-    await Promise.all(f.map(x=>x.load()));f.forEach(x=>document.fonts.add(x));
+    await Promise.all(f.map(x=>x.load()));f.forEach(x=>document.fonts.add(x));fontsReady=true;
   }).catch(e=>{fontsP=null;throw e}));
 }
 function ensurePdf(){
@@ -623,6 +629,7 @@ function renderView(){
     if(isCur&&r.v==='deleg'){location.hash='';return}
     if(isCur)top('Delegacje','<span data-sync></span>');else top('Delegacja nr '+esc(noOf(d)),'Archiwum','archiwum');
     app.className='main gut';app.innerHTML=viewDeleg(d);
+    if(!fontsReady)ensureFonts().then(()=>{if($('.form-pg:empty'))render()}).catch(()=>{});
     dock.hidden=false;dock.innerHTML=`<div class="dock-in"><div class="row">
       <button class="btn sm" data-act="preview" data-id="${d.id}">${ic('eye')}Podgląd</button>
       <button class="btn sm" data-act="pdf" data-id="${d.id}">${ic('pdf')}PDF</button>
@@ -649,10 +656,17 @@ function viewDeleg(d,hl){
     <div class="slots-cap"><span>Wiersze tabelki: <b>${used}</b> z ${ROWS}</span>${left<MIN_ROWS?'<span class="full">pełna</span>':`<span>${plForm(left,"został","zostały","zostało")} ${left}</span>`}</div>
     <div class="sum"><span>Razem</span><b>${zlUi(c)}</b></div>
   </section>
+  ${formsHtml(d)}
   ${isCur?otherOpenNote():''}
   <section class="list">${trips||`<div class="empty"><b>Brak wyjazdów</b>Dodaj pierwszy wyjazd przyciskiem na dole.</div>`}</section>
   ${isCur&&d.trips.length?`<button class="link" data-act="close-now" data-id="${d.id}">Zamknij tę delegację i zacznij nową</button>`:''}
   ${!isCur?`<div class="row">${canReopen(d)?`<button class="btn sm" data-act="reopen" data-id="${d.id}">Otwórz ponownie do dopisywania</button>`:''}<button class="btn sm danger" data-act="del-deleg" data-id="${d.id}">Usuń delegację</button></div>`:''}`;
+}
+// small preview of both printed pages, the way the paper form looks; tap opens the full preview
+function formsHtml(d){
+  let pages=['',''];if(fontsReady)try{pages=buildForm(d).map(svgPage)}catch(e){console.error(e)}
+  return `<section class="forms-wrap"><div class="forms">${pages.map((p,i)=>`<button class="form-pg" data-act="preview" data-id="${d.id}" aria-label="Strona ${i+1} druku – powiększ">${p}</button>`).join('')}</div>
+    <p class="forms-cap">Tak wygląda druk · dotknij, aby powiększyć</p></section>`;
 }
 const rowsTxt=n=>n+' '+plForm(n,'wiersz','wiersze','wierszy');
 function otherOpenNote(){const o=openDelegs().slice(1).filter(x=>x.trips.length);if(!o.length)return '';const n=o.reduce((a,x)=>a+x.trips.length,0);
