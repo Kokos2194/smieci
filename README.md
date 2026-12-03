@@ -1,0 +1,24 @@
+# Aplikacje
+
+Trzy niezależne aplikacje na telefon i komputer. Każda leży w swoim folderze i działa sama: można ją skopiować osobno, np. na NAS.
+
+| Folder | Aplikacja | Co robi | Adres |
+|---|---|---|---|
+| [`smieci/`](smieci/) | **Śmieci** | Harmonogram wywozu odpadów 2026 – Gmina Redzikowo | https://kokos2194.github.io/smieci/smieci/ |
+| [`odbiory/`](odbiory/) | **Protokół usterek** | Odbiory budynków: usterki, zdjęcia, zestawienia, PDF. Na NAS-ie praca zespołowa z kontami | https://kokos2194.github.io/smieci/odbiory/ |
+| [`delegacje/`](delegacje/) | **Delegacje** | Polecenie wyjazdu służbowego + rachunek kosztów podróży, PDF i druk 1:1. Na NAS-ie synchronizacja telefon ↔ komputer | https://kokos2194.github.io/smieci/delegacje/ |
+
+Pod adresem https://kokos2194.github.io/smieci/ jest lista wszystkich trzech.
+
+Szczegóły każdej aplikacji są w jej folderze, w pliku `README.md`. Instalacja na Synology: [`odbiory/INSTALACJA.md`](odbiory/INSTALACJA.md) i sekcja „Instalacja na Synology” w [`delegacje/README.md`](delegacje/README.md).
+
+## Dane
+
+Na GitHub Pages dane zostają w przeglądarce na danym urządzeniu (zmiana adresu czy folderu ich nie kasuje, o ile domena jest ta sama). Kopię zapasową każda aplikacja robi do pliku `.json` w Ustawieniach. Na NAS-ie z PHP Odbiory i Delegacje trzymają dane na serwerze.
+
+Hasła i dane z serwera (`delegacje/config.php`, `delegacje/data/`, `odbiory/config.local.php`, `odbiory/data-*/`) nie trafiają do repozytorium.
+
+## Pozostałe pliki w głównym folderze
+
+- `index.html` – lista aplikacji (strona główna).
+- `sw.js` – sprząta po starej wersji Śmieci, która była kiedyś w głównym folderze. Można go usunąć za kilka miesięcy.
