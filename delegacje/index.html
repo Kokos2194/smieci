@@ -57,6 +57,8 @@ h1,h2,h3{text-wrap:balance}
 .top-t h1{margin:0;font:600 21px/1.15 var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top-t.brand h1{font-size:24px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .top-t p{margin:2px 0 0;font-size:13.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-sync].bad{color:var(--warn);font-weight:600}
+.sync-st{margin:0;font-size:14.5px;color:var(--ink-2)}
 .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;background:transparent;border-radius:12px;color:var(--ink);padding:0;text-decoration:none}
 .ib:hover{background:var(--surface-2)}
 .top .back{margin-left:-10px}
@@ -238,23 +240,130 @@ function defaults(){
     legs:{[legKey('SŁUPSK','SZCZECINEK')]:{km:103,min:90},[legKey('SZCZECINEK','KOSZALIN')]:{km:73,min:60},[legKey('KOSZALIN','SŁUPSK')]:{km:65,min:30}}};
 }
 
-/* ---------- storage (localStorage, small JSON) ---------- */
-const KEY='delegacje-v1';
-let S=null,memOnly=false;
+/* ---------- storage: this device (localStorage) + optional sync with the server (api.php on Synology) ---------- */
+// The state is split into documents: settings, prefs, one per delegation (d-<id>) and one per trip (t-<id>).
+// Every document carries its last-change time; the server keeps the newer copy of each, so trips added
+// on the phone and on the computer at the same time are both kept.
+const KEY='delegacje-v1',MKEY='delegacje-meta-v1',PKEY='delegacje-key';
+let S=null,Meta=null,memOnly=false;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){memOnly=true;return null}};
+const lsSet=(k,v)=>{if(memOnly)return true;try{localStorage.setItem(k,v);return true}catch(e){return false}};
+function normalize(src){
+  const s=src&&typeof src==='object'?src:{},d=defaults();
+  const out={delegs:Array.isArray(s.delegs)?s.delegs.filter(x=>x&&x.id&&Array.isArray(x.trips)):[],lastDep:s.lastDep&&typeof s.lastDep==='object'&&!Array.isArray(s.lastDep)?s.lastDep:{},lastRoute:s.lastRoute||null};
+  out.settings=Object.assign(d,s.settings||{});out.settings.legs=Object.assign(defaults().legs,(s.settings&&s.settings.legs)||{});
+  if(!Array.isArray(out.settings.dest))out.settings.dest=defaults().dest;
+  return out;
+}
+function docsFromState(){
+  const m={settings:S.settings,prefs:{lastDep:S.lastDep,lastRoute:S.lastRoute||null}};
+  for(const d of S.delegs){
+    if(!d.closed&&!d.trips.length&&!d.no)continue;          // an empty current delegation is not stored
+    m['d-'+d.id]={id:d.id,no:d.no||'',closed:!!d.closed,closedAt:d.closedAt||null,createdAt:d.createdAt||0};
+    for(const t of d.trips)m['t-'+t.id]=Object.assign({},t,{deleg:d.id});
+  }
+  return m;
+}
+function stateFromDocs(m){
+  const st=normalize({settings:m.settings,lastDep:m.prefs&&m.prefs.lastDep,lastRoute:m.prefs&&m.prefs.lastRoute,delegs:[]}),D=new Map();
+  for(const k in m)if(k.startsWith('d-')){const x=clone(m[k]);if(!x.closedAt)delete x.closedAt;x.trips=[];D.set(x.id,x)}
+  for(const k in m)if(k.startsWith('t-')){const t=clone(m[k]),id=t.deleg;delete t.deleg;let d=D.get(id);if(!d){d={id,no:'',closed:false,createdAt:0,trips:[]};D.set(id,d)}d.trips.push(t)}
+  st.delegs=[...D.values()];return st;
+}
+function ensureCurrent(){if(!current())S.delegs.push(newDeleg())}
 function load(){
-  let raw=null;try{raw=localStorage.getItem(KEY)}catch(e){memOnly=true}
-  try{S=raw?JSON.parse(raw):null}catch(e){S=null}
-  if(!S||!Array.isArray(S.delegs))S={delegs:[],lastDep:{}};
-  const d=defaults();
-  S.settings=Object.assign(d,S.settings||{});S.settings.legs=Object.assign(defaults().legs,(S.settings&&S.settings.legs)||{});
-  if(!Array.isArray(S.settings.dest))S.settings.dest=d.dest;
-  if(!S.lastDep)S.lastDep={};
-  if(!current())S.delegs.push(newDeleg());
+  let j=null;try{j=JSON.parse(lsGet(KEY)||'null')}catch(e){}
+  S=normalize(j);ensureCurrent();
+  try{Meta=JSON.parse(lsGet(MKEY)||'null')}catch(e){Meta=null}
+  if(!Meta||!Meta.u||!Meta.h){   // first start with this version: everything on this device counts as old
+    Meta={u:{},h:{},sent:{},rev:0};const m=docsFromState();for(const k in m){Meta.h[k]=JSON.stringify(m[k]);Meta.u[k]=1}
+  }
+  if(!Meta.sent)Meta.sent={};
+  Sync.key=lsGet(PKEY)||'';
 }
 let warned=false;
-function save(){if(memOnly)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Nie udało się zapisać danych na tym urządzeniu.')}}}
+function persistLocal(){if(!(lsSet(KEY,JSON.stringify(S))&&lsSet(MKEY,JSON.stringify(Meta)))&&!warned){warned=true;toast('Nie udało się zapisać danych na tym urządzeniu.')}}
+// call after every change: marks changed documents and sends them to the server
+function save(){
+  const m=docsFromState(),now=Date.now();let dirty=false;
+  const bump=k=>{Meta.u[k]=Math.max(now,(Meta.u[k]||0)+1);dirty=true};
+  for(const k in m){const s=JSON.stringify(m[k]);if(Meta.h[k]!==s){Meta.h[k]=s;bump(k)}}
+  for(const k of Object.keys(Meta.h))if(!(k in m)){delete Meta.h[k];bump(k)}
+  persistLocal();if(dirty)syncSoon();
+}
 const newDeleg=()=>({id:uid(),no:'',trips:[],closed:false,createdAt:Date.now()});
-const current=()=>S.delegs.find(d=>!d.closed);
+const openDelegs=()=>S.delegs.filter(d=>!d.closed).sort((a,b)=>((b.trips.length>0)-(a.trips.length>0))||((a.createdAt||0)-(b.createdAt||0)));
+const current=()=>openDelegs()[0];
+
+/* ---------- sync ---------- */
+const Sync={avail:false,configured:true,key:'',state:'off',busy:false,again:false,timer:0,pending:null,last:0,msg:''};
+async function api(method,body,q){
+  const r=await fetch('api.php'+(q||''),{method,cache:'no-store',headers:Object.assign({'X-Delegacje-Key':Sync.key},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json()}catch(e){}
+  return {status:r.status,j};
+}
+async function detectServer(){
+  if(location.protocol==='file:')return;
+  try{const r=await fetch('api.php?ping=1',{cache:'no-store'});const j=await r.json();if(j&&j.app==='delegacje'){Sync.avail=true;Sync.configured=!!j.configured}}catch(e){}
+}
+function outgoing(){
+  const m=docsFromState(),docs={};
+  for(const k in Meta.u){const u=Meta.u[k];if(!(u>0))continue;docs[k]=k in m?{u,data:m[k]}:{u,deleted:true}}
+  return docs;
+}
+function syncSoon(ms){if(!Sync.avail||!Sync.key)return;clearTimeout(Sync.timer);Sync.timer=setTimeout(()=>syncNow(false),ms==null?700:ms)}
+async function syncNow(poll){
+  if(!Sync.avail||!Sync.key){paintSync();return}
+  if(Sync.busy){Sync.again=true;return}
+  Sync.busy=true;Sync.state='busy';paintSync();
+  try{
+    const dirty=Object.keys(Meta.u).some(k=>Meta.u[k]>(Meta.sent[k]||0));
+    let res,docs=null;
+    if(poll&&!dirty)res=await api('GET',null,'?rev='+Meta.rev);
+    else{docs=outgoing();res=await api('POST',{docs})}
+    if(res.status===200&&res.j){
+      if(docs)for(const k in docs)Meta.sent[k]=Math.max(Meta.sent[k]||0,docs[k].u);
+      if(!res.j.same&&res.j.docs)receive(res.j);else{Meta.rev=res.j.rev||Meta.rev;persistLocal()}
+      Sync.state='ok';Sync.last=Date.now();Sync.msg='';
+    }else if(res.status===401){Sync.state='auth';Sync.msg='Hasło nie pasuje do tego w pliku config.php na serwerze.'}
+    else if(res.status===503){Sync.state='config';Sync.msg=res.j&&res.j.error==='weak_password'?'W pliku config.php zmień hasło na własne (min. 8 znaków).':'Na serwerze brakuje pliku config.php.'}
+    else{Sync.state='error';Sync.msg=(res.j&&res.j.message)||('Błąd serwera ('+res.status+').')}
+  }catch(e){Sync.state='offline'}
+  Sync.busy=false;paintSync();
+  if(Sync.again){Sync.again=false;syncSoon(100)}
+}
+function receive(srv){Meta.rev=srv.rev||0;if($('.sheet-wrap'))Sync.pending=srv;else applyServer(srv)}
+function applyServer(srv){
+  const local=docsFromState(),docs=srv.docs||{},merged={};let changed=false;
+  for(const k of new Set([...Object.keys(local),...Object.keys(docs)])){
+    const s=docs[k],lu=Meta.u[k]||0,su=s?(+s.u||0):0;
+    if(s&&su>lu){Meta.u[k]=su;Meta.sent[k]=su;changed=true;if(!s.deleted&&s.data)merged[k]=s.data}
+    else if(k in local)merged[k]=local[k];
+  }
+  if(changed){
+    S=stateFromDocs(merged);ensureCurrent();
+    const m=docsFromState();Meta.h={};for(const k in m)Meta.h[k]=JSON.stringify(m[k]);
+  }
+  persistLocal();
+  if(changed)refresh();
+}
+function refresh(){
+  const a=document.activeElement;
+  if(parseHash().v==='settings'&&a&&$('#app').contains(a)&&a.matches('input'))return;   // don't disturb typing
+  render();
+}
+const hhmm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+function syncText(){
+  if(!Sync.avail)return 'Dane tylko na tym urządzeniu';
+  if(!Sync.key)return 'Synchronizacja: wpisz hasło w Ustawieniach';
+  return {busy:'Synchronizuję…',ok:'Zsynchronizowano '+hhmm(Sync.last||Date.now()),auth:'Złe hasło synchronizacji',config:'Serwer nie jest jeszcze skonfigurowany',offline:'Brak połączenia z serwerem · zapisano na urządzeniu',error:'Błąd synchronizacji',off:'Synchronizacja…'}[Sync.state]||'';
+}
+function paintSync(){
+  const bad=Sync.avail&&(!Sync.key||/auth|config|error/.test(Sync.state));
+  $$('[data-sync]').forEach(el=>{el.textContent=syncText();el.classList.toggle('bad',!!bad)});
+  const m=$('#sync-msg');if(m){m.hidden=!Sync.msg;m.textContent=Sync.msg}
+}
 const closedList=()=>S.delegs.filter(d=>d.closed).sort((a,b)=>(b.closedAt||0)-(a.closedAt||0));
 const byId=id=>S.delegs.find(d=>d.id===id);
 
@@ -493,7 +602,8 @@ function openSheet(html,{onMount,onClose,full}={}){
   if(onMount)onMount($('.sheet',w));
   requestAnimationFrame(()=>w.classList.add('in'));
 }
-function closeSheet(){const w=$('.sheet-wrap');if(!w)return;w.remove();document.body.classList.remove('locked');const f=sheetOnClose;sheetOnClose=null;if(f)f()}
+function closeSheet(){const w=$('.sheet-wrap');if(!w)return;w.remove();document.body.classList.remove('locked');const f=sheetOnClose;sheetOnClose=null;if(f)f();
+  if(Sync.pending)setTimeout(()=>{if(Sync.pending&&!$('.sheet-wrap')){const p=Sync.pending;Sync.pending=null;applyServer(p)}},0)}
 let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2800)}
 
 /* ---------- views ---------- */
@@ -503,14 +613,15 @@ function top(title,sub,back){
     <div class="top-t${back?'':' brand'}"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>
     ${back?'':`<a class="ib" href="#archiwum" aria-label="Archiwum delegacji">${ic('archive')}</a><a class="ib" href="#ustawienia" aria-label="Ustawienia">${ic('gear')}</a>`}</div>`;
 }
-function render(){
+function render(){renderView();paintSync()}
+function renderView(){
   const r=parseHash(),app=$('#app'),dock=$('#dock');
   if(r.v==='archive'){top('Archiwum','Zamknięte delegacje','home');app.className='main gut nodock';dock.hidden=true;app.innerHTML=viewArchive()}
   else if(r.v==='settings'){top('Ustawienia','Stałe dane i trasy','home');app.className='main gut nodock';dock.hidden=true;app.innerHTML=viewSettings()}
   else{
     const d=r.v==='deleg'?byId(r.id):current(),isCur=!d.closed;
     if(isCur&&r.v==='deleg'){location.hash='';return}
-    if(isCur)top('Delegacje');else top('Delegacja nr '+esc(noOf(d)),'Archiwum','archiwum');
+    if(isCur)top('Delegacje','<span data-sync></span>');else top('Delegacja nr '+esc(noOf(d)),'Archiwum','archiwum');
     app.className='main gut';app.innerHTML=viewDeleg(d);
     dock.hidden=false;dock.innerHTML=`<div class="dock-in"><div class="row">
       <button class="btn sm" data-act="preview" data-id="${d.id}">${ic('eye')}Podgląd</button>
@@ -538,11 +649,14 @@ function viewDeleg(d,hl){
     <div class="slots-cap"><span>Wiersze tabelki: <b>${used}</b> z ${ROWS}</span>${left<MIN_ROWS?'<span class="full">pełna</span>':`<span>${plForm(left,"został","zostały","zostało")} ${left}</span>`}</div>
     <div class="sum"><span>Razem</span><b>${zlUi(c)}</b></div>
   </section>
+  ${isCur?otherOpenNote():''}
   <section class="list">${trips||`<div class="empty"><b>Brak wyjazdów</b>Dodaj pierwszy wyjazd przyciskiem na dole.</div>`}</section>
   ${isCur&&d.trips.length?`<button class="link" data-act="close-now" data-id="${d.id}">Zamknij tę delegację i zacznij nową</button>`:''}
   ${!isCur?`<div class="row">${canReopen(d)?`<button class="btn sm" data-act="reopen" data-id="${d.id}">Otwórz ponownie do dopisywania</button>`:''}<button class="btn sm danger" data-act="del-deleg" data-id="${d.id}">Usuń delegację</button></div>`:''}`;
 }
 const rowsTxt=n=>n+' '+plForm(n,'wiersz','wiersze','wierszy');
+function otherOpenNote(){const o=openDelegs().slice(1).filter(x=>x.trips.length);if(!o.length)return '';const n=o.reduce((a,x)=>a+x.trips.length,0);
+  return `<p class="note">Na innym urządzeniu, bez połączenia z serwerem, powstała druga otwarta delegacja (${n} ${plForm(n,'wyjazd','wyjazdy','wyjazdów')}). <button class="link" data-act="merge-open">Przenieś te wyjazdy tutaj</button></p>`}
 const canReopen=d=>{const cur=current();return d.closed&&closedList()[0]===d&&cur&&!cur.trips.length};
 function viewArchive(){
   const L=closedList();
@@ -570,6 +684,13 @@ function viewSettings(){
     <div class="legset"><span class="h" style="text-align:left">Odcinek</span><span class="h">km</span><span class="h">czas jazdy</span>${legs}</div>
     <p class="hint">Zmiana dotyczy nowych wpisów. Wyjazdy już wpisane zachowują swoje kilometry i stawkę.</p>
     <button class="btn sm" data-act="apply-current">Przelicz też bieżącą delegację</button>
+  </section>
+  <section class="set-sec"><h2>Synchronizacja</h2>
+    ${Sync.avail?`<p class="hint">Telefon i komputer widzą te same dane przez Twój serwer (Synology). Hasło jest to samo, które wpisano w pliku config.php na serwerze. Wystarczy je podać raz na każdym urządzeniu.</p>
+    <div class="fld"><label for="s-key">Hasło synchronizacji</label><input class="in" id="s-key" type="password" autocomplete="current-password" value="${esc(Sync.key)}"></div>
+    <div class="row"><button class="btn sm pri" data-act="sync-key">Zapisz hasło i połącz</button><button class="btn sm" data-act="sync-now">Synchronizuj teraz</button></div>
+    <p class="sync-st" data-sync></p><p class="warn" id="sync-msg" hidden></p>`
+    :`<p class="hint">Ta kopia aplikacji działa bez serwera, więc dane są tylko na tym urządzeniu. Synchronizacja działa, gdy otworzysz aplikację z adresu swojego Synology.</p>`}
   </section>
   <section class="set-sec"><h2>Kopia zapasowa</h2>
     <p class="hint">Dane są tylko w tym telefonie. Raz na jakiś czas zapisz kopię (plik .json), np. na Dysku Google albo w mailu.</p>
@@ -675,7 +796,7 @@ async function restore(file){
   try{const j=JSON.parse(await file.text());if(!j||j.app!=='delegacje'||!j.data||!Array.isArray(j.data.delegs))throw 0;
     openSheet(`${sheetHead('Wczytać kopię?')}<div class="sh-b gut"><p style="margin:0">Kopia z ${esc(new Date(j.exportedAt).toLocaleString('pl-PL'))}: ${j.data.delegs.length} delegacji. Obecne dane w aplikacji zostaną zastąpione.</p></div>
       <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="rs-ok">Wczytaj</button></div>`,{onMount:el=>{
-        $('#rs-ok',el).addEventListener('click',()=>{try{localStorage.setItem(KEY,JSON.stringify(j.data))}catch(e){}S=j.data;load();save();closeSheet();location.hash='';render();toast('Wczytano kopię.')})}});
+        $('#rs-ok',el).addEventListener('click',()=>{S=normalize(j.data);ensureCurrent();save();closeSheet();location.hash='';render();toast('Wczytano kopię.')})}});
   }catch(e){toast('To nie jest plik kopii tej aplikacji.')}
 }
 
@@ -684,7 +805,10 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(!a)return;
   const act=a.dataset.act,d=a.dataset.id?byId(a.dataset.id):current();
   if(act==='sheet-close'){closeSheet();return}
-  if(act==='add'){tripSheet(current());return}
+  if(act==='add'){if(Sync.avail&&Sync.key&&!Meta.rev&&Sync.state!=='ok'){toast('Najpierw muszę pobrać dane z serwera. Sprawdź połączenie.');syncNow(false);return}tripSheet(current());return}
+  if(act==='sync-key'){Sync.key=($('#s-key')||{}).value.trim();lsSet(PKEY,Sync.key);Sync.state='off';Sync.msg='';syncNow(false);return}
+  if(act==='sync-now'){syncNow(false);return}
+  if(act==='merge-open'){const cur=current();for(const o of openDelegs().slice(1)){o.trips=o.trips.filter(t=>{if(rowsUsed(cur)+t.legs.length<=ROWS){cur.trips.push(t);return false}return true})}S.delegs=S.delegs.filter(x=>x.closed||x===cur||x.trips.length);save();render();toast('Przeniesiono wyjazdy.');return}
   if(act==='edit-trip'){const t=d&&d.trips.find(x=>x.id===a.dataset.trip);if(t)tripSheet(d,t);return}
   if(act==='pdf'){doPdf(d);return}
   if(act==='print'){closeSheet();doPrint(d);return}
@@ -714,7 +838,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 window.addEventListener('hashchange',()=>{closeSheet();render();window.scrollTo(0,0)});
 
 /* ---------- boot ---------- */
-load();save();render();
+load();persistLocal();render();
+detectServer().then(()=>{paintSync();if(parseHash().v==='settings')refresh();syncNow(false)});
+setInterval(()=>{if(document.visibilityState==='visible')syncNow(true)},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(true)});
+window.addEventListener('online',()=>syncNow(false));
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // warm up the print font in the background so preview/print/PDF open quickly
