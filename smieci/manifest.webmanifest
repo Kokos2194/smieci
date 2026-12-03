@@ -5,7 +5,7 @@
  "lang": "pl",
  "id": "./",
  "start_url": "./index.html",
- "scope": "./index.html",
+ "scope": "./",
  "display": "standalone",
  "background_color": "#f6f6f3",
  "theme_color": "#f6f6f3",

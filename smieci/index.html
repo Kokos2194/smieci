@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Śmieci">
+<meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
+<title>Wywóz śmieci 2026</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f6f3;--fg:#111;--mute:#74746d;--line:#dcdcd6;--inv:#111;--invfg:#f6f6f3;
+--M:#8a8f94;--P:#e8b422;--S:#2f7352;--B:#7b5a3c;--K:#2a5ca8;--W:#c93f2e;--T:#7e5199}
+@media (prefers-color-scheme:dark){:root{--bg:#111213;--fg:#f2f2ee;--mute:#8e8e87;--line:#2c2d2f;--inv:#f2f2ee;--invfg:#111}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:400 18px/1.5 "Jost",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.005em;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 24px 72px}
+header h1{font-size:1.15rem;font-weight:500;letter-spacing:.01em;margin:0}
+header p{margin:2px 0 0;color:var(--mute);font-size:.88rem}
+nav{display:flex;gap:26px;margin-top:22px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{padding:12px 0;color:var(--mute);text-decoration:none;font-size:.95rem;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s}
+nav a[aria-current="page"]{color:var(--fg);border-color:var(--fg)}
+nav a:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+[hidden]{display:none!important}
+.layout{display:grid;grid-template-columns:1fr;grid-template-areas:"hero" "month" "next";column-gap:64px}
+.a-hero{grid-area:hero}.a-month{grid-area:month}.a-next{grid-area:next}
+@media (min-width:880px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"hero month" "next month"}.a-month{align-self:start}}
+.hero{padding:32px 0 36px;border-bottom:1px solid var(--line)}
+.hero.hot{background:var(--inv);color:var(--invfg);padding:32px 28px 36px;border-bottom:0;margin-top:20px}
+.hero.hot .lab{color:inherit;opacity:.7}
+.lab{font-size:.88rem;color:var(--mute)}
+.big{font-size:clamp(3.4rem,13vw,5.6rem);font-weight:300;letter-spacing:-.04em;line-height:1;margin:.12em 0 .14em}
+.date{font-size:1.25rem;margin:0}
+.alert{margin:14px 0 0;font-weight:500}
+.bins{display:flex;flex-wrap:wrap;gap:30px;margin-top:30px}
+.bin{width:92px}
+.bin svg{display:block;width:52px;height:66px}
+.bin span{display:block;font-size:.82rem;line-height:1.25;margin-top:10px}
+h2{font-size:1.05rem;font-weight:500;margin:0}
+.sec{padding-top:36px}
+.sec>h2{margin-bottom:6px}
+.row{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.row .d b{display:block;font-size:1.35rem;font-weight:400;line-height:1.1}
+.row .d small{color:var(--mute);font-size:.82rem}
+.row .n{font-size:.98rem}
+.sh{display:inline-block;width:12px;height:12px;background:var(--c);vertical-align:middle;margin-left:7px}
+.sh-circle{border-radius:50%}
+.sh-tri{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.sh-semi{height:6px;border-radius:12px 12px 0 0;margin-bottom:-1px}
+.sh-dia{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.sh-cross{clip-path:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%)}
+.sh-pill{width:16px;height:8px;border-radius:8px}
+.sh-sq{}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:36px 0 12px}
+.mhead h2{font-size:1.5rem;font-weight:300;letter-spacing:-.01em}
+.mhead .ctl{display:flex;align-items:center;gap:4px}
+.mhead button{border:0;background:none;color:var(--fg);font:300 1.6rem/1 "Jost",system-ui;width:44px;height:44px;cursor:pointer}
+.mhead .tod{font-size:.88rem;font-weight:400;width:auto;padding:0 10px;color:var(--mute)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal .h{font-size:.78rem;color:var(--mute);padding:6px 0 8px;text-align:left}
+.cal .c{min-height:66px;border-top:1px solid var(--line);padding:6px 4px 4px;font-size:.95rem;position:relative}
+.cal .c.past{color:var(--mute);opacity:.55}
+.cal .c.today .num{background:var(--inv);color:var(--invfg);border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center}
+.cal .c.today{opacity:1}
+.cal .num{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:flex-start}
+.cal .c.today .num{justify-content:center}
+.cal .c .sh{width:9px;height:9px;margin:0 4px 0 0}
+.cal .c .sh-semi{height:5px}.cal .c .sh-pill{width:13px;height:6px}
+.cal .c .dots{display:block;margin-top:4px;line-height:1}
+@media (min-width:880px){.cal .c{min-height:84px}}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;padding:16px 0;font-size:1rem}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--mute);font-size:1.3rem;line-height:1}
+details[open] summary::after{content:"–"}
+details .cal{padding-bottom:16px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 32px;margin-top:14px;font-size:.95rem}
+.legend .sh{margin:0 12px 0 0}
+.note{color:var(--mute);font-size:.85rem;margin-top:36px}
+.page{max-width:620px;padding-top:36px}
+.page h2{font-size:1.6rem;font-weight:300;letter-spacing:-.01em;margin-bottom:12px}
+.page p{margin:0 0 22px;color:var(--mute)}
+.guide img{display:block;width:100%;height:auto;border:1px solid var(--line)}
+.btn{display:inline-block;background:var(--inv);color:var(--invfg);padding:14px 26px;text-decoration:none;font-weight:500;font-size:.98rem}
+.btn+.btn{margin-left:12px}
+.link{color:var(--fg);font-size:.95rem}
+@media (max-width:430px){.wrap{padding-left:20px;padding-right:20px}nav{gap:18px}nav a{font-size:.9rem}}
+@media (max-width:380px){nav{gap:14px}nav a{font-size:.86rem}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Wywóz śmieci 2026</h1><p>Gmina Redzikowo: Krępa Słupska, Łupiny, Płaszewko, Kusowo</p></header>
+<nav aria-label="Widoki">
+<a href="#terminarz" data-v="terminarz">Terminarz</a>
+<a href="#co-gdzie" data-v="co-gdzie" id="tab-guide" hidden>Co gdzie wrzucać</a>
+<a href="#gdzie" data-v="gdzie">Gdzie wyrzucić</a>
+</nav>
+
+<section id="v-terminarz">
+<div class="layout">
+<div class="a-hero" id="hero" aria-live="polite"></div>
+<div class="a-month" id="mcard"></div>
+<div class="a-next sec"><h2>Kolejne wywozy</h2><div id="next"></div></div>
+</div>
+<div class="sec"><h2>Cały rok</h2><div id="months"></div></div>
+<div class="sec"><h2>Oznaczenia</h2><div class="legend" id="legend"></div></div>
+<p class="note">Pojemniki i worki wystaw w dniu wywozu do godz. 7:00 przed posesję.</p>
+</section>
+
+<section id="v-co-gdzie" class="page guide" hidden>
+<h2>Co gdzie wrzucać</h2>
+<p>Do którego pojemnika trafia dany odpad.</p>
+<a href="#" id="guide-link" target="_blank" rel="noopener"><img id="guide-img" alt="Ściąga: co wrzucać do którego pojemnika"></a>
+<p style="margin-top:14px"><a class="link" id="guide-open" href="#" target="_blank" rel="noopener">Otwórz zdjęcie w pełnym rozmiarze</a></p>
+</section>
+
+<section id="v-gdzie" class="page" hidden>
+<h2>Gdzie wyrzucić</h2>
+<p>Odpady, których nie ma w harmonogramie albo których nie wiadomo, gdzie oddać: sprzęt elektroniczny, baterie, farby, chemia, gruz.</p>
+<a class="btn" href="https://gdzietowyrzucic.pl/" target="_blank" rel="noopener">Otwórz gdzietowyrzucic.pl</a>
+</section>
+</div>
+
+<script>
+const D={"2026-01-07":"M","2026-01-10":"BK","2026-01-13":"PS","2026-01-20":"K","2026-01-21":"M","2026-01-27":"PS","2026-02-03":"BK","2026-02-04":"M","2026-02-10":"PS","2026-02-11":"T","2026-02-17":"BK","2026-02-18":"M","2026-02-24":"PS","2026-03-03":"BK","2026-03-04":"M","2026-03-10":"PS","2026-03-11":"W","2026-03-17":"BK","2026-03-18":"M","2026-03-24":"PS","2026-03-31":"BK","2026-04-01":"M","2026-04-07":"PS","2026-04-14":"BK","2026-04-15":"M","2026-04-21":"PS","2026-04-28":"BK","2026-04-29":"M","2026-05-05":"PS","2026-05-12":"BK","2026-05-13":"M","2026-05-19":"PS","2026-05-21":"T","2026-05-26":"BK","2026-05-27":"M","2026-06-02":"PS","2026-06-09":"BK","2026-06-10":"M","2026-06-16":"PS","2026-06-18":"W","2026-06-23":"BK","2026-06-24":"M","2026-06-30":"PS","2026-07-07":"BK","2026-07-08":"M","2026-07-14":"PS","2026-07-21":"BK","2026-07-22":"M","2026-07-28":"PS","2026-08-04":"BK","2026-08-05":"M","2026-08-11":"PS","2026-08-18":"BK","2026-08-19":"M","2026-08-20":"T","2026-08-25":"PS","2026-09-01":"BK","2026-09-02":"M","2026-09-08":"PS","2026-09-15":"BK","2026-09-16":"M","2026-09-17":"W","2026-09-22":"PS","2026-09-29":"BK","2026-09-30":"M","2026-10-06":"PS","2026-10-13":"BK","2026-10-14":"M","2026-10-20":"PS","2026-10-27":"BK","2026-10-28":"M","2026-11-03":"PS","2026-11-10":"BK","2026-11-11":"M","2026-11-16":"T","2026-11-17":"PS","2026-11-24":"BK","2026-11-25":"M","2026-12-01":"PS","2026-12-08":"BK","2026-12-09":"MW","2026-12-15":"PS","2026-12-22":"BK","2026-12-23":"M","2026-12-29":"PS"};
+const GUIDE_IMG="co-gdzie-wrzucac.jpg";
+const B={M:["Zmieszane","var(--M)","sq"],P:["Plastik, metale, opakowania","var(--P)","circle"],S:["Szkło","var(--S)","tri"],B:["Bio","var(--B)","semi"],K:["Papier","var(--K)","dia"],W:["Wielkogabaryty, RTV i AGD","var(--W)","cross"],T:["Tekstylia","var(--T)","pill"]};
+const pad=n=>String(n).padStart(2,"0");
+const parse=k=>{const [a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c)};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const fLong=new Intl.DateTimeFormat("pl-PL",{weekday:"long",day:"numeric",month:"long"});
+const fWd=new Intl.DateTimeFormat("pl-PL",{weekday:"short"});
+const fMon=new Intl.DateTimeFormat("pl-PL",{month:"short"});
+const fMonL=new Intl.DateTimeFormat("pl-PL",{month:"long"});
+const today=new Date();today.setHours(0,0,0,0);
+const keys=Object.keys(D).sort();
+const shape=c=>'<i class="sh sh-'+B[c][2]+'" style="--c:'+B[c][1]+'" title="'+B[c][0]+'"></i>';
+const shapes=v=>[...v].map(shape).join("");
+const short=c=>B[c][0].split(",")[0];
+const bin=c=>'<div class="bin"><svg viewBox="0 0 52 66" aria-hidden="true"><rect x="2" y="8" width="48" height="7" fill="'+B[c][1]+'"/><rect x="18" y="2" width="16" height="6" fill="'+B[c][1]+'"/><path d="M6 19h40l-3 45H9z" fill="'+B[c][1]+'"/></svg><span>'+B[c][0]+'</span></div>';
+const up=keys.filter(k=>parse(k)>=today);
+const hero=document.getElementById("hero");
+if(!up.length){
+  hero.innerHTML='<div class="hero"><p class="big" style="font-size:2.4rem">Koniec roku</p><p class="date">Harmonogram na 2026 się skończył. Wgraj nowy, gdy gmina go wyśle.</p></div>';
+}else{
+  const k=up[0],diff=Math.round((parse(k)-today)/864e5);
+  let big="Za "+diff+" dni",msg="";
+  if(diff===0){big="Dziś";msg="Pojemniki mają stać przed posesją do 7:00.";}
+  else if(diff===1){big="Jutro";msg="Wystaw pojemniki dziś wieczorem.";}
+  hero.innerHTML='<div class="hero'+(diff<=1?" hot":"")+'"><div class="lab">Najbliższy wywóz</div><div class="big">'+big+'</div><p class="date">'+cap(fLong.format(parse(k)))+'</p>'+(msg?'<p class="alert">'+msg+'</p>':"")+'<div class="bins">'+[...D[k]].map(bin).join("")+'</div></div>';
+}
+document.getElementById("next").innerHTML=up.slice(1,6).map(k=>{const d=parse(k);return '<div class="row"><div class="d"><b>'+d.getDate()+' '+fMon.format(d)+'</b><small>'+fWd.format(d)+'</small></div><div class="n">'+[...D[k]].map(short).join(", ")+'</div><div>'+shapes(D[k])+'</div></div>'}).join("")||'<p class="note">Brak kolejnych wywozów.</p>';
+const monthGrid=m=>{
+  const first=new Date(2026,m,1),off=(first.getDay()+6)%7,n=new Date(2026,m+1,0).getDate();
+  let g='<div class="cal">'+["pn","wt","śr","cz","pt","sb","nd"].map(x=>'<div class="h">'+x+'</div>').join("");
+  if(off)g+='<div style="grid-column:span '+off+'"></div>';
+  for(let d=1;d<=n;d++){
+    const k="2026-"+pad(m+1)+"-"+pad(d),dt=new Date(2026,m,d),v=D[k];
+    g+='<div class="c'+(+dt===+today?" today":"")+(dt<today?" past":"")+'"'+(v?' title="'+[...v].map(c=>B[c][0]).join(", ")+'"':"")+'><span class="num">'+d+'</span>'+(v?'<span class="dots">'+shapes(v)+'</span>':"")+'</div>';
+  }
+  return g+'</div>';
+};
+const nowM=today.getFullYear()<2026?0:today.getFullYear()>2026?11:today.getMonth();
+let cur=nowM;
+const mc=document.getElementById("mcard");
+const drawMonth=()=>{
+  mc.innerHTML='<div class="mhead"><h2>'+cap(fMonL.format(new Date(2026,cur,1)))+' 2026</h2><div class="ctl">'+(cur!==nowM?'<button class="tod" id="tm">Dziś</button>':'')+'<button id="pm" aria-label="Poprzedni miesiąc">←</button><button id="nm" aria-label="Następny miesiąc">→</button></div></div>'+monthGrid(cur);
+  document.getElementById("pm").onclick=()=>{cur=(cur+11)%12;drawMonth()};
+  document.getElementById("nm").onclick=()=>{cur=(cur+1)%12;drawMonth()};
+  const t=document.getElementById("tm");if(t)t.onclick=()=>{cur=nowM;drawMonth()};
+};
+drawMonth();
+let html="";
+for(let m=0;m<12;m++)html+='<details><summary>'+cap(fMonL.format(new Date(2026,m,1)))+'</summary>'+monthGrid(m)+'</details>';
+document.getElementById("months").innerHTML=html;
+document.getElementById("legend").innerHTML=Object.keys(B).map(c=>'<div>'+shape(c).replace('margin-left','margin-left')+B[c][0]+'</div>').join("");
+
+/* zakładki */
+let hasGuide=false;
+const views=["terminarz","co-gdzie","gdzie"];
+const show=()=>{
+  let h=location.hash.slice(1);
+  if(!views.includes(h)||(h==="co-gdzie"&&!hasGuide))h="terminarz";
+  views.forEach(v=>{document.getElementById("v-"+v).hidden=v!==h});
+  document.querySelectorAll("nav a").forEach(a=>{if(a.dataset.v===h)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  window.scrollTo(0,0);
+};
+window.addEventListener("hashchange",show);
+const probe=new Image();
+probe.onload=()=>{hasGuide=true;
+  document.getElementById("guide-img").src=GUIDE_IMG;
+  document.getElementById("guide-link").href=GUIDE_IMG;
+  document.getElementById("guide-open").href=GUIDE_IMG;
+  document.getElementById("tab-guide").hidden=false;show()};
+probe.src=GUIDE_IMG;
+show();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>
