@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Delegacje</title>
+<meta name="theme-color" content="#ECEEEF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111518" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Delegacje">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Phone-first: the current delegation is the home screen, the add button sits in the thumb zone,
+   the 12-row table of the official form is shown as a row of 12 slots so it is clear when it fills up. */
+:root{
+  --bg:#ECEEEF; --surface:#FFFFFF; --surface-2:#F3F5F6; --ink:#1B2126; --ink-2:#5A6570; --line:#D2D8DD;
+  --accent:#1E56C8; --accent-ink:#FFFFFF; --accent-soft:#E2EAF9; --accent-2:#6F95E0;
+  --warn:#C4401A; --warn-soft:#FBE5DC; --ok:#2A7D48; --ok-soft:#DDEFE2; --scrim:rgba(12,16,20,.48);
+  --shadow:0 1px 2px rgba(20,30,40,.06),0 10px 30px rgba(20,30,40,.12);
+  --f-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111518; --surface:#1A2025; --surface-2:#222A31; --ink:#E6EAED; --ink-2:#98A4AE; --line:#313B44;
+  --accent:#7DA3FF; --accent-ink:#0A1226; --accent-soft:#1D2A46; --accent-2:#4A68A8;
+  --warn:#FF8058; --warn-soft:#3A221A; --ok:#5DC685; --ok-soft:#163021; --scrim:rgba(0,0,0,.6);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.4); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111518; --surface:#1A2025; --surface-2:#222A31; --ink:#E6EAED; --ink-2:#98A4AE; --line:#313B44;
+  --accent:#7DA3FF; --accent-ink:#0A1226; --accent-soft:#1D2A46; --accent-2:#4A68A8;
+  --warn:#FF8058; --warn-soft:#3A221A; --ok:#5DC685; --ok-soft:#163021; --scrim:rgba(0,0,0,.6);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.4); color-scheme:dark}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--f-body);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;padding-bottom:env(safe-area-inset-bottom,0px)}
+body.locked{overflow:hidden}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{text-wrap:balance}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:6px}
+.top-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:4px;min-height:52px}
+.top-t{flex:1;min-width:0;padding-inline:4px}
+.top-t h1{margin:0;font:600 21px/1.15 var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-t.brand h1{font-size:24px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.top-t p{margin:2px 0 0;font-size:13.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-sync].bad{color:var(--warn);font-weight:600}
+.sync-st{margin:0;font-size:14.5px;color:var(--ink-2)}
+.ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;background:transparent;border-radius:12px;color:var(--ink);padding:0;text-decoration:none}
+.ib:hover{background:var(--surface-2)}
+.top .back{margin-left:-10px}
+.top .ib:last-child{margin-right:-8px}
+
+.main{max-width:720px;margin:0 auto;padding-top:16px;padding-bottom:170px;display:flex;flex-direction:column;gap:18px}
+.main.nodock{padding-bottom:48px}
+.lbl{margin:0;font:600 13px/1.2 var(--f-display);text-transform:uppercase;letter-spacing:.09em;color:var(--ink-2)}
+.hint{margin:0;font-size:14px;color:var(--ink-2)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-weight:600;font-size:16px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--ink-2)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.big{min-height:56px;font-size:18px;border-radius:14px}
+.btn.sm{min-height:40px;padding:0 13px;font-size:15px;border-radius:10px}
+.btn.sm .ic{width:19px;height:19px}
+.btn.danger{color:var(--warn);border-color:var(--warn)}
+.btn.grow{flex:1;min-width:0}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.link{border:0;background:none;padding:10px 0;color:var(--ink-2);font-weight:500;text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
+
+/* hero */
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.hero-top{display:flex;align-items:flex-start;gap:8px}
+.hero-top>div{flex:1;min-width:0}
+.hero h2{margin:2px 0 0;font:700 30px/1.05 var(--f-display);letter-spacing:.01em}
+.hero h2 small{font-size:18px;font-weight:600;color:var(--ink-2);margin-right:6px}
+.hero .meta{margin:2px 0 0;color:var(--ink-2);font-size:15px}
+.auto{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:var(--surface-2);color:var(--ink-2);font:500 12px/1.5 var(--f-body);vertical-align:middle}
+.slots{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:4px}
+.slot{height:22px;border-radius:5px;border:1.5px dashed var(--line);background:transparent}
+.slot.f{border:0;background:var(--accent)}
+.slot.f.alt{background:var(--accent-2)}
+.slot.new{border:0;background:var(--ok)}
+.slots-cap{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink-2)}
+.slots-cap b{color:var(--ink);font-weight:600}
+.slots-cap .full{color:var(--warn);font-weight:600}
+.sum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.sum span{color:var(--ink-2)}
+.sum b{font:700 24px/1 var(--f-display)}
+
+/* trips */
+.list{display:flex;flex-direction:column;gap:8px}
+.trip{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.trip:hover{border-color:var(--ink-2)}
+.trip .d{flex:none;width:46px;text-align:center;line-height:1.05}
+.trip .d b{display:block;font:700 24px/1 var(--f-display)}
+.trip .d span{display:block;font-size:13px;color:var(--ink-2)}
+.trip .b{flex:1;min-width:0}
+.trip .r{font-weight:600;line-height:1.25}
+.trip .t{font-size:14px;color:var(--ink-2);margin-top:2px}
+.trip .a{flex:none;text-align:right;font:600 17px/1.1 var(--f-display)}
+.trip .a small{display:block;font:400 12.5px var(--f-body);color:var(--ink-2)}
+.empty{background:var(--surface);border:1.5px dashed var(--line);border-radius:14px;padding:22px 16px;text-align:center;color:var(--ink-2)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:2px}
+
+/* dock */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:25;background:linear-gradient(to top,var(--bg) 70%,transparent);padding-top:18px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.dock-in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.dock .row{flex-wrap:nowrap}
+.dock .btn.sm{flex:1;min-width:0;padding:0 8px}
+
+/* archive */
+.arch{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.card-h{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.card-h>div{flex:1;min-width:0}
+.card-h h3{margin:0;font:700 21px/1.1 var(--f-display)}
+.card-h p{margin:2px 0 0;font-size:14px;color:var(--ink-2)}
+.card-h .amt{font:700 19px/1 var(--f-display);white-space:nowrap}
+
+/* forms */
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld>label,.fld>.lbl{font:600 13px/1.2 var(--f-display);text-transform:uppercase;letter-spacing:.09em;color:var(--ink-2)}
+.in{width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-size:16px}
+.in:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--surface);font-size:15px;font-weight:500}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.datebox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.datebox .in{flex:1;min-width:140px}
+.dow{font-size:14px;color:var(--ink-2)}
+.routes{display:flex;flex-direction:column;gap:8px}
+.rt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:12px}
+.rt[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.rt .n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);font:700 17px var(--f-display)}
+.rt[aria-checked="true"] .n{background:var(--accent);color:var(--accent-ink)}
+.rt .b{flex:1;min-width:0}
+.rt .s{font-weight:600;line-height:1.25}
+.rt .m{font-size:14px;color:var(--ink-2)}
+.legs{display:flex;flex-direction:column;gap:8px}
+.leg{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.leg .ll{font-weight:600}
+.leg .arr{grid-column:1/-1;font-size:14px;color:var(--ink-2)}
+.leg .arr b{color:var(--ink)}
+.leg.bad{border-color:var(--warn)}
+.tc{display:flex;align-items:center;gap:4px}
+.tc .in{width:96px;min-height:44px;padding:6px 4px;text-align:center;font-weight:600;font-size:17px}
+.tc .in::-webkit-calendar-picker-indicator{display:none}
+.tc .in::-webkit-datetime-edit{justify-content:center}
+.tc .ib{width:40px;height:44px;border:1.5px solid var(--line);background:var(--surface)}
+.warn{margin:0;padding:10px 12px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-weight:500}
+.note{margin:0;padding:10px 12px;border-radius:12px;background:var(--surface-2);color:var(--ink-2);font-size:14.5px}
+.set-sec{display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.set-sec h2{margin:0;font:600 19px/1.2 var(--f-display)}
+.legset{display:grid;grid-template-columns:1fr 84px 84px;gap:8px;align-items:center}
+.legset .in{min-height:44px;padding:8px;text-align:center}
+.legset .h{font-size:12.5px;color:var(--ink-2);text-align:center}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.check input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+
+/* sheet */
+.sheet-wrap{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet-back{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity .2s}
+.sheet-wrap.in .sheet-back{opacity:1}
+.sheet{position:relative;width:100%;max-width:640px;max-height:calc(100% - env(safe-area-inset-top,0px) - 10px);display:flex;flex-direction:column;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:var(--shadow);transform:translateY(28px);opacity:0;transition:transform .22s ease,opacity .2s ease}
+.sheet-wrap.in .sheet{transform:none;opacity:1}
+.sheet.full{height:calc(100% - env(safe-area-inset-top,0px) - 10px);max-width:900px}
+.sh-h{display:flex;align-items:center;gap:6px;padding-block:8px;border-bottom:1px solid var(--line)}
+.sh-h h2{flex:1;min-width:0;margin:0;font:600 21px/1.2 var(--f-display)}
+.sh-h .ib:last-child{margin-right:-8px}
+.sh-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-block:16px 20px;display:flex;flex-direction:column;gap:18px}
+.sh-f{display:flex;gap:10px;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+.pv{display:flex;flex-direction:column;gap:14px;align-items:center;background:var(--surface-2)}
+.pv svg{width:100%;max-width:820px;height:auto;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:70;max-width:calc(100% - 32px);padding:12px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:500;box-shadow:var(--shadow);opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity .2s,transform .2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet-back,#toast{transition:none}}
+
+#print-root{display:none}
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{background:#fff!important;padding:0!important;margin:0!important}
+  body>*:not(#print-root){display:none!important}
+  #print-root{display:block}
+  #print-root svg{display:block;width:210mm;height:296.5mm;break-after:page;page-break-after:always}
+  #print-root svg:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+<header class="top gut" id="top"></header>
+<main id="app" class="main gut"></main>
+<div id="dock" class="dock gut" hidden></div>
+<div id="sheet-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="print-root" aria-hidden="true"></div>
+<script>
+(()=>{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+
+/* ---------- places, routes, defaults ---------- */
+const PLACES={'SŁUPSK':{name:'Słupsk',from:'ze Słupska'},'SZCZECINEK':{name:'Szczecinek',from:'ze Szczecinka'},'KOSZALIN':{name:'Koszalin',from:'z Koszalina'}};
+const ROUTES=[
+  {id:'r1',stops:['SŁUPSK','SZCZECINEK','SŁUPSK']},
+  {id:'r2',stops:['SŁUPSK','SZCZECINEK','KOSZALIN','SŁUPSK']},
+  {id:'r3',stops:['SŁUPSK','KOSZALIN','SŁUPSK']}];
+const ROUTE=Object.fromEntries(ROUTES.map(r=>[r.id,r]));
+const legKey=(a,b)=>[a,b].sort().join('|');
+const LEG_PAIRS=[['SŁUPSK','SZCZECINEK'],['SZCZECINEK','KOSZALIN'],['KOSZALIN','SŁUPSK']];
+const ROWS=12;                                   // rows in the table on page 2 of the form
+const MIN_ROWS=Math.min(...ROUTES.map(r=>r.stops.length-1));
+const DEF_TIMES={r1:['08:30','13:30'],r2:['08:30','11:30','14:30'],r3:['10:00','14:30']};
+const pname=k=>(PLACES[k]&&PLACES[k].name)||k;
+const routeName=id=>ROUTE[id].stops.map(pname).join(' → ');
+function defaults(){
+  return {name:'PATRYK NOSAL',position:'NACZELNY INŻYNIER PRO-BET SP. Z O.O.',
+    dest:['SZCZECINEK UL. NARUTOWICZA SZ-7','KOSZALIN UL. ŻYTNIA','KOSZALIN UL. WŁOSKA'],
+    purpose:'NADZÓR I KONTROLA BUDÓW',transport:'SAMOCHÓD OSOBOWY',rate:1.15,fillDates:true,
+    legs:{[legKey('SŁUPSK','SZCZECINEK')]:{km:103,min:90},[legKey('SZCZECINEK','KOSZALIN')]:{km:73,min:60},[legKey('KOSZALIN','SŁUPSK')]:{km:65,min:30}}};
+}
+
+/* ---------- storage: this device (localStorage) + optional sync with the server (api.php on Synology) ---------- */
+// The state is split into documents: settings, prefs, one per delegation (d-<id>) and one per trip (t-<id>).
+// Every document carries its last-change time; the server keeps the newer copy of each, so trips added
+// on the phone and on the computer at the same time are both kept.
+const KEY='delegacje-v1',MKEY='delegacje-meta-v1',PKEY='delegacje-key';
+let S=null,Meta=null,memOnly=false;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){memOnly=true;return null}};
+const lsSet=(k,v)=>{if(memOnly)return true;try{localStorage.setItem(k,v);return true}catch(e){return false}};
+function normalize(src){
+  const s=src&&typeof src==='object'?src:{},d=defaults();
+  const out={delegs:Array.isArray(s.delegs)?s.delegs.filter(x=>x&&x.id&&Array.isArray(x.trips)):[],lastDep:s.lastDep&&typeof s.lastDep==='object'&&!Array.isArray(s.lastDep)?s.lastDep:{},lastRoute:s.lastRoute||null};
+  out.settings=Object.assign(d,s.settings||{});out.settings.legs=Object.assign(defaults().legs,(s.settings&&s.settings.legs)||{});
+  if(!Array.isArray(out.settings.dest))out.settings.dest=defaults().dest;
+  return out;
+}
+function docsFromState(){
+  const m={settings:S.settings,prefs:{lastDep:S.lastDep,lastRoute:S.lastRoute||null}};
+  for(const d of S.delegs){
+    if(!d.closed&&!d.trips.length&&!d.no)continue;          // an empty current delegation is not stored
+    m['d-'+d.id]={id:d.id,no:d.no||'',closed:!!d.closed,closedAt:d.closedAt||null,createdAt:d.createdAt||0};
+    for(const t of d.trips)m['t-'+t.id]=Object.assign({},t,{deleg:d.id});
+  }
+  return m;
+}
+function stateFromDocs(m){
+  const st=normalize({settings:m.settings,lastDep:m.prefs&&m.prefs.lastDep,lastRoute:m.prefs&&m.prefs.lastRoute,delegs:[]}),D=new Map();
+  for(const k in m)if(k.startsWith('d-')){const x=clone(m[k]);if(!x.closedAt)delete x.closedAt;x.trips=[];D.set(x.id,x)}
+  for(const k in m)if(k.startsWith('t-')){const t=clone(m[k]),id=t.deleg;delete t.deleg;let d=D.get(id);if(!d){d={id,no:'',closed:false,createdAt:0,trips:[]};D.set(id,d)}d.trips.push(t)}
+  st.delegs=[...D.values()];return st;
+}
+function ensureCurrent(){if(!current())S.delegs.push(newDeleg())}
+function load(){
+  let j=null;try{j=JSON.parse(lsGet(KEY)||'null')}catch(e){}
+  S=normalize(j);ensureCurrent();
+  try{Meta=JSON.parse(lsGet(MKEY)||'null')}catch(e){Meta=null}
+  if(!Meta||!Meta.u||!Meta.h){   // first start with this version: everything on this device counts as old
+    Meta={u:{},h:{},sent:{},rev:0};const m=docsFromState();for(const k in m){Meta.h[k]=JSON.stringify(m[k]);Meta.u[k]=1}
+  }
+  if(!Meta.sent)Meta.sent={};
+  Sync.key=lsGet(PKEY)||'';
+}
+let warned=false;
+function persistLocal(){if(!(lsSet(KEY,JSON.stringify(S))&&lsSet(MKEY,JSON.stringify(Meta)))&&!warned){warned=true;toast('Nie udało się zapisać danych na tym urządzeniu.')}}
+// call after every change: marks changed documents and sends them to the server
+function save(){
+  const m=docsFromState(),now=Date.now();let dirty=false;
+  const bump=k=>{Meta.u[k]=Math.max(now,(Meta.u[k]||0)+1);dirty=true};
+  for(const k in m){const s=JSON.stringify(m[k]);if(Meta.h[k]!==s){Meta.h[k]=s;bump(k)}}
+  for(const k of Object.keys(Meta.h))if(!(k in m)){delete Meta.h[k];bump(k)}
+  persistLocal();if(dirty)syncSoon();
+}
+const newDeleg=()=>({id:uid(),no:'',trips:[],closed:false,createdAt:Date.now()});
+const openDelegs=()=>S.delegs.filter(d=>!d.closed).sort((a,b)=>((b.trips.length>0)-(a.trips.length>0))||((a.createdAt||0)-(b.createdAt||0)));
+const current=()=>openDelegs()[0];
+
+/* ---------- sync ---------- */
+const Sync={avail:false,configured:true,key:'',state:'off',busy:false,again:false,timer:0,pending:null,last:0,msg:''};
+async function api(method,body,q){
+  const r=await fetch('api.php'+(q||''),{method,cache:'no-store',headers:Object.assign({'X-Delegacje-Key':Sync.key},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json()}catch(e){}
+  return {status:r.status,j};
+}
+async function detectServer(){
+  if(location.protocol==='file:')return;
+  try{const r=await fetch('api.php?ping=1',{cache:'no-store'});const j=await r.json();if(j&&j.app==='delegacje'){Sync.avail=true;Sync.configured=!!j.configured}}catch(e){}
+}
+function outgoing(){
+  const m=docsFromState(),docs={};
+  for(const k in Meta.u){const u=Meta.u[k];if(!(u>0))continue;docs[k]=k in m?{u,data:m[k]}:{u,deleted:true}}
+  return docs;
+}
+function syncSoon(ms){if(!Sync.avail||!Sync.key)return;clearTimeout(Sync.timer);Sync.timer=setTimeout(()=>syncNow(false),ms==null?700:ms)}
+async function syncNow(poll){
+  if(!Sync.avail||!Sync.key){paintSync();return}
+  if(Sync.busy){Sync.again=true;return}
+  Sync.busy=true;Sync.state='busy';paintSync();
+  try{
+    const dirty=Object.keys(Meta.u).some(k=>Meta.u[k]>(Meta.sent[k]||0));
+    let res,docs=null;
+    if(poll&&!dirty)res=await api('GET',null,'?rev='+Meta.rev);
+    else{docs=outgoing();res=await api('POST',{docs})}
+    if(res.status===200&&res.j){
+      if(docs)for(const k in docs)Meta.sent[k]=Math.max(Meta.sent[k]||0,docs[k].u);
+      if(!res.j.same&&res.j.docs)receive(res.j);else{Meta.rev=res.j.rev||Meta.rev;persistLocal()}
+      Sync.state='ok';Sync.last=Date.now();Sync.msg='';
+    }else if(res.status===401){Sync.state='auth';Sync.msg='Hasło nie pasuje do tego w pliku config.php na serwerze.'}
+    else if(res.status===503){Sync.state='config';Sync.msg=res.j&&res.j.error==='weak_password'?'W pliku config.php zmień hasło na własne (min. 8 znaków).':'Na serwerze brakuje pliku config.php.'}
+    else{Sync.state='error';Sync.msg=(res.j&&res.j.message)||('Błąd serwera ('+res.status+').')}
+  }catch(e){Sync.state='offline'}
+  Sync.busy=false;paintSync();
+  if(Sync.again){Sync.again=false;syncSoon(100)}
+}
+function receive(srv){Meta.rev=srv.rev||0;if($('.sheet-wrap'))Sync.pending=srv;else applyServer(srv)}
+function applyServer(srv){
+  const local=docsFromState(),docs=srv.docs||{},merged={};let changed=false;
+  for(const k of new Set([...Object.keys(local),...Object.keys(docs)])){
+    const s=docs[k],lu=Meta.u[k]||0,su=s?(+s.u||0):0;
+    if(s&&su>lu){Meta.u[k]=su;Meta.sent[k]=su;changed=true;if(!s.deleted&&s.data)merged[k]=s.data}
+    else if(k in local)merged[k]=local[k];
+  }
+  if(changed){
+    S=stateFromDocs(merged);ensureCurrent();
+    const m=docsFromState();Meta.h={};for(const k in m)Meta.h[k]=JSON.stringify(m[k]);
+  }
+  persistLocal();
+  if(changed)refresh();
+}
+function refresh(){
+  const a=document.activeElement;
+  if(parseHash().v==='settings'&&a&&$('#app').contains(a)&&a.matches('input'))return;   // don't disturb typing
+  render();
+}
+const hhmm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+function syncText(){
+  if(!Sync.avail)return 'Dane tylko na tym urządzeniu';
+  if(!Sync.key)return 'Synchronizacja: wpisz hasło w Ustawieniach';
+  return {busy:'Synchronizuję…',ok:'Zsynchronizowano '+hhmm(Sync.last||Date.now()),auth:'Złe hasło synchronizacji',config:'Serwer nie jest jeszcze skonfigurowany',offline:'Brak połączenia z serwerem · zapisano na urządzeniu',error:'Błąd synchronizacji',off:'Synchronizacja…'}[Sync.state]||'';
+}
+function paintSync(){
+  const bad=Sync.avail&&(!Sync.key||/auth|config|error/.test(Sync.state));
+  $$('[data-sync]').forEach(el=>{el.textContent=syncText();el.classList.toggle('bad',!!bad)});
+  const m=$('#sync-msg');if(m){m.hidden=!Sync.msg;m.textContent=Sync.msg}
+}
+const closedList=()=>S.delegs.filter(d=>d.closed).sort((a,b)=>(b.closedAt||0)-(a.closedAt||0));
+const byId=id=>S.delegs.find(d=>d.id===id);
+
+/* ---------- dates, times, money ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseIso=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{if(!n)return s;const d=parseIso(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date());
+const dmy=s=>{const [y,m,d]=s.split('-');return `${d}.${m}.${y}`};
+const dmyy=s=>{const [y,m,d]=s.split('-');return `${d}.${m}.${y.slice(2)}`};
+const DOW=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+const DOW_S=['nd','pn','wt','śr','cz','pt','sb'];
+const MON_S=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
+const toMin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?(+m[1])*60+(+m[2]):null};
+const fromMin=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+const durTxt=m=>{const h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r||!h?r+' min':'')};
+const dotTime=t=>t.replace(':','.');
+const rateMilli=r=>Math.round((+r||0)*10000);
+const legCents=(km,rate)=>Math.round(km*rateMilli(rate)/100);
+const zl=c=>(c/100).toFixed(2).replace('.',',');
+const zlUi=c=>(c/100).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' zł';
+const rateTxt=r=>{const s=(+r).toFixed(4).replace(/0{1,2}$/,'');return s.replace('.',',')};
+const parseNum=v=>{const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:NaN};
+
+/* ---------- amounts in words (Polish) ---------- */
+const W_U=['','jeden','dwa','trzy','cztery','pięć','sześć','siedem','osiem','dziewięć'];
+const W_T1=['dziesięć','jedenaście','dwanaście','trzynaście','czternaście','piętnaście','szesnaście','siedemnaście','osiemnaście','dziewiętnaście'];
+const W_T=['','','dwadzieścia','trzydzieści','czterdzieści','pięćdziesiąt','sześćdziesiąt','siedemdziesiąt','osiemdziesiąt','dziewięćdziesiąt'];
+const W_H=['','sto','dwieście','trzysta','czterysta','pięćset','sześćset','siedemset','osiemset','dziewięćset'];
+function w999(n){const h=Math.floor(n/100),r=n%100,t=Math.floor(r/10),u=r%10,a=[];if(h)a.push(W_H[h]);if(t===1)a.push(W_T1[u]);else{if(t)a.push(W_T[t]);if(u)a.push(W_U[u])}return a.join(' ')}
+function plForm(n,f1,f2,f5){if(n===1)return f1;const a=n%10,b=n%100;return a>=2&&a<=4&&(b<12||b>14)?f2:f5}
+function numWords(n){
+  if(n===0)return 'zero';
+  const G=[null,['tysiąc','tysiące','tysięcy'],['milion','miliony','milionów']],parts=[];let i=0;
+  while(n>0){const g=n%1000;if(g)parts.unshift(i?w999(g)+' '+plForm(g,...G[i]):w999(g));n=Math.floor(n/1000);i++}
+  return parts.join(' ');
+}
+function amountWords(c){const w=numWords(Math.floor(c/100));return w.charAt(0).toUpperCase()+w.slice(1)+' zł '+numWords(c%100)+' gr'}
+
+/* ---------- delegation logic ---------- */
+function legsFor(routeId){
+  const r=ROUTE[routeId],L=S.settings.legs,out=[];
+  for(let i=0;i<r.stops.length-1;i++){const a=r.stops[i],b=r.stops[i+1],l=L[legKey(a,b)]||{km:0,min:0};out.push({from:a,to:b,km:+l.km||0,min:+l.min||0})}
+  return out;
+}
+function tripRows(t){
+  return t.legs.map((l,i)=>{const dm=toMin(t.dep[i])||0,am=dm+l.min;
+    return {from:l.from,to:l.to,date:t.date,dep:fromMin(dm),arrDate:addDays(t.date,Math.floor(am/1440)),arr:fromMin(am),km:l.km,rate:t.rate,cents:legCents(l.km,t.rate)}});
+}
+const tripCents=t=>tripRows(t).reduce((s,r)=>s+r.cents,0);
+const tripKm=t=>t.legs.reduce((s,l)=>s+l.km,0);
+const sortTrips=d=>{d.trips.sort((a,b)=>a.date.localeCompare(b.date)||((toMin(a.dep[0])||0)-(toMin(b.dep[0])||0)));return d.trips};
+const rowsUsed=d=>d.trips.reduce((n,t)=>n+t.legs.length,0);
+const delegRows=d=>sortTrips(d).flatMap(tripRows);
+const delegCents=d=>d.trips.reduce((s,t)=>s+tripCents(t),0);
+const firstDate=d=>sortTrips(d).length?d.trips[0].date:null;
+const lastDate=d=>{const r=delegRows(d);return r.length?r[r.length-1].arrDate:null};
+function autoNo(d){
+  const ym=(firstDate(d)||today()).slice(0,7),[Y,M]=ym.split('-');let max=0;
+  for(const o of S.delegs){if(o===d||!o.no)continue;const m=/^\s*(\d+)\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})\s*$/.exec(o.no);if(m&&+m[2]===+M&&m[3]===Y)max=Math.max(max,+m[1])}
+  return `${max+1}/${M}/${Y}`;
+}
+const noOf=d=>d.no||autoNo(d);
+function rangeTxt(d){const a=firstDate(d),b=lastDate(d);if(!a)return 'brak wyjazdów';if(a===b)return dmy(a);const[ay,am]=a.split('-');const[by,bm]=b.split('-');return (ay===by?(am===bm?a.slice(8):a.slice(8)+'.'+am):dmy(a))+' – '+dmy(b)}
+function closeDeleg(d){d.no=noOf(d);d.closed=true;d.closedAt=Date.now();if(!current())S.delegs.push(newDeleg())}
+
+/* ---------- form layout (coordinates in pt, measured from the official form) ---------- */
+const PW=595.32,PH=841.92,LW=.48;
+const STATIC_TEXT={1:[[323.83,77.37,9.0,0,"STWIERDZENIE POBYTU SŁUŻBOWEGO"],[147.5,140.92,6.96,0,"Pieczątka wysyłającego"],[107.42,160.65,14.04,1,"POLECENIE WYJAZDU"],[158.54,267.52,6.96,0,"(imię i nazwisko)"],[85.46,304.38,8.04,0,". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[149.3,313.51,6.96,0,"(stanowisko służbowe)"],[85.46,349.26,8.04,0,". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[85.46,367.62,8.04,0,". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[74.42,468.2,8.04,0,"środki lokomocji"],[96.62,523.88,8.04,0,". . . . . . . . . . . . ."],[172.18,523.88,8.04,0,". . . . . . . . . . . . . . . . . . . . . . ."],[113.78,533.01,6.96,0,"data"],[189.65,533.01,6.96,0,"podpis wysyłającego"],[70.94,572.2,9.0,0,"Proszę o wypłacenie zaliczki w kwocie zł . . . . .- . . . . . . . słownie zł . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[70.94,592.96,9.0,0,". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[70.94,613.6,9.0,0,"na pokrycie wydatków zgodnie z poleceniem wyjazdu służbowego nr . . . . . . . . . . . . . . . ."],[418.99,643.48,9.0,0,". . . . . . . . . . . . . . . . . ."],[427.99,653.76,6.96,0,"Podpis delegowanego"],[70.94,671.11,9.0,0,"Zatwierdzono na zł . . . . . -. . . . . . . . słownie zł . . . . . . . . . . . . . . . -. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[70.94,681.55,9.0,0,"."],[70.94,704.47,9.0,0,"do wypłaty z sum . . . . . . . . . . . . . . . . . . . ."],[364.51,710.03,8.04,0,"Konto"],[77.42,717.47,8.04,0,"Część"],[113.06,717.47,8.04,0,"Dział"],[145.46,717.47,8.04,0,"Rozdział"],[197.21,717.47,8.04,0,"§"],[223.61,717.47,8.04,0,"Poz."],[458.74,716.87,8.04,0,"Nr dowodu"],[334.51,723.71,8.04,0,"Wn"],[403.75,723.71,8.04,0,"Ma"],[292.97,761.98,8.04,0,". . . . . . . . . . . . ."],[393.0,761.98,8.04,0,". . . . . . . . . . . . . . . . . . . . . . ."],[310.97,771.12,6.96,0,"data"],[406.21,771.12,6.96,0,"podpisy sprawdzających"],[504.46,820.65,9.96,0,"str. 1"]],
+2:[[199.61,42.6,12.0,1,"RACHUNEK KOSZTÓW PODRÓŻY"],[127.82,76.21,8.04,0,"W Y J A Z D"],[278.69,76.21,8.04,0,"P R Z Y J A Z D"],[469.9,75.85,8.04,0,"Koszty przejazdu"],[455.5,80.5,5.04,0,")"],[394.03,81.13,8.04,0,"Środki lokomocji*"],[84.38,89.91,8.04,0,"miejscowość"],[162.5,89.55,8.04,0,"data"],[203.45,89.55,8.04,0,"godz."],[241.61,89.91,8.04,0,"miejscowość"],[319.15,89.55,8.04,0,"data"],[360.31,89.55,8.04,0,"godz."],[490.9,89.55,8.04,0,"zł i gr"],[303.17,245.91,8.04,0,"Ryczałty za dojazdy"],[117.74,253.11,8.04,0,"Rachunek sprawdzono pod względem"],[303.17,260.19,8.04,0,"Dojazdy udokumentowane"],[303.17,274.5,8.04,0,"Razem przejazdy, dojazdy"],[228.89,284.22,8.04,0,"Formalnym"],[107.54,288.9,8.04,0,"Merytorycznym"],[303.17,288.9,8.04,0,"Diety"],[222.17,293.46,8.04,0,"i rachunkowym"],[303.17,303.18,8.04,0,"Noclegi wg rachunków"],[303.17,317.46,8.04,0,"Noclegi – ryczałt"],[303.17,331.74,8.04,0,"Inne wydatki wg załączników"],[80.18,337.98,8.04,0,". . . . . . . ."],[129.12,337.98,8.04,0,". . . . . . . . . . . . . ."],[205.61,337.98,8.04,0,". . . . . . ."],[250.1,337.98,8.04,0,". . . . . . . . . ."],[92.66,347.11,6.96,0,"Data"],[152.06,347.11,6.96,0,"podpis"],[214.61,347.11,6.96,0,"Data"],[262.36,347.11,6.96,0,"podpis"],[110.66,358.98,8.04,0,"Zatwierdzono na zł"],[182.25,358.98,8.04,0,". . . . . . . . . . . . . . . . . ."],[433.87,362.1,8.04,0,"Ogółem"],[84.26,379.62,8.04,0,"słownie"],[115.45,379.62,8.04,0,". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[303.17,389.7,8.04,0,"Słownie złotych:"],[84.26,397.98,8.04,0,". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[95.3,450.06,8.04,0,". . . . . . . . . . . ."],[161.99,450.06,8.04,0,". . . . . . . . . . . . . . . . . . . . . . . . . ."],[112.58,459.19,6.96,0,"data"],[178.67,459.19,6.96,0,"podpisy zatwierdzających"],[303.17,477.08,8.04,0,"Załączam"],[355.51,479.72,8.04,0,"Pobrano zaliczkę"],[74.66,486.32,8.04,0,"Kwituję odbiór zł"],[137.38,486.32,8.04,0,". . . . . . . . . . . . . . . . . . . ."],[303.17,495.56,8.04,0,". . . . . . . . . ."],[355.51,497.84,8.04,0,"Do wypłaty - zwrotu"],[74.66,504.68,8.04,0,"Słownie zł"],[115.21,504.68,8.04,0,". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[314.83,504.69,6.96,0,"dowodów"],[303.17,513.32,8.04,0,"Niniejszy rachunek przedkładam"],[74.66,523.16,8.04,0,". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[321.07,540.92,8.04,0,". . . . . . . . . . . . . . . ."],[441.01,540.92,8.04,0,". . . . . . . . . . . . . . . . . . . ."],[345.55,550.05,6.96,0,"data"],[477.64,550.05,6.96,0,"podpis"],[74.66,550.76,8.04,0,". . . . . . . . . . . . . . ."],[170.25,550.76,8.04,0,". . . . . . . . . . . . . . . . . . . . . . . . ."],[101.18,559.89,6.96,0,"data"],[198.24,559.89,6.96,0,"podpis"],[70.94,613.0,9.0,0,"zobowiązuję się rozliczyć z niej w terminie . . . . dni po zakończeniu podróży, upoważniając równocześnie zakład"],[70.94,627.04,9.0,0,"pracy do potrącenia kwoty nierozliczonej zaliczki z najbliższej wypłaty wynagrodzenia."],[70.94,679.43,8.04,0,". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[355.63,679.43,8.04,0,". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."],[112.94,688.56,6.96,0,"imię i nazwisko delegowanego"],[389.59,688.56,6.96,0,"data i podpis delegowanego"],[70.94,716.27,8.04,0,"*"],[74.06,715.64,5.04,0,")"],[78.02,716.27,8.04,0,"Wymienić środek lokomocji, klasę, rodzaj biletu (bezpłatny, ulgowy, normalny). W podróżach przy użyciu własnych środków"],[70.94,725.51,8.04,0,"lokomocji (samochód, motocykl, motorower) podać również ilość km i stawkę za 1 km."],[504.46,820.65,9.96,0,"str. 2"]]};
+const CUT_X=[51.12,63.68,76.16,88.64,101.21,113.68,126.15,138.64,151.2,163.67,176.03,188.61,201.1,213.56,226.03,238.59,251.07,263.53,276.01,288.58,300.95,313.51,325.99,338.46,350.95,363.51,375.98,388.47,400.93,413.4,425.85,438.34,451.42,463.88,476.34,488.82,501.39,513.86,526.34,538.82];
+const hl=(y,x1,x2)=>[x1,y,x2,y],vl=(x,y1,y2)=>[x,y1,x,y2];
+const LINES={
+  1:[hl(72.24,298.01,524.26),hl(90.26,298.01,524.26),hl(153.38,70.94,298.01),hl(463.37,70.94,298.01),hl(504.07,70.94,298.01),hl(547.75,70.94,524.26),
+     vl(70.94,153.38,547.75),vl(298.01,72.24,547.75),vl(524.26,72.24,547.75),
+     hl(713.74,71.18,247.73),hl(727.9,71.18,247.73),hl(746.86,71.18,247.73),...[71.18,105.98,138.14,183.5,215.57,247.73].map(x=>vl(x,713.74,746.86)),
+     hl(706.66,306.17,512.5),hl(720.34,306.17,443.74),hl(733.9,306.17,512.5),hl(747.58,306.17,512.5),vl(306.17,706.66,747.58),vl(374.95,720.34,747.58),vl(443.74,706.66,747.58),vl(512.5,706.66,747.58)],
+  2:[hl(70.92,71.18,535.42),hl(87.72,71.18,385.87),hl(87.72,465.46,535.42),...Array.from({length:13},(_,i)=>hl(98.18+12*i,71.18,535.42)),hl(270.74,71.18,535.42),hl(313.73,71.18,535.42),
+     ...[256.46,285.17,299.45,328.01,342.29,475.63,511.87].map(y=>hl(y,299.69,535.42)),hl(490.63,352.03,535.42),hl(354.29,71.18,299.69),hl(576.19,71.18,535.42),
+     vl(71.18,70.92,576.19),vl(535.42,70.92,576.19),vl(143.06,87.72,242.18),vl(197.69,87.72,242.18),vl(228.89,70.92,242.18),vl(299.69,87.72,576.19),vl(354.31,87.72,242.18),
+     vl(385.87,70.92,242.18),vl(465.46,70.92,511.87),vl(198.17,270.74,354.29),vl(352.03,475.63,511.87)]
+};
+// text metrics: Liberation Sans (Arial metrics), loaded as a FontFace and measured with canvas
+const DOT=.27783;                 // width of '.' and ' ' in em
+let mctx=null;
+function tw(t,s,b){if(!mctx){mctx=document.createElement('canvas').getContext('2d');if('fontKerning' in mctx)mctx.fontKerning='none'}mctx.font=`${b?700:400} 100px DelegSans`;return mctx.measureText(t).width*s/100}
+const dots=n=>n>0?Array(n).fill('.').join(' '):'';
+const dotsN=(w,s)=>Math.max(0,Math.floor((w/(DOT*s)+1)/2));
+const dotsW=(n,s)=>n>0?(2*n-1)*DOT*s:0;
+function buildForm(d){
+  const st=S.settings,P={1:{lines:LINES[1],texts:[]},2:{lines:LINES[2],texts:[]}};
+  const T=(p,x,top,s,b,t)=>{if(t!=null&&t!=='')P[p].texts.push({x,top,s,b:b?1:0,t:String(t)})};
+  for(const p of [1,2])for(const r of STATIC_TEXT[p])T(p,...r);
+  for(const x of CUT_X)T(1,x,549.28,9,0,'_');
+  // value fitted to width: returns size
+  const fit=(t,s,b,maxW,min=5)=>{let z=s;while(z>min&&tw(t,z,b)>maxW)z-=.25;return z};
+  const center=(p,cx,top,s,b,t,maxW)=>{if(!t)return;const z=fit(t,s,b,maxW);const w=tw(t,z,b);T(p,cx-w/2,top+.788*(s-z),z,b,t)};
+  // a dotted field like "dla . . . . . VALUE . . . . ." between x and x1
+  const field=(p,x,x1,top,s,label,value,b=1)=>{
+    let cx=x;if(label){T(p,x,top,s,0,label);cx=x+tw(label+' ',s,0)}
+    if(!value){T(p,cx,top,s,0,dots(dotsN(x1-cx,s)));return}
+    const gap=tw(' ',s,0),z=fit(value,s,b,x1-cx-2*gap-DOT*s*2),vw=tw(value,z,b);
+    const vx=cx+(x1-cx-vw)/2;
+    const nb=dotsN(vx-gap-cx,s);if(nb)T(p,vx-gap-dotsW(nb,s),top,s,0,dots(nb));
+    T(p,vx,top+.788*(s-z),z,b,value);
+    const na=dotsN(x1-(vx+vw+gap),s);if(na)T(p,vx+vw+gap,top,s,0,dots(na));
+  };
+  const wrap=(t,s,b,w1,w)=>{const words=String(t||'').trim().split(/\s+/).filter(Boolean),out=[];let cur='';for(const x of words){const c=cur?cur+' '+x:x;if(tw(c,s,b)<=(out.length?w:w1)||!cur)cur=c;else{out.push(cur);cur=x}}if(cur)out.push(cur);return out};
+  const B1=186.4,no=noOf(d),fd=firstDate(d),ld=lastDate(d),useDates=st.fillDates&&fd;
+  // page 1
+  if(no)center(1,B1,181.77,14.04,1,'SŁUŻBOWEGO Nr '+no,222);else T(1,92.66,181.77,14.04,1,'SŁUŻBOWEGO Nr . . . . . . . .');
+  field(1,124.82,246.2,212.43,8.04,'z dnia',useDates?dmy(fd):'');
+  field(1,75.26,295.7,249.15,8.04,'dla',(st.name||'').trim());
+  center(1,184.5,286.02,8.04,1,(st.position||'').trim(),218);
+  const dest=(st.dest||[]).map(x=>(x||'').trim());
+  field(1,79.1,292.1,330.9,8.04,'do',dest[0]||'');
+  center(1,184.5,340.02,8.04,1,dest[1]||'',214);
+  center(1,184.5,358.5,8.04,1,dest[2]||'',214);
+  {const s=8.04,lw=tw('na czas od ',s,0),xDo=86.18+lw+dotsW(16,s)+tw(' ',s,0);
+    field(1,86.18,xDo-tw(' ',s,0),386.1,s,'na czas od',useDates?dmy(fd):'');field(1,xDo,285.0,386.1,s,'do',useDates?dmy(ld):'')}
+  {const s=8.04,lw=tw('w celu ',s,0),lines=wrap(st.purpose,s,1,284.5-86.66-lw-24,190);
+    if(lines.length>3){lines[2]=lines.slice(2).join(' ')}
+    field(1,86.66,284.5,404.46,s,'w celu',lines[0]||'');
+    field(1,85.46,285.6,422.82,s,'',lines[1]||'');field(1,85.46,285.6,441.3,s,'',lines[2]||'')}
+  center(1,186.1,478.03,12,0,(st.transport||'').trim(),216);
+  // page 2: table rows
+  const rows=delegRows(d).slice(0,ROWS);
+  rows.forEach((r,i)=>{
+    const y=99.91+12*i,yt=99.71+12*i,s=9.96;
+    const place=(x,t)=>{const z=fit(t,s,0,66);T(2,x,y+.788*(s-z),z,0,t)};
+    place(74.66,r.from);T(2,146.54,y,s,0,dmyy(r.date));T(2,201.17,yt,9,0,dotTime(r.dep));
+    place(232.37,r.to);T(2,303.17,y,s,0,dmyy(r.arrDate));T(2,357.79,yt,9,0,dotTime(r.arr));
+    const rt=rateTxt(r.rate);let m=`${r.km}km x ${rt}zł =`;if(tw(m,s,0)>75)m=`${r.km}kmx${rt}zł =`;
+    const z=fit(m,s,0,75);T(2,389.35,y+.788*(s-z),z,0,m);
+    T(2,468.94,y,s,0,zl(r.cents)+' zł');
+  });
+  if(rows.length){
+    const c=rows.reduce((a,r)=>a+r.cents,0),tot=zl(c)+' zł';
+    const z=fit(tot,12,0,64);T(2,468.94,344.33+.788*(12-z),z,0,tot);
+    wrap(amountWords(c),8.04,0,158,158).forEach((l,i)=>T(2,303.17,408.18+i*9.4,8.04,0,l));
+  }
+  // "Zaliczkę w kwocie zł ..." line (mixed fonts in the original, rebuilt with fitted dots)
+  {const s=9,y=598.96;T(2,70.94,y,s,0,'Zaliczkę w kwocie zł');const a=70.94+tw('Zaliczkę w kwocie zł ',s,0);T(2,a,y,s,0,dots(dotsN(217.5-a,s)));
+    T(2,219.65,y,s,0,'słownie zł');const b=219.65+tw('słownie zł ',s,0);T(2,b,y,s,0,dots(dotsN(471.5-b,s)));T(2,473.73,y,s,0,'otrzymałem i')}
+  return [P[1],P[2]];
+}
+function svgPage(pg){
+  const L=pg.lines.map(l=>`<line x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}"/>`).join('');
+  const X=pg.texts.map(t=>`<text x="${t.x.toFixed(2)}" y="${(t.top+.788*t.s).toFixed(2)}" font-size="${t.s}"${t.b?' font-weight="700"':''}>${esc(t.t)}</text>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" width="${PW}" height="${PH}"><rect width="${PW}" height="${PH}" fill="#fff"/><g stroke="#000" stroke-width="${LW}" stroke-linecap="square">${L}</g><g fill="#000" font-family="DelegSans" style="white-space:pre;font-kerning:none">${X}</g></svg>`;
+}
+const PDF_Y=-.117;   // pdfmake places text by the top of its line box; this shifts it to the form's baseline
+function pdfDoc(pages,title){
+  const content=[];
+  pages.forEach((pg,i)=>{
+    if(i)content.push({text:'',pageBreak:'before'});
+    content.push({canvas:pg.lines.map(l=>({type:'line',x1:l[0],y1:l[1],x2:l[2],y2:l[3],lineWidth:LW,lineColor:'#000'})),absolutePosition:{x:0,y:0}});
+    for(const t of pg.texts)content.push({text:t.t,fontSize:t.s,bold:!!t.b,noWrap:true,absolutePosition:{x:t.x,y:t.top+PDF_Y*t.s}});
+  });
+  return {pageSize:'A4',pageMargins:[0,0,0,0],info:{title},content,defaultStyle:{font:'DelegSans',lineHeight:1}};
+}
+
+/* ---------- lazy assets ---------- */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Nie wczytano '+src));document.head.appendChild(s)})}
+const b64buf=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
+let fontsP=null,pdfP=null;
+function ensureFonts(){
+  return fontsP||(fontsP=(window.LIB_SANS?Promise.resolve():loadScript('vendor/liberation-sans.js')).then(async()=>{
+    const f=[new FontFace('DelegSans',b64buf(LIB_SANS.regular),{weight:'400'}),new FontFace('DelegSans',b64buf(LIB_SANS.bold),{weight:'700'})];
+    await Promise.all(f.map(x=>x.load()));f.forEach(x=>document.fonts.add(x));
+  }).catch(e=>{fontsP=null;throw e}));
+}
+function ensurePdf(){
+  return pdfP||(pdfP=Promise.all([ensureFonts(),window.pdfMake?null:loadScript('vendor/pdfmake.min.js')]).then(()=>{
+    pdfMake.vfs={'LiberationSans-Regular.ttf':LIB_SANS.regular,'LiberationSans-Bold.ttf':LIB_SANS.bold};
+    pdfMake.fonts={DelegSans:{normal:'LiberationSans-Regular.ttf',bold:'LiberationSans-Bold.ttf',italics:'LiberationSans-Regular.ttf',bolditalics:'LiberationSans-Bold.ttf'}};
+  }).catch(e=>{pdfP=null;throw e}));
+}
+const fileName=d=>'Delegacja '+noOf(d).replace(/\//g,'-')+'.pdf';
+async function makePdf(d){await ensurePdf();const dd=pdfDoc(buildForm(d),'Polecenie wyjazdu służbowego nr '+noOf(d));return await new Promise((res,rej)=>{try{pdfMake.createPdf(dd).getBlob(b=>res(b))}catch(e){rej(e)}})}
+async function doPdf(d){
+  toast('Przygotowuję PDF…');
+  try{const b=await makePdf(d);offerFile(fileName(d),b)}catch(e){console.error(e);toast('Nie udało się przygotować PDF. Sprawdź połączenie i spróbuj ponownie.')}
+}
+async function doPrint(d){
+  try{
+    await ensureFonts();const pages=buildForm(d);
+    $('#print-root').innerHTML=pages.map(svgPage).join('');
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const old=document.title;document.title=fileName(d).replace(/\.pdf$/,'');
+    setTimeout(()=>{window.print();setTimeout(()=>{document.title=old},500)},60);
+  }catch(e){console.error(e);toast('Nie udało się przygotować wydruku.')}
+}
+async function doPreview(d){
+  try{await ensureFonts()}catch(e){toast('Nie wczytano czcionki druku. Sprawdź połączenie.');return}
+  const pages=buildForm(d);
+  openSheet(`${sheetHead('Podgląd · nr '+esc(noOf(d)))}<div class="sh-b gut pv">${pages.map(svgPage).join('')}</div>
+    <div class="sh-f gut"><button class="btn grow" data-act="pdf" data-id="${d.id}">${ic('pdf')}PDF</button><button class="btn pri grow" data-act="print" data-id="${d.id}">${ic('print')}Drukuj</button></div>`,{full:true});
+}
+async function offerFile(name,blob){
+  const url=URL.createObjectURL(blob),file=new File([blob],name,{type:blob.type});
+  const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+  const kb=Math.max(1,Math.round(blob.size/1024))+' kB';
+  openSheet(`${sheetHead('PDF gotowy')}<div class="sh-b gut"><p style="margin:0;overflow-wrap:anywhere"><b>${esc(name)}</b><br><span class="hint">${kb} · 2 strony A4</span></p>
+    <div class="row">${canShare?`<button class="btn pri" id="o-share">${ic('share')}Udostępnij</button>`:''}<a class="btn ${canShare?'':'pri'}" href="${url}" download="${esc(name)}">${ic('down')}Pobierz</a><a class="btn" href="${url}" target="_blank" rel="noopener">Otwórz</a></div>
+    <p class="hint">„Udostępnij” wyśle plik np. mailem albo przez WhatsApp.</p></div>`,{onClose:()=>setTimeout(()=>URL.revokeObjectURL(url),60000),onMount:el=>{
+      const s=$('#o-share',el);if(s)s.addEventListener('click',async()=>{try{await navigator.share({files:[file],title:name})}catch(e){}});
+    }});
+}
+
+/* ---------- icons ---------- */
+const ICONS={
+  plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
+  back:'<path d="M15 18l-6-6 6-6"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>',
+  print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+  pdf:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  share:'<path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12"/>',
+  down:'<path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>'
+};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* ---------- sheet + toast ---------- */
+let sheetOnClose=null;
+function sheetHead(t){return `<div class="sh-h gut"><h2>${t}</h2><button class="ib" data-act="sheet-close" aria-label="Zamknij">${ic('x')}</button></div>`}
+function openSheet(html,{onMount,onClose,full}={}){
+  closeSheet();
+  const w=document.createElement('div');w.className='sheet-wrap';
+  w.innerHTML=`<div class="sheet-back" data-act="sheet-close"></div><div class="sheet${full?' full':''}" role="dialog" aria-modal="true">${html}</div>`;
+  $('#sheet-root').appendChild(w);document.body.classList.add('locked');sheetOnClose=onClose||null;
+  if(onMount)onMount($('.sheet',w));
+  requestAnimationFrame(()=>w.classList.add('in'));
+}
+function closeSheet(){const w=$('.sheet-wrap');if(!w)return;w.remove();document.body.classList.remove('locked');const f=sheetOnClose;sheetOnClose=null;if(f)f();
+  if(Sync.pending)setTimeout(()=>{if(Sync.pending&&!$('.sheet-wrap')){const p=Sync.pending;Sync.pending=null;applyServer(p)}},0)}
+let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2800)}
+
+/* ---------- views ---------- */
+function parseHash(){const h=decodeURIComponent(location.hash.slice(1));if(h==='archiwum')return{v:'archive'};if(h==='ustawienia')return{v:'settings'};if(h.startsWith('d-')&&byId(h.slice(2)))return{v:'deleg',id:h.slice(2)};return{v:'current'}}
+function top(title,sub,back){
+  $('#top').innerHTML=`<div class="top-in">${back?`<a class="ib back" href="#${back==='home'?'':back}" aria-label="Wstecz">${ic('back')}</a>`:''}
+    <div class="top-t${back?'':' brand'}"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>
+    ${back?'':`<a class="ib" href="#archiwum" aria-label="Archiwum delegacji">${ic('archive')}</a><a class="ib" href="#ustawienia" aria-label="Ustawienia">${ic('gear')}</a>`}</div>`;
+}
+function render(){renderView();paintSync()}
+function renderView(){
+  const r=parseHash(),app=$('#app'),dock=$('#dock');
+  if(r.v==='archive'){top('Archiwum','Zamknięte delegacje','home');app.className='main gut nodock';dock.hidden=true;app.innerHTML=viewArchive()}
+  else if(r.v==='settings'){top('Ustawienia','Stałe dane i trasy','home');app.className='main gut nodock';dock.hidden=true;app.innerHTML=viewSettings()}
+  else{
+    const d=r.v==='deleg'?byId(r.id):current(),isCur=!d.closed;
+    if(isCur&&r.v==='deleg'){location.hash='';return}
+    if(isCur)top('Delegacje','<span data-sync></span>');else top('Delegacja nr '+esc(noOf(d)),'Archiwum','archiwum');
+    app.className='main gut';app.innerHTML=viewDeleg(d);
+    dock.hidden=false;dock.innerHTML=`<div class="dock-in"><div class="row">
+      <button class="btn sm" data-act="preview" data-id="${d.id}">${ic('eye')}Podgląd</button>
+      <button class="btn sm" data-act="pdf" data-id="${d.id}">${ic('pdf')}PDF</button>
+      <button class="btn sm" data-act="print" data-id="${d.id}">${ic('print')}Drukuj</button></div>
+      ${isCur?`<button class="btn pri big" data-act="add">${ic('plus')}Dodaj wyjazd</button>`:''}</div>`;
+  }
+}
+function viewDeleg(d,hl){
+  const used=rowsUsed(d),left=ROWS-used,c=delegCents(d),isCur=!d.closed;
+  let k=0;const cells=[];
+  for(const t of sortTrips(d)){for(let i=0;i<t.legs.length&&cells.length<ROWS;i++)cells.push(`<span class="slot f${k%2?' alt':''}" title="${esc(dmy(t.date))}"></span>`);k++}
+  while(cells.length<ROWS)cells.push('<span class="slot"></span>');
+  const trips=d.trips.map(t=>{const dt=parseIso(t.date),rows=tripRows(t),last=rows[rows.length-1];
+    return `<button class="trip" data-act="edit-trip" data-id="${d.id}" data-trip="${t.id}">
+      <div class="d"><b>${dt.getDate()}</b><span>${MON_S[dt.getMonth()]} · ${DOW_S[dt.getDay()]}</span></div>
+      <div class="b"><div class="r">${esc(routeName(t.route))}</div><div class="t">${t.dep[0]} – ${last.arr} · ${tripKm(t)} km · ${rowsTxt(t.legs.length)}</div></div>
+      <div class="a">${zlUi(tripCents(t))}</div></button>`}).join('');
+  const autoTag=d.no?'':'<span class="auto">auto</span>';
+  return `<section class="hero">
+    <div class="hero-top"><div><p class="lbl">${isCur?'Bieżąca delegacja':'Zamknięta delegacja'}</p>
+      <h2><small>nr</small>${esc(noOf(d))}${autoTag}</h2><p class="meta">${esc(rangeTxt(d))}</p></div>
+      <button class="ib" data-act="edit-no" data-id="${d.id}" aria-label="Zmień numer">${ic('edit')}</button></div>
+    <div class="slots" role="img" aria-label="Zajęte wiersze tabelki: ${used} z ${ROWS}">${cells.join('')}</div>
+    <div class="slots-cap"><span>Wiersze tabelki: <b>${used}</b> z ${ROWS}</span>${left<MIN_ROWS?'<span class="full">pełna</span>':`<span>${plForm(left,"został","zostały","zostało")} ${left}</span>`}</div>
+    <div class="sum"><span>Razem</span><b>${zlUi(c)}</b></div>
+  </section>
+  ${isCur?otherOpenNote():''}
+  <section class="list">${trips||`<div class="empty"><b>Brak wyjazdów</b>Dodaj pierwszy wyjazd przyciskiem na dole.</div>`}</section>
+  ${isCur&&d.trips.length?`<button class="link" data-act="close-now" data-id="${d.id}">Zamknij tę delegację i zacznij nową</button>`:''}
+  ${!isCur?`<div class="row">${canReopen(d)?`<button class="btn sm" data-act="reopen" data-id="${d.id}">Otwórz ponownie do dopisywania</button>`:''}<button class="btn sm danger" data-act="del-deleg" data-id="${d.id}">Usuń delegację</button></div>`:''}`;
+}
+const rowsTxt=n=>n+' '+plForm(n,'wiersz','wiersze','wierszy');
+function otherOpenNote(){const o=openDelegs().slice(1).filter(x=>x.trips.length);if(!o.length)return '';const n=o.reduce((a,x)=>a+x.trips.length,0);
+  return `<p class="note">Na innym urządzeniu, bez połączenia z serwerem, powstała druga otwarta delegacja (${n} ${plForm(n,'wyjazd','wyjazdy','wyjazdów')}). <button class="link" data-act="merge-open">Przenieś te wyjazdy tutaj</button></p>`}
+const canReopen=d=>{const cur=current();return d.closed&&closedList()[0]===d&&cur&&!cur.trips.length};
+function viewArchive(){
+  const L=closedList();
+  if(!L.length)return `<div class="empty"><b>Archiwum jest puste</b>Tu trafiają delegacje, gdy tabelka się zapełni albo gdy zamkniesz je ręcznie.</div>`;
+  return `<div class="arch">${L.map(d=>`<div class="card"><a class="card-h" href="#d-${d.id}"><div><h3>nr ${esc(noOf(d))}</h3><p>${esc(rangeTxt(d))} · ${rowsTxt(rowsUsed(d))}</p></div><span class="amt">${zlUi(delegCents(d))}</span>${ic('chev')}</a>
+    <div class="row"><button class="btn sm grow" data-act="pdf" data-id="${d.id}">${ic('pdf')}PDF</button><button class="btn sm grow" data-act="print" data-id="${d.id}">${ic('print')}Drukuj</button></div></div>`).join('')}</div>`;
+}
+function viewSettings(){
+  const s=S.settings;
+  const inp=(k,l,v,extra='')=>`<div class="fld"><label for="s-${k}">${l}</label><input class="in" id="s-${k}" data-set="${k}" value="${esc(v)}" ${extra}></div>`;
+  const legs=LEG_PAIRS.map(([a,b])=>{const k=legKey(a,b),l=s.legs[k]||{km:0,min:0};return `<span>${pname(a)} – ${pname(b)}</span>
+    <input class="in" inputmode="numeric" data-leg="${k}" data-f="km" value="${l.km}" aria-label="Kilometry ${pname(a)} – ${pname(b)}">
+    <input class="in" inputmode="numeric" data-leg="${k}" data-f="min" value="${durIn(l.min)}" aria-label="Czas jazdy ${pname(a)} – ${pname(b)}" placeholder="1:30">`}).join('');
+  return `<section class="set-sec"><h2>Pierwsza strona druku</h2>
+    ${inp('name','Imię i nazwisko',s.name,'autocomplete="name"')}
+    ${inp('position','Stanowisko służbowe',s.position)}
+    <div class="fld"><label for="s-dest0">Do (miejsca budów)</label>
+      ${[0,1,2].map(i=>`<input class="in" id="s-dest${i}" data-set="dest${i}" value="${esc(s.dest[i]||'')}" aria-label="Miejsce ${i+1}">`).join('')}</div>
+    ${inp('purpose','W celu',s.purpose)}
+    ${inp('transport','Środki lokomocji',s.transport)}
+    <label class="check"><input type="checkbox" data-set="fillDates" ${s.fillDates?'checked':''}><span>Wpisuj daty: „z dnia” (pierwszy wyjazd) i „na czas od – do”</span></label>
+  </section>
+  <section class="set-sec"><h2>Stawka i odcinki</h2>
+    ${inp('rate','Stawka za 1 km (zł)',rateTxt(s.rate),'inputmode="decimal"')}
+    <div class="legset"><span class="h" style="text-align:left">Odcinek</span><span class="h">km</span><span class="h">czas jazdy</span>${legs}</div>
+    <p class="hint">Zmiana dotyczy nowych wpisów. Wyjazdy już wpisane zachowują swoje kilometry i stawkę.</p>
+    <button class="btn sm" data-act="apply-current">Przelicz też bieżącą delegację</button>
+  </section>
+  <section class="set-sec"><h2>Synchronizacja</h2>
+    ${Sync.avail?`<p class="hint">Telefon i komputer widzą te same dane przez Twój serwer (Synology). Hasło jest to samo, które wpisano w pliku config.php na serwerze. Wystarczy je podać raz na każdym urządzeniu.</p>
+    <div class="fld"><label for="s-key">Hasło synchronizacji</label><input class="in" id="s-key" type="password" autocomplete="current-password" value="${esc(Sync.key)}"></div>
+    <div class="row"><button class="btn sm pri" data-act="sync-key">Zapisz hasło i połącz</button><button class="btn sm" data-act="sync-now">Synchronizuj teraz</button></div>
+    <p class="sync-st" data-sync></p><p class="warn" id="sync-msg" hidden></p>`
+    :`<p class="hint">Ta kopia aplikacji działa bez serwera, więc dane są tylko na tym urządzeniu. Synchronizacja działa, gdy otworzysz aplikację z adresu swojego Synology.</p>`}
+  </section>
+  <section class="set-sec"><h2>Kopia zapasowa</h2>
+    <p class="hint">Dane są tylko w tym telefonie. Raz na jakiś czas zapisz kopię (plik .json), np. na Dysku Google albo w mailu.</p>
+    <div class="row"><button class="btn sm" data-act="backup">${ic('down')}Zapisz kopię</button><label class="btn sm">Wczytaj kopię<input type="file" id="restore" accept="application/json,.json" hidden></label></div>
+  </section>`;
+}
+const durIn=m=>Math.floor(m/60)+':'+pad(m%60);
+const parseDur=v=>{v=String(v).trim();let m=/^(\d{1,2})[:.,](\d{1,2})$/.exec(v);if(m)return(+m[1])*60+(+m[2]);m=/^(\d{1,3})$/.exec(v);if(m)return +m[1]<=9?(+m[1])*60:+m[1];return NaN};
+
+/* ---------- trip editor ---------- */
+function tripSheet(d,trip){
+  const isNew=!trip,st={date:trip?trip.date:today(),route:trip?trip.route:(S.lastRoute||'r3'),dep:trip?trip.dep.slice():null};
+  if(!st.dep)st.dep=(S.lastDep[st.route]||DEF_TIMES[st.route]).slice();
+  const routeCard=r=>{const legs=legsFor(r.id),km=legs.reduce((a,l)=>a+l.km,0),c=legs.reduce((a,l)=>a+legCents(l.km,S.settings.rate),0);
+    return `<button class="rt" role="radio" data-route="${r.id}" aria-checked="${st.route===r.id}"><span class="n">${r.id.slice(1)}</span><span class="b"><span class="s">${esc(routeName(r.id))}</span><br><span class="m">${km} km · ${zlUi(c)} · ${rowsTxt(legs.length)}</span></span></button>`};
+  openSheet(`${sheetHead(isNew?'Nowy wyjazd':'Wyjazd')}
+    <div class="sh-b gut">
+      <div class="fld"><label for="t-date">Dzień</label><div class="datebox"><input class="in" type="date" id="t-date" value="${st.date}">
+        <button class="chip" data-day="0">Dziś</button><button class="chip" data-day="-1">Wczoraj</button></div><span class="dow" id="t-dow"></span></div>
+      <div class="fld"><span class="lbl">Trasa</span><div class="routes" role="radiogroup" aria-label="Trasa">${ROUTES.map(routeCard).join('')}</div></div>
+      <div class="fld"><span class="lbl">Godziny wyjazdu</span><div class="legs" id="t-legs"></div>
+        <p class="hint">Godzinę przyjazdu aplikacja liczy sama ze stałego czasu jazdy.</p></div>
+      <p class="warn" id="t-warn" hidden></p><p class="note" id="t-note" hidden></p>
+    </div>
+    <div class="sh-f gut">${isNew?'':`<button class="btn danger" id="t-del">Usuń</button>`}<button class="btn pri grow" id="t-save">${isNew?'Dodaj wyjazd':'Zapisz'}</button></div>`,{onMount:el=>{
+    const q=s=>$(s,el);
+    const paintDow=()=>{const v=q('#t-date').value;q('#t-dow').textContent=v?DOW[parseIso(v).getDay()]+', '+dmy(v):'';
+      $$('[data-day]',el).forEach(b=>b.setAttribute('aria-pressed',String(v===addDays(today(),+b.dataset.day))));
+      const dup=S.delegs.flatMap(x=>x.trips).filter(t=>t.date===v&&(!trip||t.id!==trip.id));
+      const n=q('#t-note');n.hidden=!dup.length;if(dup.length)n.textContent='Na ten dzień jest już wpisany wyjazd: '+dup.map(t=>routeName(t.route)).join('; ')+'.'};
+    const check=()=>{
+      const legs=legsFor(st.route);let bad=-1;
+      for(let i=1;i<legs.length;i++){const prevArr=toMin(st.dep[i-1])+legs[i-1].min;if(toMin(st.dep[i])<prevArr){bad=i;break}}
+      $$('.leg',el).forEach((x,i)=>x.classList.toggle('bad',i===bad));
+      const w=q('#t-warn');
+      if(st.dep.some(t=>toMin(t)==null)){w.hidden=false;w.textContent='Uzupełnij wszystkie godziny.';return false}
+      if(bad>0){const legsA=legsFor(st.route);w.hidden=false;w.textContent=`Wyjazd ${PLACES[legsA[bad].from].from} (${st.dep[bad]}) jest wcześniej niż przyjazd (${fromMin(toMin(st.dep[bad-1])+legsA[bad-1].min)}).`;return false}
+      w.hidden=true;return true};
+    const paintLegs=()=>{
+      const legs=legsFor(st.route);
+      q('#t-legs').innerHTML=legs.map((l,i)=>`<div class="leg"><span class="ll">Wyjazd ${PLACES[l.from].from}${i===legs.length-1&&i>0?' (powrót)':''}</span>
+        <span class="tc"><button class="ib" data-step="-15" data-i="${i}" aria-label="15 minut wcześniej">${ic('minus')}</button><input class="in" type="time" step="300" data-i="${i}" value="${st.dep[i]||''}" aria-label="Godzina wyjazdu ${PLACES[l.from].from}"><button class="ib" data-step="15" data-i="${i}" aria-label="15 minut później">${ic('plus')}</button></span>
+        <span class="arr" data-arr="${i}"></span></div>`).join('');
+      paintArr();
+    };
+    const paintArr=()=>{legsFor(st.route).forEach((l,i)=>{const a=q(`[data-arr="${i}"]`);const m=toMin(st.dep[i]);a.innerHTML=m==null?'':`→ ${esc(pname(l.to))} <b>${fromMin(m+l.min)}</b> · ${l.km} km · ${durTxt(l.min)} jazdy`});check()};
+    el.addEventListener('click',e=>{
+      const r=e.target.closest('[data-route]');if(r){const id=r.dataset.route;if(id!==st.route){st.route=id;st.dep=(trip&&trip.route===id?trip.dep:(S.lastDep[id]||DEF_TIMES[id])).slice();$$('[data-route]',el).forEach(b=>b.setAttribute('aria-checked',String(b===r)));paintLegs()}return}
+      const dy=e.target.closest('[data-day]');if(dy){q('#t-date').value=addDays(today(),+dy.dataset.day);paintDow();return}
+      const sp=e.target.closest('[data-step]');if(sp){const i=+sp.dataset.i,m=toMin(st.dep[i]);st.dep[i]=fromMin((m==null?480:m)+(+sp.dataset.step));q(`input[data-i="${i}"]`).value=st.dep[i];paintArr();return}
+    });
+    el.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=time]')){st.dep[+t.dataset.i]=t.value;paintArr()}else if(t.id==='t-date')paintDow()});
+    q('#t-save').addEventListener('click',()=>{
+      const date=q('#t-date').value;if(!date){toast('Wybierz dzień.');return}
+      if(!check())return;
+      const legs=legsFor(st.route);
+      const rec={id:trip?trip.id:uid(),date,route:st.route,dep:st.dep.slice(0,legs.length),legs:(trip&&trip.route===st.route)?trip.legs:legs,rate:(trip&&trip.route===st.route)?trip.rate:S.settings.rate};
+      S.lastDep[st.route]=rec.dep.slice();S.lastRoute=st.route;
+      if(trip){
+        const need=rowsUsed(d)-trip.legs.length+rec.legs.length;
+        if(need>ROWS){q('#t-warn').hidden=false;q('#t-warn').textContent=`Ta trasa się nie zmieści: delegacja ma ${ROWS} wierszy, potrzeba ${need}.`;return}
+        Object.assign(trip,rec);save();closeSheet();render();toast('Zapisano.');return;
+      }
+      const need=rowsUsed(d)+rec.legs.length;
+      if(need>ROWS){closeSheet();confirmOverflow(d,rec);return}
+      d.trips.push(rec);save();closeSheet();
+      if(ROWS-rowsUsed(d)<MIN_ROWS){closeDeleg(d);save();render();fullSheet(d)}
+      else{render();{const l=ROWS-rowsUsed(d);toast(`Dodano. ${plForm(l,'Został','Zostały','Zostało')} ${rowsTxt(l)}.`)}}
+    });
+    const del=q('#t-del');if(del)del.addEventListener('click',()=>{if(del.dataset.armed){d.trips=d.trips.filter(t=>t.id!==trip.id);save();closeSheet();render();toast('Usunięto wyjazd.')}else{del.dataset.armed='1';del.textContent='Na pewno usunąć?'}});
+    paintDow();paintLegs();
+  }});
+}
+function confirmOverflow(d,rec){
+  const left=ROWS-rowsUsed(d);
+  openSheet(`${sheetHead('Nie zmieści się')}<div class="sh-b gut">
+    <p style="margin:0">Na delegacji nr <b>${esc(noOf(d))}</b> ${plForm(left,'został','zostały','zostało')} <b>${rowsTxt(left)}</b>, a ta trasa zajmuje <b>${rec.legs.length}</b>.</p>
+    <p class="hint">Zamknę delegację nr ${esc(noOf(d))} (do druku) i wpiszę ten wyjazd na nową.</p></div>
+    <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="ov-ok">Zamknij i zacznij nową</button></div>`,{onMount:el=>{
+      $('#ov-ok',el).addEventListener('click',()=>{closeDeleg(d);const n=current();n.trips.push(rec);save();closeSheet();render();fullSheet(d,true)});
+    }});
+}
+function fullSheet(d,moved){
+  const n=current();
+  openSheet(`${sheetHead('Delegacja nr '+esc(noOf(d))+' gotowa')}<div class="sh-b gut">
+    <p style="margin:0">${moved?'Tabelka nie pomieściłaby kolejnego wyjazdu, więc':'Tabelka jest pełna, więc'} delegacja <b>nr ${esc(noOf(d))}</b> (${esc(rangeTxt(d))}, <b>${zlUi(delegCents(d))}</b>) została zamknięta. Możesz ją teraz wydrukować albo zapisać jako PDF.</p>
+    <p class="hint">${moved?'Nowy wyjazd jest już na':'Następne wyjazdy trafią na'} nową delegację${n.trips.length?' nr '+esc(noOf(n)):''}. Zamknięte delegacje są w Archiwum.</p></div>
+    <div class="sh-f gut"><button class="btn grow" data-act="pdf" data-id="${d.id}">${ic('pdf')}PDF</button><button class="btn pri grow" data-act="print" data-id="${d.id}">${ic('print')}Drukuj</button></div>`);
+}
+function editNo(d){
+  openSheet(`${sheetHead('Numer delegacji')}<div class="sh-b gut">
+    <div class="fld"><label for="no-in">Numer</label><input class="in" id="no-in" value="${esc(d.no||'')}" placeholder="${esc(autoNo(d))}" autocomplete="off"></div>
+    <p class="hint">Puste pole = numer automatyczny: kolejny w miesiącu / miesiąc / rok (wg pierwszego wyjazdu), teraz <b>${esc(autoNo(d))}</b>.</p></div>
+    <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="no-ok">Zapisz</button></div>`,{onMount:el=>{
+      $('#no-ok',el).addEventListener('click',()=>{const v=$('#no-in',el).value.trim();d.no=v||(d.closed?autoNo(d):'');save();closeSheet();render()});
+    }});
+}
+
+/* ---------- backup ---------- */
+function backup(){const b=new Blob([JSON.stringify({app:'delegacje',version:1,exportedAt:new Date().toISOString(),data:S},null,1)],{type:'application/json'});
+  const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=`delegacje-kopia-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+async function restore(file){
+  try{const j=JSON.parse(await file.text());if(!j||j.app!=='delegacje'||!j.data||!Array.isArray(j.data.delegs))throw 0;
+    openSheet(`${sheetHead('Wczytać kopię?')}<div class="sh-b gut"><p style="margin:0">Kopia z ${esc(new Date(j.exportedAt).toLocaleString('pl-PL'))}: ${j.data.delegs.length} delegacji. Obecne dane w aplikacji zostaną zastąpione.</p></div>
+      <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="rs-ok">Wczytaj</button></div>`,{onMount:el=>{
+        $('#rs-ok',el).addEventListener('click',()=>{S=normalize(j.data);ensureCurrent();save();closeSheet();location.hash='';render();toast('Wczytano kopię.')})}});
+  }catch(e){toast('To nie jest plik kopii tej aplikacji.')}
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const act=a.dataset.act,d=a.dataset.id?byId(a.dataset.id):current();
+  if(act==='sheet-close'){closeSheet();return}
+  if(act==='add'){if(Sync.avail&&Sync.key&&!Meta.rev&&Sync.state!=='ok'){toast('Najpierw muszę pobrać dane z serwera. Sprawdź połączenie.');syncNow(false);return}tripSheet(current());return}
+  if(act==='sync-key'){Sync.key=($('#s-key')||{}).value.trim();lsSet(PKEY,Sync.key);Sync.state='off';Sync.msg='';syncNow(false);return}
+  if(act==='sync-now'){syncNow(false);return}
+  if(act==='merge-open'){const cur=current();for(const o of openDelegs().slice(1)){o.trips=o.trips.filter(t=>{if(rowsUsed(cur)+t.legs.length<=ROWS){cur.trips.push(t);return false}return true})}S.delegs=S.delegs.filter(x=>x.closed||x===cur||x.trips.length);save();render();toast('Przeniesiono wyjazdy.');return}
+  if(act==='edit-trip'){const t=d&&d.trips.find(x=>x.id===a.dataset.trip);if(t)tripSheet(d,t);return}
+  if(act==='pdf'){doPdf(d);return}
+  if(act==='print'){closeSheet();doPrint(d);return}
+  if(act==='preview'){doPreview(d);return}
+  if(act==='edit-no'){editNo(d);return}
+  if(act==='close-now'){openSheet(`${sheetHead('Zamknąć delegację?')}<div class="sh-b gut"><p style="margin:0">Delegacja <b>nr ${esc(noOf(d))}</b> (${rowsUsed(d)} z ${ROWS} wierszy, ${zlUi(delegCents(d))}) trafi do archiwum, a kolejne wyjazdy zaczną nową.</p></div>
+    <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="cl-ok">Zamknij</button></div>`,{onMount:el=>{$('#cl-ok',el).addEventListener('click',()=>{closeDeleg(d);save();closeSheet();render();fullSheet(d)})}});return}
+  if(act==='reopen'){const cur=current();if(cur&&!cur.trips.length)S.delegs=S.delegs.filter(x=>x!==cur);d.closed=false;delete d.closedAt;save();location.hash='';render();toast('Delegacja nr '+noOf(d)+' znowu jest bieżąca.');return}
+  if(act==='del-deleg'){if(a.dataset.armed){S.delegs=S.delegs.filter(x=>x!==d);save();location.hash='archiwum';toast('Usunięto delegację.')}else{a.dataset.armed='1';a.textContent='Na pewno usunąć? Dotknij jeszcze raz'}return}
+  if(act==='apply-current'){const c=current();for(const t of c.trips){t.legs=legsFor(t.route);t.rate=S.settings.rate}save();toast('Przeliczono bieżącą delegację.');return}
+  if(act==='backup'){backup();return}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='restore'&&t.files&&t.files[0]){restore(t.files[0]);t.value='';return}
+  if(t.dataset.set==='fillDates'){S.settings.fillDates=t.checked;save();return}
+  if(t.dataset.set==='rate'){const v=parseNum(t.value);if(v>0&&v<100){S.settings.rate=Math.round(v*10000)/10000;save();t.value=rateTxt(S.settings.rate)}else{toast('Podaj stawkę, np. 1,15');t.value=rateTxt(S.settings.rate)}return}
+  if(t.dataset.leg){const k=t.dataset.leg,l=S.settings.legs[k]||(S.settings.legs[k]={km:0,min:0});
+    if(t.dataset.f==='km'){const v=parseNum(t.value);if(v>=0&&v<2000){l.km=Math.round(v*10)/10;save()}t.value=l.km}
+    else{const v=parseDur(t.value);if(v>=0&&v<24*60){l.min=v;save()}else toast('Czas jazdy wpisz jak 1:30');t.value=durIn(l.min)}return}
+});
+document.addEventListener('input',e=>{
+  const t=e.target,k=t.dataset&&t.dataset.set;if(!k||k==='fillDates'||k==='rate')return;
+  if(/^dest\d$/.test(k))S.settings.dest[+k.slice(4)]=t.value;else S.settings[k]=t.value;save();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+window.addEventListener('hashchange',()=>{closeSheet();render();window.scrollTo(0,0)});
+
+/* ---------- boot ---------- */
+load();persistLocal();render();
+detectServer().then(()=>{paintSync();if(parseHash().v==='settings')refresh();syncNow(false)});
+setInterval(()=>{if(document.visibilityState==='visible')syncNow(true)},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(true)});
+window.addEventListener('online',()=>syncNow(false));
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// warm up the print font in the background so preview/print/PDF open quickly
+setTimeout(()=>{ensureFonts().catch(()=>{})},1500);
+window.Delegacje={state:()=>S,makePdf,buildForm,amountWords};
+})();
+</script>
+</body>
+</html>
