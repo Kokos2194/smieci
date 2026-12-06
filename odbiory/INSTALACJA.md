@@ -14,7 +14,6 @@ DSM → **Centrum pakietów**. Zainstaluj:
 
 - **Web Station**
 - **PHP 8.2** (albo najnowsze PHP 8.x na liście)
-- **Apache HTTP Server 2.4**
 - **Tailscale**
 - **Hyper Backup**
 
@@ -48,11 +47,11 @@ Aplikacja dostaje własną usługę i port, tak jak inne aplikacje na NAS-ie. Se
 
 1. **Web Station** → **Usługa WWW** (Web Service) → **Utwórz** → **Natywna witryna języka skryptowego** (Native script language website):
    - profil PHP: ten z kroku 2,
-   - serwer zaplecza HTTP: **Apache HTTP Server 2.4**,
+   - serwer zaplecza HTTP: **Nginx**,
    - nazwa: `odbiory`,
    - katalog dokumentów: **web/odbiory**.
 
-   Apache przestrzega blokady folderu z danymi (plik `.htaccess`). Jeśli strona pokazuje **błąd 502**, sprawdź w Centrum pakietów, czy **Apache HTTP Server 2.4** jest uruchomiony. Jeśli dalej nie działa, wybierz tu **Nginx**: aplikacja działa tak samo, a folder z danymi i tak ma losową nazwę i jest dostępny tylko w Waszej sieci i przez Tailscale.
+   Z Apache aplikacja działała w sieci firmowej, ale przez Tailscale dawała **błąd 502**, dlatego wybieramy Nginx. Folder z danymi ma losową, nie do zgadnięcia nazwę, aplikacja jest dostępna tylko w Waszej sieci i przez Tailscale, a bez zalogowania serwer nie wyda ani usterek, ani zdjęć.
 2. **Web Station** → **Portal usług WWW** → **Utwórz** (jeśli DSM nie zaproponował tego od razu po kroku 1):
    - usługa: **odbiory**,
    - typ portalu: **oparty na porcie** (Port-based),
