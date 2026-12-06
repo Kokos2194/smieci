@@ -454,7 +454,9 @@ async function api(a,{method='GET',body=null,form=null,query=''}={}){
 function authLost(){if(!Store.user)return;Store.user=null;Prefs.set('srvUser',null);closeSheet();render()}
 async function probeServer(){
   try{const r=await fetch('api.php?a=me',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'pu'}});
-    if(!(r.headers.get('content-type')||'').includes('json'))return null;const j=await r.json();return j&&j.app==='protokol-usterek'?j:null}
+    if(!(r.headers.get('content-type')||'').includes('json'))return null;const j=await r.json();if(j&&j.app==='protokol-usterek')return j;
+    // api.php answered but is misconfigured (e.g. no SQLite in PHP): show its message instead of silently keeping data on the device
+    if(j&&j.ok===false&&j.error)return {srvError:j.error};return null}
   catch(e){return 'offline'}
 }
 function outboxAll(){return new Promise((res,rej)=>{const out=[];const rq=ServerBackend.db.transaction('outbox').objectStore('outbox').openCursor();rq.onsuccess=()=>{const c=rq.result;if(c){out.push([c.key,c.value]);c.continue()}else res(out)};rq.onerror=()=>rej(rq.error)})}
@@ -662,6 +664,7 @@ let rq=0;function scheduleRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq
 function render(){
   const app=$('#app');let html;
   if(!Store.ready)html=viewLoading();
+  else if(Store.srvError)html=viewSrvError();
   else if(Store.mode==='server'&&!Store.user)html=viewLogin();
   else if(S.view==='project')html=viewProject();
   else if(S.view==='unit')html=viewUnit();
@@ -690,6 +693,13 @@ function modeLine(){
   if(Store.mode==='local')return `<span class="pill"><i></i>Zapis na tym urządzeniu</span>`;
   if(Store.mode==='memory')return `<span class="pill off"><i></i>Podgląd – dane nie są zapisywane</span>`;
   return '';
+}
+function viewSrvError(){
+  return `${top({title:'Protokół usterek',back:false,brand:true,sub:'Serwer firmowy (NAS)'})}
+  <main class="main gut"><section class="sec login"><h2 class="login-h">Serwer wymaga poprawki</h2>
+    <div class="note warn">${ic(UI.info)}<p>${esc(Store.srvError)}</p></div>
+    <p class="hint">Po poprawce w DSM wróć tutaj i spróbuj ponownie. Szczegóły: plik INSTALACJA.md.</p>
+    <button class="btn pri" data-act="reload">Spróbuj ponownie</button></section></main>`;
 }
 function viewLogin(){
   const setup=Store.setup;
@@ -1441,6 +1451,7 @@ document.addEventListener('click',async e=>{
     case 'exp-csv':{const p=Store.data.projects.get(S.projectId);const {rows}=reportData(p);offerFile(`Usterki_${slug(p.name)}_${S.report.cat==='all'?'wszystkie':S.report.cat}_${ymd()}.csv`,new Blob([reportCsv(rows)],{type:'text/csv'}));break}
     case 'exp-pdf':{const p=Store.data.projects.get(S.projectId);const {rows,summary}=reportData(p);t.disabled=true;const old=t.innerHTML;t.innerHTML='<span class="spin" style="width:20px;height:20px;border-width:2.5px"></span>Tworzę PDF…';
       try{const b=await makePdf(p,rows,summary,S.report.photos);await offerFile(`Usterki_${slug(p.name)}_${S.report.cat==='all'?'wszystkie':S.report.cat}_${ymd()}.pdf`,b)}catch(err){console.warn(err);toast('Nie udało się utworzyć PDF.')}finally{if(t.isConnected){t.disabled=false;t.innerHTML=old}}break}
+    case 'reload':location.reload();break;
     case 'backup':exportBackup();break;
     case 'sync-now':await Sync.run();toast(Sync.err?(Sync.err==='offline'?'Brak połączenia z NAS':Sync.err):'Zsynchronizowano');if(S.view==='settings')render();break;
     case 'change-pass':openPasswordForm();break;
@@ -1469,6 +1480,7 @@ async function boot(){
   if(!Env.artifact&&window.indexedDB){
     // on the NAS api.php answers: shared team data; elsewhere (e.g. GitHub Pages) the app keeps data on the device
     const pr=await probeServer();
+    if(pr&&pr.srvError){Store.srvError=pr.srvError;B=MemoryBackend;Store.mode='server';Store.ready=true;render();return}
     if((pr&&pr!=='offline')||(pr==='offline'&&Prefs.get('server',false))){
       try{
         B=ServerBackend;Store.mode='server';await ServerBackend.init();

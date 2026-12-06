@@ -26,7 +26,11 @@ DSM → **Centrum pakietów**. Zainstaluj:
 - **Core:** `upload_max_filesize` = `16M`, `post_max_size` = `20M`.
 - Zapisz.
 
+Jeśli profilu **Default Profile** nie da się edytować, kliknij **Utwórz** i zrób nowy profil (np. `odbiory`, PHP 8.2) z powyższymi ustawieniami. Potem wybierz go w usłudze w kroku 4.
+
 Jeśli inne aplikacje na NAS-ie (np. „lista”) korzystają już z profilu PHP z włączonym `pdo_sqlite`, możesz użyć tego samego profilu.
+
+Szybki test po kroku 4: `http://ADRES-IP-NAS:8090/api.php?a=me`. Powinien pokazać tekst z `"app":"protokol-usterek"`. Jeśli pokazuje komunikat o SQLite, wróć do tego kroku.
 
 ## 3. Wgranie plików
 
@@ -48,7 +52,7 @@ Aplikacja dostaje własną usługę i port, tak jak inne aplikacje na NAS-ie. Se
    - nazwa: `odbiory`,
    - katalog dokumentów: **web/odbiory**.
 
-   Apache jest potrzebny, bo to on przestrzega blokady folderu z danymi (plik `.htaccess`).
+   Apache przestrzega blokady folderu z danymi (plik `.htaccess`). Jeśli strona pokazuje **błąd 502**, sprawdź w Centrum pakietów, czy **Apache HTTP Server 2.4** jest uruchomiony. Jeśli dalej nie działa, wybierz tu **Nginx**: aplikacja działa tak samo, a folder z danymi i tak ma losową nazwę i jest dostępny tylko w Waszej sieci i przez Tailscale.
 2. **Web Station** → **Portal usług WWW** → **Utwórz** (jeśli DSM nie zaproponował tego od razu po kroku 1):
    - usługa: **odbiory**,
    - typ portalu: **oparty na porcie** (Port-based),
