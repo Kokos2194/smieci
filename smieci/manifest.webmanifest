@@ -3,7 +3,7 @@
  "short_name": "Śmieci",
  "description": "Harmonogram wywozu odpadów – Gmina Redzikowo",
  "lang": "pl",
- "id": "./",
+ "id": "smieci",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
