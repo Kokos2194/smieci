@@ -89,7 +89,8 @@ svg{display:block}
 .box.print aside{width:300px;flex:none;padding:16px;overflow:auto;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:9px}
 .box label.f{display:grid;gap:3px;font-size:12px;color:var(--mute)}
 .box label.f input,.box label.f select{color:var(--fg);font-size:13px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:#fff}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.box label.f input,.box label.f select{width:100%;min-width:0}
 fieldset{border:1px solid var(--line);border-radius:8px;padding:6px 10px 8px;margin:0;display:grid;gap:4px}
 legend{font-size:12px;color:var(--mute);padding:0 4px}
 fieldset label{display:flex;align-items:center;gap:7px;cursor:pointer}

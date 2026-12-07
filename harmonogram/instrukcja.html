@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harmonogram – instrukcja</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+/* A short user guide: reads on screen, prints on A4 (screenshots kept whole on a page). */
+:root{--fg:#1B1D1F;--mute:#5F615C;--line:#DCDCD5;--acc:#2563C9;--red:#D7262E;--soft:#F4F4F1}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--fg);font:15px/1.55 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:28px;line-height:1.15;margin:0 0 4px}
+.lead{color:var(--mute);margin:0 0 22px}
+h2{font-size:19px;margin:30px 0 8px;padding-top:6px;border-top:2px solid var(--fg)}
+h2 span{display:inline-block;min-width:26px}
+h3{font-size:15px;margin:14px 0 4px}
+p{margin:6px 0}
+ol,ul{margin:6px 0;padding-left:22px}
+li{margin:2px 0}
+figure{margin:12px 0 6px;break-inside:avoid}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+figcaption{font-size:12.5px;color:var(--mute);margin-top:4px}
+.shot{position:relative}
+.n{position:absolute;width:19px;height:19px;margin:-9.5px 0 0 -9.5px;border-radius:50%;background:var(--red);color:#fff;
+  font:700 11px/19px system-ui,Arial,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
+.legend{columns:2;column-gap:26px;padding-left:0;list-style:none}
+.legend li{break-inside:avoid;display:flex;gap:8px;margin:3px 0}
+.legend b.k{flex:none;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;line-height:20px;text-align:center}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--mute);font-weight:600}
+code,kbd{font:600 13px/1 ui-monospace,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:2px 5px;white-space:nowrap}
+.box{background:var(--soft);border-left:4px solid var(--acc);padding:8px 12px;border-radius:0 6px 6px 0;margin:10px 0}
+.box.warn{border-left-color:#D9A514}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:520px}
+a{color:var(--acc)}
+@media (max-width:600px){.legend{columns:1}.two{grid-template-columns:1fr}h1{font-size:24px}}
+@page{size:A4;margin:14mm 13mm}
+@media print{
+  body{font-size:10.5pt}
+  main{max-width:none;padding:0}
+  h2{break-after:avoid;margin-top:18px}
+  .pb{break-before:page}
+  a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Harmonogram – krótka instrukcja</h1>
+<p class="lead">Program do harmonogramów robót (wykres Gantta): zadania, etapy, zależności między zadaniami i wydruk na A4–A0 lub do PDF.</p>
+
+<h2><span>1.</span> Instalacja</h2>
+<h3>Komputer z Windows 10 / 11</h3>
+<ol>
+  <li>Uruchom plik <b>Harmonogram-Instalator.exe</b>.</li>
+  <li>Jeśli Windows pokaże niebieskie okno „System Windows ochronił ten komputer”, kliknij <b>Więcej informacji</b> → <b>Uruchom mimo to</b>. Program nie ma płatnego podpisu cyfrowego, stąd to ostrzeżenie.</li>
+  <li>W kreatorze kliknij <b>Dalej</b> → <b>Zainstaluj</b> → <b>Zakończ</b>. Uprawnienia administratora nie są potrzebne.</li>
+  <li>Ikona <b>Harmonogram</b> pojawi się na pulpicie i w menu Start. Żeby mieć ją na pasku zadań: uruchom program, kliknij jego ikonę na pasku zadań prawym przyciskiem → <b>Przypnij do paska zadań</b>.</li>
+</ol>
+<p>Odinstalowanie: Ustawienia → Aplikacje → Harmonogram → Odinstaluj. Nowszą wersję instaluje się na starą – dane zostają.</p>
+<h3>Telefon</h3>
+<p>Otwórz <a href="https://kokos2194.github.io/smieci/harmonogram/">kokos2194.github.io/smieci/harmonogram</a>:</p>
+<ul>
+  <li><b>Android (Chrome):</b> przycisk <b>Zainstaluj</b> na pasku narzędzi aplikacji (pasek przewija się w bok) albo menu ⋮ → <b>Zainstaluj aplikację</b>.</li>
+  <li><b>iPhone (Safari):</b> <b>Udostępnij</b> (kwadrat ze strzałką) → <b>Do ekranu początkowego</b> → <b>Dodaj</b>.</li>
+</ul>
+
+<h2 class="pb"><span>2.</span> Okno programu</h2>
+<figure>
+  <div class="shot">
+    <img src="instrukcja/1-okno.png" alt="Okno programu Harmonogram z przykładowym harmonogramem">
+    <b class="n" style="left:9.7%;top:0.6%">1</b>
+    <b class="n" style="left:31.4%;top:0.2%">2</b>
+    <b class="n" style="left:44%;top:0.6%">3</b>
+    <b class="n" style="left:72.7%;top:0.2%">4</b>
+    <b class="n" style="left:17.4%;top:7.4%">5</b>
+    <b class="n" style="left:90%;top:7.6%">6</b>
+    <b class="n" style="left:14.2%;top:28.7%">7</b>
+    <b class="n" style="left:23.7%;top:25.2%">8</b>
+    <b class="n" style="left:74.5%;top:29%">9</b>
+    <b class="n" style="left:76.5%;top:52.8%">10</b>
+  </div>
+  <figcaption>Przykładowy harmonogram – wczytuje się przy pierwszym uruchomieniu (Więcej → Wczytaj przykładowy harmonogram).</figcaption>
+</figure>
+<ul class="legend">
+  <li><b class="k">1</b><span><b>Otwórz / Zapisz</b> – plik harmonogramu (.json).</span></li>
+  <li><b class="k">2</b><span><b>Kłódka</b> – blokuje wszystkie zmiany (rozdz. 6).</span></li>
+  <li><b class="k">3</b><span><b>+ Zadanie</b>, <b>+ Etap</b>, powiązanie, przesuwanie w górę/dół, usuwanie wiersza.</span></li>
+  <li><b class="k">4</b><span><b>Powiększenie</b> osi czasu, <b>Dopasuj</b> (całość na szerokość), <b>Dziś</b>.</span></li>
+  <li><b class="k">5</b><span><b>Sposób liczenia dni</b>: kalendarzowe, robocze pn–pt, robocze bez świąt.</span></li>
+  <li><b class="k">6</b><span><b>Drukuj / PDF</b> (rozdz. 8).</span></li>
+  <li><b class="k">7</b><span><b>Tabela zadań</b> – wpisujesz wprost w komórki.</span></li>
+  <li><b class="k">8</b><span><b>Poprzednik</b> – od czego zależy zadanie (rozdz. 4).</span></li>
+  <li><b class="k">9</b><span><b>Czerwona kreska</b> – „stan na dzień” (rozdz. 5).</span></li>
+  <li><b class="k">10</b><span><b>Wykres</b> – paski można przesuwać i rozciągać myszą.</span></li>
+</ul>
+
+<h2><span>3.</span> Zadania, etapy, daty</h2>
+<ul>
+  <li><b>+ Zadanie</b> dodaje wiersz pod zaznaczonym. <b>+ Etap</b> dodaje nagłówek etapu: ma kolor, który dostają zadania pod nim, i czarny pasek od pierwszego do ostatniego zadania etapu.</li>
+  <li>Wpisz <b>Rozpoczęcie</b> i <b>Dni</b> – zakończenie policzy się samo. Albo wpisz <b>Zakończenie</b> – policzą się dni.</li>
+  <li><b>Dni = 0</b> to kamień milowy (czarny romb), np. „Stan surowy zamknięty”.</li>
+  <li>Enter przechodzi do wiersza niżej, a w ostatnim wierszu dodaje nowe zadanie. Ctrl+Z cofa zmianę.</li>
+  <li>Kolor paska: kwadracik na końcu wiersza.</li>
+</ul>
+
+<h2 class="pb"><span>4.</span> Zależności – kolumna „Poprzednik”</h2>
+<p>Wpisujesz <b>numer wiersza</b> zadania, które musi być wcześniej. Data rozpoczęcia liczy się wtedy sama (niebieska). Gdy poprzednik się przesunie lub wydłuży, przesuwają się wszystkie zadania, które od niego zależą.</p>
+<figure><img src="instrukcja/2-zaleznosci.png" alt="Tabela z kolumną Poprzednik"><figcaption>„Strop nad parterem” ma poprzednika 7 – zaczyna się po „Ścianach parteru”. „Okna” (11-5) zaczynają się 5 dni przed końcem dachu.</figcaption></figure>
+<table>
+  <tr><th>Wpis</th><th>Znaczenie</th><th>Przykład</th></tr>
+  <tr><td><code>3</code></td><td>zaczyna się po zakończeniu wiersza 3</td><td>ściany po ławach</td></tr>
+  <tr><td><code>3+7</code></td><td>jw., z 7 dniami przerwy</td><td>tynki 7 dni po instalacjach</td></tr>
+  <tr><td><code>3-5</code></td><td>zaczyna się 5 dni przed końcem 3 (zakładka)</td><td>okna przed końcem dachu</td></tr>
+  <tr><td><code>3RR</code></td><td>zaczyna się razem z 3 (rozpoczęcie–rozpoczęcie)</td><td>dwie instalacje równolegle</td></tr>
+  <tr><td><code>3RR+10</code></td><td>10 dni po rozpoczęciu 3</td><td></td></tr>
+  <tr><td><code>3ZZ</code></td><td>kończy się razem z 3 (zakończenie–zakończenie)</td><td>teren razem z elewacją</td></tr>
+  <tr><td><code>3; 5</code></td><td>kilku poprzedników – liczy się najpóźniejszy</td><td>odbiór po posadzkach i elewacji</td></tr>
+</table>
+<div class="box"><b>Powiąż z wyżej</b> wpisuje poprzednika za Ciebie – zaznaczone zadanie zacznie się po zadaniu z wiersza powyżej. Przesunięcie powiązanego zadania (myszą albo wpisaniem daty) zmienia tylko przerwę, np. z <code>3</code> robi się <code>3+4</code>.</div>
+
+<h2><span>5.</span> Praca na wykresie</h2>
+<div class="two">
+  <figure><img src="instrukcja/3-przeciaganie.png" alt="Przeciąganie paska z podpowiedzią dat"><figcaption>Przeciąganie paska – podpowiedź pokazuje nowe daty.</figcaption></figure>
+  <figure><img src="instrukcja/4-kreska.png" alt="Czerwona kreska stan na dzień w podziałce"><figcaption>Czerwona kreska z datą „stan na dzień”.</figcaption></figure>
+</div>
+<ul>
+  <li><b>Przesuwanie:</b> złap pasek myszą i przeciągnij. <b>Wydłużanie:</b> złap prawy koniec paska.</li>
+  <li><b>Powiększanie:</b> Ctrl + kółko myszy albo przyciski − / +. <b>Dopasuj</b> pokazuje cały harmonogram.</li>
+  <li><b>Czerwona kreska:</b> kliknij w podziałkę (miesiące, tygodnie) albo przeciągnij kreskę. Dwuklik w podziałkę lub <b>Dziś</b> – wraca na dzisiejszą datę.</li>
+</ul>
+
+<h2 class="pb"><span>6.</span> Kłódka – przeglądanie bez ryzyka</h2>
+<figure><img src="instrukcja/5-klodka.png" alt="Pasek narzędzi z zamkniętą kłódką"></figure>
+<p>Kliknij kłódkę, gdy chcesz tylko przeglądać. Tabeli, pasków i przycisków edycji nie da się wtedy zmienić. Działają: czerwona kreska, przewijanie, powiększanie, wydruk i zapis. Blokada zapisuje się w pliku – kto go otworzy, dostanie go zablokowanego. Ponowne kliknięcie odblokowuje.</p>
+
+<h2><span>7.</span> Pliki</h2>
+<ul>
+  <li><b>Zapisz</b> – zapisuje do pliku <code>.json</code>; kolejne „Zapisz” nadpisuje ten sam plik. <b>Zapisz jako</b> – nowy plik.</li>
+  <li><b>Otwórz</b> – plik harmonogramu albo projekt z <b>GanttProject</b> (<code>.gan</code>).</li>
+  <li><b>Więcej → Wklej wiersze z Excela</b> – skopiuj w Excelu kolumny: nazwa, data rozpoczęcia, data zakończenia albo liczba dni.</li>
+  <li><b>Więcej → Eksport do Excela</b> – plik <code>.csv</code>.</li>
+  <li>Program pamięta ostatni harmonogram – po zamknięciu i otwarciu nic nie ginie. Harmonogram innej osobie przekazujesz plikiem <code>.json</code>.</li>
+</ul>
+
+<h2><span>8.</span> Wydruk i PDF</h2>
+<figure><img src="instrukcja/6-wydruk.png" alt="Okno wydruku z podglądem arkusza A3"></figure>
+<ul>
+  <li>Wybierz <b>format</b> (A4–A0) i <b>orientację</b> – harmonogram zawsze wypełnia cały arkusz. Przy bardzo wielu wierszach dzieli się na kilka arkuszy.</li>
+  <li>Daty <b>Od / Do</b> zawężają okres na wydruku; puste = cały harmonogram.</li>
+  <li>Zaznacz kolumny, strzałki, nazwy obok pasków i <b>czerwoną kreskę</b> (z nią w rogu arkusza jest „Stan na: …”, bez niej – data wydruku).</li>
+  <li><b>Zapisz PDF…</b> (program na Windows) – PDF dokładnie w wybranym formacie, od razu się otwiera. <b>Drukuj…</b> – okno drukarki: wybierz papier w tym samym formacie.</li>
+</ul>
+
+<h2 class="pb"><span>9.</span> Telefon</h2>
+<div class="phones">
+  <figure><img src="instrukcja/7-telefon.png" alt="Harmonogram na telefonie"><figcaption>Wąska tabela i wykres.</figcaption></figure>
+  <figure><img src="instrukcja/8-telefon-edycja.png" alt="Okienko edycji zadania na telefonie"><figcaption>Dotknięcie wiersza – okienko edycji.</figcaption></figure>
+</div>
+<ul>
+  <li>Wykres przewijasz palcem, powiększasz dwoma palcami. Kreskę ustawiasz dotykając podziałki.</li>
+  <li>Dotknij wiersza, żeby zmienić nazwę, daty, poprzednika, kolor albo dodać, przesunąć czy usunąć zadanie.</li>
+  <li>Pasek narzędzi przewija się w bok; „Nowy”, „Zapisz jako” i „+ Etap” są w menu <b>Więcej</b>.</li>
+</ul>
+
+<h2><span>10.</span> Skróty klawiszowe</h2>
+<table>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> zapisz</td><td><kbd>Ctrl</kbd>+<kbd>O</kbd> otwórz</td><td><kbd>Ctrl</kbd>+<kbd>P</kbd> wydruk</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> cofnij</td><td><kbd>Ctrl</kbd>+<kbd>Y</kbd> ponów</td><td><kbd>Insert</kbd> nowe zadanie</td></tr>
+  <tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> przesuń wiersz</td><td><kbd>Ctrl</kbd>+<kbd>Delete</kbd> usuń wiersz</td><td><kbd>Ctrl</kbd> + kółko powiększenie</td></tr>
+</table>
+</main>
+</body>
+</html>
