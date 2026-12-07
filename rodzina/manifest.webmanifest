@@ -3,7 +3,7 @@
  "short_name": "Rodzina",
  "description": "Sprawy rodzinne, kalendarz, plany zajęć i przypomnienia",
  "lang": "pl",
- "id": "./",
+ "id": "rodzina",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
