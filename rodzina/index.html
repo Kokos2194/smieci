@@ -1273,7 +1273,7 @@ function showSetup(){
 
 /* ================= start-up ================= */
 function registerSW(){
-  if(!('serviceWorker'in navigator)||!window.isSecureContext||DEMO&&location.protocol!=='https:')return;
+  if(!('serviceWorker'in navigator)||!window.isSecureContext)return;
   navigator.serviceWorker.register('sw.js').catch(()=>{});
   navigator.serviceWorker.addEventListener('message',e=>{
     if(e.data&&e.data.type==='push')refresh();
@@ -1407,6 +1407,7 @@ const Demo=(()=>{
   return{init,state,call:async(a,b)=>{const r=call(a,b);return r},upload,url:(id,t)=>blobs[t&&blobs[id+'t']?id+'t':id]||'',as:id=>{me=id}};
 })();
 
+registerSW();
 boot();
 </script>
 </body>
