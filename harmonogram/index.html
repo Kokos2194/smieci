@@ -248,7 +248,7 @@ button.danger{color:var(--warn);border-color:#E8B4A6}
         <label class="f">Opracował<input data-k="oprac"></label>
       </fieldset>
       <p id="prInfo"></p>
-      <div class="btns"><button id="prGo" class="pri">Drukuj…</button><button id="prClose">Zamknij</button></div>
+      <div class="btns"><button id="prGo" class="pri">Drukuj…</button><button id="prPdf" hidden>Zapisz PDF…</button><button id="prClose">Zamknij</button></div>
       <p class="hint">W oknie drukowania wybierz drukarkę albo „Zapisz jako PDF”, rozmiar papieru taki jak tu, skalę domyślną (100%) i marginesy „brak” lub „domyślne”. Formaty A2–A0 najlepiej przez „Zapisz jako PDF” w Chrome lub Edge.</p>
     </aside>
     <section id="prPrev"></section>
@@ -338,7 +338,8 @@ function blank(){return{v:1,nazwa:'',cal:'k',wyk:false,nextId:1,tasks:[],view:{d
 let P=blank();
 let sel=null;              // selected task id
 let hist=[],fut=[];        // undo / redo snapshots
-let fileHandle=null,fileName='',dirty=false;
+let fileHandle=null,fileName='',filePath='',dirty=false;
+const DESK=window.harmDesktop||null;      // running as the installed Windows program
 
 const byId=id=>P.tasks.find(t=>t.id===id);
 const isMs=t=>t.typ!=='e'&&+t.dni===0;
@@ -452,13 +453,13 @@ function change(fn,okLocked){
 function after(){compute();persist();dirty=true;scheduleRender()}
 function undo(){if(!hist.length)return;fut.push(snap());P=JSON.parse(hist.pop());after()}
 function redo(){if(!fut.length)return;hist.push(snap());P=JSON.parse(fut.pop());after()}
-function persist(){try{localStorage.setItem(LS,JSON.stringify({p:JSON.parse(snap()),fileName,dirty}))}catch(e){}}
-function load(obj,name,handle){
+function persist(){try{localStorage.setItem(LS,JSON.stringify({p:JSON.parse(snap()),fileName,filePath,dirty}))}catch(e){}}
+function load(obj,name,handle,path){
   const b=blank();
   P=Object.assign(b,obj);P.view=Object.assign(b.view,obj.view||{});P.druk=Object.assign({...DRUK},obj.druk||{});
   P.tasks=(P.tasks||[]).map(t=>Object.assign({typ:'z',nazwa:'',start:null,dni:1,deps:[],kolor:'',wyk:''},t));
   P.nextId=Math.max(P.nextId||1,...P.tasks.map(t=>t.id+1),1);
-  fileName=name||'';fileHandle=handle||null;dirty=false;hist=[];fut=[];sel=null;
+  fileName=name||'';fileHandle=handle||null;filePath=path||'';dirty=false;hist=[];fut=[];sel=null;
   compute();persist();scheduleRender();setTimeout(fitZoom,0);
 }
 
@@ -971,6 +972,14 @@ function download(data,name,type){
 const safeName=s=>(s||'harmonogram').replace(/[\\/:*?"<>|]+/g,'_').trim()||'harmonogram';
 async function save(as){
   const data=JSON.stringify(P,strip,1);
+  if(DESK){
+    try{
+      const r=await DESK.save({path:filePath,ask:as||!filePath,name:safeName(P.nazwa)+'.json',data,kind:'json',title:'Zapisz harmonogram'});
+      if(!r)return;
+      filePath=r.path;fileName=r.name;dirty=false;persist();render();say('Zapisano: '+fileName);
+    }catch(e){say('Nie udało się zapisać: '+e.message,1)}
+    return;
+  }
   if(window.showSaveFilePicker){
     try{
       if(as||!fileHandle)fileHandle=await showSaveFilePicker({suggestedName:safeName(P.nazwa)+'.json',
@@ -984,6 +993,7 @@ async function save(as){
 }
 async function openFile(){
   if(dirty&&fileName&&!confirm('Zmiany w „'+fileName+'” nie są zapisane w pliku. Otworzyć inny mimo to?'))return;
+  if(DESK){const r=await DESK.open();if(r)readText(r.text,r.name,null,r.path);return}
   if(window.showOpenFilePicker){
     try{
       const[h]=await showOpenFilePicker({types:[{description:'Harmonogram lub GanttProject',accept:{'application/json':['.json'],'application/xml':['.gan']}}]});
@@ -993,14 +1003,14 @@ async function openFile(){
   $('#fileIn').click();
 }
 $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)readFile(f,null)});
-async function readFile(f,h){
-  const txt=await f.text();
+async function readFile(f,h){readText(await f.text(),f.name,h,'')}
+function readText(txt,name,h,path){
   try{
-    if(/\.gan$/i.test(f.name)||/^\s*<\?xml|^\s*<project/.test(txt)){importGan(txt,f.name);return}
+    if(/\.gan$/i.test(name)||/^\s*<\?xml|^\s*<project/.test(txt)){importGan(txt,name);return}
     const o=JSON.parse(txt);
     if(!o||!Array.isArray(o.tasks))throw Error();
-    load(o,f.name,h);say('Otwarto '+f.name);
-  }catch(e){say('Nie umiem odczytać pliku '+f.name+(e.message?' ('+e.message+')':''),1)}
+    load(o,name,h,path);say('Otwarto '+name);
+  }catch(e){say('Nie umiem odczytać pliku '+name+(e.message?' ('+e.message+')':''),1)}
 }
 // GanttProject .gan (XML): <task> may contain <task> children (summary) and <depend id=successor type=1 SS|2 FS|3 FF>.
 function importGan(txt,name){
@@ -1032,7 +1042,9 @@ function exportCsv(){
   const q=s=>{s=String(s??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const rows=[['Lp.','Typ','Nazwa','Poprzednik','Rozpoczęcie','Zakończenie','Dni','Wykonawca']];
   P.tasks.forEach((t,i)=>rows.push([i+1,t.typ==='e'?'etap':isMs(t)?'kamień milowy':'zadanie',t.nazwa,depStr(t),fd(t._s),fd(t._e),t._d??'',t.wyk]));
-  download('﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n'),safeName(P.nazwa)+'.csv','text/csv;charset=utf-8');
+  const data='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
+  if(DESK){DESK.save({ask:true,name:safeName(P.nazwa)+'.csv',data,kind:'csv',title:'Eksport do Excela'}).then(r=>r&&say('Zapisano '+r.name));return}
+  download(data,safeName(P.nazwa)+'.csv','text/csv;charset=utf-8');
 }
 // Rows pasted from Excel: name, dates and numbers are recognised by their form.
 function parsePaste(txt){
@@ -1156,13 +1168,25 @@ $('#printDlg').addEventListener('input',e=>{
   P.druk[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;persist();dirty=true;preview();
 });
 $('#prClose').onclick=()=>{$('#printDlg').hidden=true;render()};
-$('#prGo').onclick=()=>{
+function preparePrint(){
   const r=buildPages();
   let st=document.getElementById('pageStyle');
   if(!st){st=document.createElement('style');st.id='pageStyle';document.head.appendChild(st)}
   st.textContent=`@page{size:${r.PW}mm ${r.PH}mm;margin:0}`;
   $('#printArea').innerHTML=r.pages.map(p=>`<div class="pg">${p}</div>`).join('');
+  return r;
+}
+$('#prGo').onclick=async()=>{
+  const r=preparePrint();
+  if(DESK){await new Promise(ok=>setTimeout(ok,50));await DESK.print({w:r.PW,h:r.PH}).catch(()=>{});$('#printArea').innerHTML='';return}
   setTimeout(()=>{window.print()},50);
+};
+$('#prPdf').hidden=!DESK;
+$('#prPdf').onclick=async()=>{
+  preparePrint();await new Promise(ok=>setTimeout(ok,50));
+  try{const r=await DESK.pdf({name:safeName(P.druk.tytul||P.nazwa)+'.pdf'});if(r)say('Zapisano PDF')}
+  catch(e){say('Nie udało się zapisać PDF: '+e.message,1)}
+  $('#printArea').innerHTML='';
 };
 addEventListener('afterprint',()=>{$('#printArea').innerHTML=''});
 
@@ -1280,9 +1304,15 @@ function example(){
 let rsT;
 addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{const c=compact();applyLayout();render();if(c!==compact())fitZoom()},150)});
 applyLayout();
+if(DESK){
+  const h=document.querySelector('#printDlg aside .hint:last-of-type');
+  if(h)h.textContent='„Zapisz PDF…” robi plik PDF dokładnie w wybranym formacie (także A2–A0) i od razu go otwiera. „Drukuj…” otwiera okno drukarki – wybierz w nim papier w tym samym formacie.';
+  DESK.onOpenPath(p=>DESK.readPath(p).then(r=>readText(r.text,r.name,null,r.path)));
+  DESK.pendingFile().then(r=>{if(r)readText(r.text,r.name,null,r.path)});
+}
 (function start(){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
-  if(saved&&saved.p){load(saved.p,saved.fileName,null);dirty=!!saved.dirty}
+  if(saved&&saved.p){load(saved.p,saved.fileName,null,saved.filePath);dirty=!!saved.dirty}
   else example();
   render();
 })();
