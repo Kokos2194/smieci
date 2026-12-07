@@ -128,7 +128,7 @@ fieldset label{display:flex;align-items:center;gap:7px;cursor:pointer}
     <span id="zoomLbl"></span>
     <button id="bZi" class="ico" title="Powiększ (Ctrl + kółko myszy)">+</button>
     <button id="bFit" title="Cały harmonogram na szerokość okna">Dopasuj</button>
-    <button id="bToday" title="Przewiń do dzisiejszej daty">Dziś</button>
+    <button id="bToday" title="Czerwona kreska na dzisiejszą datę i przewinięcie do niej">Dziś</button>
   </div>
   <div class="grp">
     <select id="selCal" title="Jak liczyć czas trwania i przerwy">
@@ -148,7 +148,7 @@ fieldset label{display:flex;align-items:center;gap:7px;cursor:pointer}
     <div id="cBodyWrap"><svg id="cBody"></svg></div>
   </div>
 </main>
-<footer id="help">Poprzednik: <b>3</b> – po zakończeniu wiersza 3 · <b>3+2</b> – 2 dni przerwy · <b>3-5</b> – zakładka 5 dni · <b>3RR</b> – start razem z 3 · <b>3ZZ</b> – koniec razem z 3 · kilka: <b>3; 5RR+2</b> · Dni = 0 to kamień milowy · pasek na wykresie można przesuwać i rozciągać myszą</footer>
+<footer id="help">Poprzednik: <b>3</b> – po zakończeniu wiersza 3 · <b>3+2</b> – 2 dni przerwy · <b>3-5</b> – zakładka 5 dni · <b>3RR</b> – start razem z 3 · <b>3ZZ</b> – koniec razem z 3 · kilka: <b>3; 5RR+2</b> · Dni = 0 to kamień milowy · pasek na wykresie można przesuwać i rozciągać myszą · czerwoną kreskę (stan na dzień) przesuwasz myszą lub klikając w podziałkę, dwuklik – dziś</footer>
 
 <div id="menuMore" class="menu" hidden>
   <button data-a="paste">Wklej wiersze z Excela…</button>
@@ -188,9 +188,10 @@ fieldset label{display:flex;align-items:center;gap:7px;cursor:pointer}
         <label><input type="checkbox" data-k="arrows"> Strzałki zależności</label>
         <label><input type="checkbox" data-k="labels"> Nazwy obok pasków</label>
         <label><input type="checkbox" data-k="weekends"> Zaciemnione dni wolne</label>
-        <label><input type="checkbox" data-k="today"> Linia „stan na dzień”</label>
+        <label><input type="checkbox" data-k="today"> Czerwona kreska „stan na dzień”</label>
       </fieldset>
-      <label class="f">Stan na dzień (linia i opis)<input type="date" data-k="stan"></label>
+      <label class="f">Stan na dzień (puste = dziś)<input type="date" data-k="stan"></label>
+      <p class="hint">To ta sama data co czerwona kreska na ekranie – kreskę przesuwasz myszą na wykresie albo klikając w podziałkę nad nim.</p>
       <fieldset><legend>Opis na arkuszu</legend>
         <label class="f">Tytuł<input data-k="tytul" placeholder="(nazwa harmonogramu)"></label>
         <label class="f">Podtytuł / budowa<input data-k="podt"></label>
@@ -464,10 +465,6 @@ function chartBody(o){
     for(const k of[10,20])if(n+k>=o.v0&&n+k<=o.v1)s+=Ln(x(n+k),o.oy,x(n+k),o.oy+H,thin)}
   for(let n=dn(Y(o.v0),MO(o.v0),1);n<=o.v1+1;n=dn(Y(n),MO(n)+1,1))if(n>o.v0)s+=Ln(x(n),o.oy,x(n),o.oy+H,mid);
   for(let i=1;i<=o.rows.length;i++)s+=Ln(o.ox,o.oy+i*rh,o.ox+W,o.oy+i*rh,thin);
-  if(o.today!=null&&o.today>=o.v0&&o.today<=o.v1){
-    const xt=x(o.today)+o.dw/2;
-    s+=Ln(xt,o.oy,xt,o.oy+H,`stroke="#D7262E" stroke-width="${o.lw*1.6}"`);
-  }
   // dependency arrows (behind bars)
   if(o.arrows){
     const g=Math.max(o.rh*0.3,o.dw*0.8),pa=`fill="none" stroke="#555" stroke-width="${o.lw*1.1}" marker-end="url(#${o.mid})"`;
@@ -513,8 +510,15 @@ function chartBody(o){
       s+=Tx(lxx,y0+rh/2,t.nazwa,`font-size="${r2(lf)}" dominant-baseline="central" fill="#333" stroke="#fff" stroke-width="${r2(lf*0.25)}" paint-order="stroke"${right?'':' text-anchor="end"'}${b?' font-weight="bold"':''}`);
     }
   });
+  // "status date" line, on top of the bars
+  if(o.today!=null&&o.today>=o.v0&&o.today<=o.v1){
+    const xt=x(o.today)+o.dw/2;
+    s+=Ln(xt,o.oy,xt,o.oy+H,`stroke="#D7262E" stroke-width="${o.lw*1.6}"`);
+    if(o.screen)s+=Ln(xt,o.oy,xt,o.oy+H,'class="stanHit" stroke="transparent" stroke-width="9" style="cursor:ew-resize"');
+  }
   return s;
 }
+const stanDay=()=>pIso(P.druk.stan)??todayN();   // empty = always today
 const marker=(id,sz)=>`<defs><marker id="${id}" markerUnits="userSpaceOnUse" markerWidth="${r2(sz)}" markerHeight="${r2(sz)}" viewBox="0 0 10 10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#555"/></marker></defs>`;
 
 /* ================= view range ================= */
@@ -584,11 +588,20 @@ function renderChart(){
   const low=lowerAuto(dw,11);
   const head=$('#cHead'),body=$('#cBody');
   head.setAttribute('width',W);head.setAttribute('height',HH);
-  head.innerHTML=`<g font-family="system-ui,Segoe UI,Arial,sans-serif">${timeHead({v0:V0,v1:V1,dw,ox:0,oy:0,hs:HS,fs:11,low,lw:1})}</g>`;
+  const sd=stanDay();
+  let flag='';
+  if(sd>=V0&&sd<=V1){ // red marker with the date in the lower header row
+    const xt=(sd-V0)*dw+dw/2,lab=(P.druk.stan?'':'dziś ')+fd(sd),w=tw(lab,11,true)+12,
+      xl=Math.min(Math.max(xt-w/2,0),W-w);
+    flag=`<g style="cursor:ew-resize">${Ln(xt,0,xt,HH,'stroke="#D7262E" stroke-width="1.6"')}`+
+      Rc(xl,HS[0]+HS[1]+1,w,HS[2]-2,'rx="3" fill="#D7262E"')+
+      Tx(xl+w/2,HS[0]+HS[1]+HS[2]/2,lab,'font-size="11" font-weight="bold" fill="#fff" text-anchor="middle" dominant-baseline="central"')+`</g>`;
+  }
+  head.innerHTML=`<title>Kliknij lub przeciągnij, aby ustawić czerwoną kreskę (stan na dzień). Dwuklik – dzisiaj.</title><g font-family="system-ui,Segoe UI,Arial,sans-serif" style="cursor:pointer">${timeHead({v0:V0,v1:V1,dw,ox:0,oy:0,hs:HS,fs:11,low,lw:1})}${flag}</g>`;
   body.setAttribute('width',W);body.setAttribute('height',H);
   body.innerHTML=marker('arS',7)+`<g font-family="system-ui,Segoe UI,Arial,sans-serif">`+
     chartBody({v0:V0,v1:V1,dw,ox:0,oy:0,rh:RH,rows:P.tasks,fs:12,lw:1,low,arrows:true,labels:false,weekends:dw>=5,
-      today:todayN(),sel,mid:'arS',screen:true})+`</g>`;
+      today:sd,sel,mid:'arS',screen:true})+`</g>`;
   $('#zoomLbl').textContent=dw>=10?Math.round(dw)+' px/d':(Math.round(dw*7))+' px/t';
 }
 
@@ -698,7 +711,30 @@ function linkUp(){
 /* ================= chart interaction: select, drag, resize, zoom ================= */
 const cBody=$('#cBody'),tip=$('#tip');
 let drag=null;
+// red "status date" line: drag it in the chart, or click / drag in the time scale; double-click = today
+function startStan(e,jump){
+  e.preventDefault();e.stopPropagation();
+  const before=snap(),old=P.druk.stan,rect=$('#cHead').getBoundingClientRect();
+  const put=cx=>{
+    const n=Math.max(V0,Math.min(V1,V0+Math.floor((cx-rect.left)/P.view.dw)));
+    if(P.druk.stan!==iso(n)){P.druk.stan=iso(n);renderChart()}
+    tip.style.display='block';tip.style.left=cx+14+'px';tip.style.top=e.clientY+16+'px';tip.textContent='Stan na: '+fd(n);
+  };
+  if(jump)put(e.clientX);
+  const mv=ev=>put(ev.clientX);
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);tip.style.display='none';
+    if(P.druk.stan!==old){hist.push(before);if(hist.length>200)hist.shift();fut=[];persist();dirty=true}
+    scheduleRender()};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);
+}
+function stanToday(){
+  if(P.druk.stan)change(()=>{P.druk.stan=''});
+  requestAnimationFrame(()=>{scroller.scrollLeft=(todayN()-V0)*P.view.dw-(scroller.clientWidth-tableW())/3});
+}
+$('#cHead').addEventListener('pointerdown',e=>{if(e.button===0)startStan(e,true)});
+$('#cHead').addEventListener('dblclick',stanToday);
 cBody.addEventListener('pointerdown',e=>{
+  if(e.target.classList.contains('stanHit')&&e.button===0)return startStan(e,false);
   const ri=Math.floor(e.offsetY/RH),row=P.tasks[ri];
   const el=e.target.closest('[data-id]');
   if(row)select(row.id);
@@ -869,7 +905,7 @@ function buildPages(){
   const title=D.tytul||P.nazwa||'Harmonogram';
   const tFs=4.6*k,sFs=3*k,titleH=(D.podt?tFs+sFs*1.9:tFs*1.5)+2.5*k;
   const hFs=2.6*k,hRow=hFs*1.75;
-  const stan=pIso(D.stan);
+  const stan=stanDay();
   const footH=0;
   const avail=PH-2*M-titleH-hRow*3-footH;
   const maxRH=7.5*k,minRH=3.6;
@@ -904,7 +940,7 @@ function buildPages(){
     if(D.podt)s+=Tx(M,M+tFs*0.95+sFs*1.6,D.podt,`font-size="${r2(sFs)}" fill="#333"`);
     const right=[];
     if(D.oprac)right.push('Opracował: '+D.oprac);
-    right.push((stan!=null?'Stan na: '+fd(stan):'Data: '+fd(todayN()))+(pages>1?'   •   arkusz '+(pg+1)+'/'+pages:''));
+    right.push((D.today?'Stan na: '+fd(stan):'Data: '+fd(todayN()))+(pages>1?'   •   arkusz '+(pg+1)+'/'+pages:''));
     right.forEach((r,i)=>s+=Tx(PW-M,M+sFs*(1+i*1.45),r,`font-size="${r2(sFs*0.9)}" text-anchor="end" fill="#333"`));
     // header of the table
     let x=M;
@@ -916,7 +952,7 @@ function buildPages(){
     s+=timeHead({v0,v1,dw,ox:M+tW,oy:y0,hs,fs:hFs,low,lw});
     // chart body
     s+=chartBody({v0,v1,dw,ox:M+tW,oy:yb,rh,rows:part,fs,lw,low,arrows:D.arrows,labels:D.labels,weekends:D.weekends,
-      today:D.today?(stan??todayN()):null,sel:null,mid:'arP'+pg,screen:false});
+      today:D.today?stan:null,sel:null,mid:'arP'+pg,screen:false});
     // table body
     part.forEach((t,i)=>{
       const y=yb+i*rh,e=t.typ==='e';
@@ -984,7 +1020,7 @@ $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
 $('#bZi').onclick=()=>setZoom(P.view.dw*1.4);
 $('#bZo').onclick=()=>setZoom(P.view.dw/1.4);
 $('#bFit').onclick=fitZoom;
-$('#bToday').onclick=()=>{scroller.scrollLeft=(todayN()-V0)*P.view.dw-(scroller.clientWidth-tableW())/3};
+$('#bToday').onclick=stanToday;
 $('#bPrint').onclick=openPrint;
 $('#selCal').onchange=e=>{const v=e.target.value;change(()=>{P.cal=v})};
 $('#pName').addEventListener('change',e=>{const v=e.target.value;change(()=>{P.nazwa=v})});

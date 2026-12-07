@@ -21,12 +21,13 @@ Adres: https://kokos2194.github.io/smieci/harmonogram/
   | `3; 5RR+2` | kilku poprzedników – liczy się najpóźniejszy |
 
   Zmiana jednego zadania przesuwa wszystkie, które od niego zależą. Przesunięcie (myszą albo wpisaniem daty) zadania powiązanego z jednym poprzednikiem zmienia przerwę, a powiązanie zostaje. Pętle są blokowane.
-- **Wykres:** podział na lata, miesiące i tygodnie (numery) / dekady / dni, zależnie od powiększenia (Ctrl + kółko myszy). Pasek można przeciągać i rozciągać myszą. Czerwona linia to dzisiejsza data.
+- **Wykres:** podział na lata, miesiące i tygodnie (numery) / dekady / dni, zależnie od powiększenia (Ctrl + kółko myszy). Pasek można przeciągać i rozciągać myszą.
+- **Czerwona kreska „stan na dzień”:** przeciągasz ją myszą na wykresie albo klikasz w podziałkę nad wykresem; dwuklik w podziałkę lub przycisk „Dziś” wraca do dzisiejszej daty (wtedy kreska co dzień sama idzie z kalendarzem). Data zapisuje się w pliku harmonogramu. Na wydruku kreska jest opcją – z nią albo bez; z kreską w nagłówku arkusza jest „Stan na: …”.
 - **Cofnij / ponów:** Ctrl+Z / Ctrl+Y.
 
 ## Wydruk / PDF
 
-Okno „Drukuj / PDF” z podglądem. Format A4–A0, pionowo lub poziomo, zakres dat, kolumny, strzałki, nazwy przy paskach, linia „stan na dzień”, tytuł, podtytuł i „Opracował”. Wszystko jest skalowane tak, żeby wypełnić arkusz; przy bardzo wielu wierszach harmonogram dzieli się na kilka arkuszy z powtórzonym nagłówkiem. W oknie drukowania przeglądarki: rozmiar papieru jak w podglądzie, skala domyślna, marginesy brak/domyślne.
+Okno „Drukuj / PDF” z podglądem. Format A4–A0, pionowo lub poziomo, zakres dat, kolumny, strzałki, nazwy przy paskach, czerwona kreska „stan na dzień” (włącz/wyłącz), tytuł, podtytuł i „Opracował”. Wszystko jest skalowane tak, żeby wypełnić arkusz; przy bardzo wielu wierszach harmonogram dzieli się na kilka arkuszy z powtórzonym nagłówkiem. W oknie drukowania przeglądarki: rozmiar papieru jak w podglądzie, skala domyślna, marginesy brak/domyślne.
 
 ## Pliki
 
