@@ -26,6 +26,10 @@ Adres: https://kokos2194.github.io/smieci/harmonogram/
 - **Cofnij / ponów:** Ctrl+Z / Ctrl+Y.
 - **Kłódka** (pasek narzędzi): blokuje wszystkie zmiany harmonogramu – pola tabeli, przyciski edycji, przeciąganie pasków, skróty klawiszowe. Dalej działają czerwona kreska, przewijanie, powiększanie, zaznaczanie wierszy i wydruk. Blokada zapisuje się w pliku, więc otwarty plik jest od razu zablokowany.
 
+## Telefon i małe okno
+
+Na telefonie (i w oknie węższym niż ok. 1000 px) tabela zwęża się do numeru i nazwy, a pod nazwą są daty i liczba dni. Resztę ekranu zajmuje wykres. Dotknięcie wiersza otwiera okienko edycji ze wszystkimi polami i przyciskami: dodaj poniżej, powiąż z wyżej, w górę, w dół, usuń. Przy zamkniętej kłódce okienko jest tylko do podglądu. Wykres przewija się palcem i powiększa dwoma palcami. Czerwoną kreskę ustawia się dotknięciem lub przeciągnięciem po podziałce nad wykresem. Pasek narzędzi przewija się w bok; „Nowy”, „Zapisz jako” i „+ Etap” są w menu „Więcej”. Wąską tabelę można też włączyć lub wyłączyć ręcznie w menu „Więcej”.
+
 ## Wydruk / PDF
 
 Okno „Drukuj / PDF” z podglądem. Format A4–A0, pionowo lub poziomo, zakres dat, kolumny, strzałki, nazwy przy paskach, czerwona kreska „stan na dzień” (włącz/wyłącz), tytuł, podtytuł i „Opracował”. Wszystko jest skalowane tak, żeby wypełnić arkusz; przy bardzo wielu wierszach harmonogram dzieli się na kilka arkuszy z powtórzonym nagłówkiem. W oknie drukowania przeglądarki: rozmiar papieru jak w podglądzie, skala domyślna, marginesy brak/domyślne.

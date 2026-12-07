@@ -17,6 +17,7 @@
   --tw:600px;--rh:26px;--hh:54px;--cols:34px 260px 84px 118px 118px 52px 30px;color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+body{height:100dvh}
 body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);
   font:13px/1.3 system-ui,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
@@ -50,7 +51,8 @@ body.locked .sw{cursor:default}
 #tBody{position:sticky;left:0;z-index:2;background:var(--card);border-right:1px solid #B9BAB3}
 #cBodyWrap{position:relative}
 svg{display:block}
-#cBody{touch-action:none;user-select:none}
+#cBody{touch-action:pan-x pan-y;user-select:none}
+#cHead{touch-action:none}
 .row{display:grid;grid-template-columns:var(--cols);height:var(--rh);border-bottom:1px solid var(--grid)}
 #tHead .row{height:100%;border:0;align-items:end;padding-bottom:6px;font-size:11.5px;color:var(--mute);font-weight:600}
 #tHead .row>div{padding:0 5px;position:relative}
@@ -98,6 +100,42 @@ fieldset label{display:flex;align-items:center;gap:7px;cursor:pointer}
 #prPrev svg{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.35);height:auto;max-width:100%}
 .box.paste{flex-direction:column;padding:18px;width:min(760px,100%);gap:10px}
 .box.paste textarea{width:100%;height:300px;font:12px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical}
+/* narrow table: number + name with dates underneath; tap opens the edit panel */
+.crow{cursor:pointer}
+.crow .cn{display:flex;flex-direction:column;justify-content:center;padding:0 6px 0 7px;min-width:0;border-left:3px solid transparent}
+.crow .cn b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow.etap .cn b{font-weight:700}
+.crow .cn small{color:var(--mute);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.mobonly{display:none!important}
+body.mob .mobonly{display:block!important}
+body.mob .desk{display:none!important}
+body.mob #bar{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px 8px;scrollbar-width:none}
+body.mob #bar::-webkit-scrollbar{display:none}
+body.mob .grp{flex:none}
+body.mob #bar button,body.mob #bar select{min-height:36px}
+body.mob #titleRow{min-height:36px;padding:3px 8px 3px 2px}
+body.mob #pName{font-size:15px;min-width:0;flex:1}
+body.mob #fileLbl,body.mob #help{display:none}
+body.mob #msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;max-width:92vw;box-shadow:0 4px 16px rgba(0,0,0,.2);pointer-events:none}
+body.mob .menu button,body.mob .menu label{padding:11px 12px}
+/* edit panel */
+.dlg.sheetDlg{padding:0;align-items:flex-end}
+.box.sheet{flex-direction:column;gap:10px;padding:14px 16px calc(16px + env(safe-area-inset-bottom));width:min(560px,100%);max-height:88dvh;overflow:auto;border-radius:14px 14px 0 0}
+.shHead{display:flex;align-items:center;gap:10px}
+.shHead b{flex:1;font-size:15px}
+.box.sheet label.f input{font-size:16px;padding:8px 9px;min-height:40px;width:100%}
+.box.sheet input[type=color]{padding:2px 4px}
+.shBtns{display:flex;flex-wrap:wrap;gap:8px}
+.shBtns button{min-height:40px}
+button.danger{color:var(--warn);border-color:#E8B4A6}
+@media (max-width:760px),(max-height:520px){
+  .dlg{padding:0}
+  .box.print{flex-direction:column;overflow:auto;border-radius:0}
+  .box.print aside{width:auto;border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+  #prPrev{overflow:visible;padding:12px;flex:none}
+  .box label.f input,.box label.f select{font-size:16px}
+  .box.paste{border-radius:0;height:100%}
+}
 #printArea{display:none}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff;display:block}
@@ -111,20 +149,20 @@ fieldset label{display:flex;align-items:center;gap:7px;cursor:pointer}
 <body>
 <header id="bar">
   <div class="grp">
-    <button id="bNew" title="Nowy, pusty harmonogram">Nowy</button>
+    <button id="bNew" class="desk" title="Nowy, pusty harmonogram">Nowy</button>
     <button id="bOpen" title="Otwórz plik harmonogramu (.json) albo projekt GanttProject (.gan) – Ctrl+O">Otwórz…</button>
     <button id="bSave" title="Zapisz do pliku – Ctrl+S">Zapisz</button>
-    <button id="bSaveAs">Zapisz jako…</button>
+    <button id="bSaveAs" class="desk">Zapisz jako…</button>
     <button id="bMore">Więcej ▾</button>
   </div>
   <div class="grp">
     <button id="bLock" class="ico" title="Kłódka: blokuje wszystkie zmiany harmonogramu (działa tylko czerwona kreska, powiększanie i wydruk)"></button>
     <button id="bAdd" class="pri" title="Nowe zadanie pod zaznaczonym – Insert">+ Zadanie</button>
-    <button id="bAddE" title="Nagłówek etapu: kolor i pasek zbiorczy dla zadań pod nim">+ Etap</button>
-    <button id="bLink" title="Zaznaczone zadanie zacznie się po zakończeniu zadania powyżej">Powiąż z wyżej</button>
-    <button id="bUp" class="ico" title="Przesuń w górę – Alt+↑">↑</button>
-    <button id="bDown" class="ico" title="Przesuń w dół – Alt+↓">↓</button>
-    <button id="bDel" title="Usuń zaznaczony wiersz – Ctrl+Delete">Usuń</button>
+    <button id="bAddE" class="desk" title="Nagłówek etapu: kolor i pasek zbiorczy dla zadań pod nim">+ Etap</button>
+    <button id="bLink" class="desk" title="Zaznaczone zadanie zacznie się po zakończeniu zadania powyżej">Powiąż z wyżej</button>
+    <button id="bUp" class="ico desk" title="Przesuń w górę – Alt+↑">↑</button>
+    <button id="bDown" class="ico desk" title="Przesuń w dół – Alt+↓">↓</button>
+    <button id="bDel" class="desk" title="Usuń zaznaczony wiersz – Ctrl+Delete">Usuń</button>
   </div>
   <div class="grp">
     <button id="bUndo" class="ico" title="Cofnij – Ctrl+Z">↶</button>
@@ -158,11 +196,16 @@ fieldset label{display:flex;align-items:center;gap:7px;cursor:pointer}
 <footer id="help">Poprzednik: <b>3</b> – po zakończeniu wiersza 3 · <b>3+2</b> – 2 dni przerwy · <b>3-5</b> – zakładka 5 dni · <b>3RR</b> – start razem z 3 · <b>3ZZ</b> – koniec razem z 3 · kilka: <b>3; 5RR+2</b> · Dni = 0 to kamień milowy · pasek na wykresie można przesuwać i rozciągać myszą · czerwoną kreskę (stan na dzień) przesuwasz myszą lub klikając w podziałkę, dwuklik – dziś</footer>
 
 <div id="menuMore" class="menu" hidden>
+  <button class="mobonly" data-a="new">Nowy harmonogram</button>
+  <button class="mobonly" data-a="saveas">Zapisz jako…</button>
+  <button class="mobonly" data-a="etap">+ Etap</button>
+  <hr class="mobonly">
   <button data-a="paste">Wklej wiersze z Excela…</button>
   <button data-a="gan">Otwórz projekt GanttProject (.gan)…</button>
   <button data-a="csv">Eksport do Excela (.csv)</button>
   <hr>
   <label><input type="checkbox" id="optWyk"> Kolumna „Wykonawca”</label>
+  <label><input type="checkbox" id="optNarrow"> Wąska tabela (nazwy i daty, edycja w okienku)</label>
   <hr>
   <button data-a="example">Wczytaj przykładowy harmonogram</button>
 </div>
@@ -222,6 +265,21 @@ fieldset label{display:flex;align-items:center;gap:7px;cursor:pointer}
   </div>
 </div>
 
+<div id="sheet" class="dlg sheetDlg" hidden>
+  <div class="box sheet">
+    <div class="shHead"><b id="shTitle"></b><button id="shClose" class="pri">Gotowe</button></div>
+    <label class="f">Nazwa<input data-s="nazwa" spellcheck="false"></label>
+    <label class="f" id="shDepsL">Poprzednik<input data-s="deps" placeholder="np. 3, 3+2, 3RR, 3ZZ; kilka: 3; 5"></label>
+    <div class="two"><label class="f">Rozpoczęcie<input type="date" data-s="start"></label><label class="f">Zakończenie<input type="date" data-s="end"></label></div>
+    <div class="two"><label class="f">Dni<input data-s="dni" inputmode="numeric"></label><label class="f">Kolor<input type="color" data-s="kolor"></label></div>
+    <label class="f" id="shWykL">Wykonawca<input data-s="wyk"></label>
+    <p class="hint" id="shHint"></p>
+    <div class="shBtns" id="shBtns">
+      <button data-x="add">+ Zadanie poniżej</button><button data-x="link">Powiąż z wyżej</button>
+      <button data-x="up">↑ W górę</button><button data-x="down">↓ W dół</button><button data-x="del" class="danger">Usuń</button>
+    </div>
+  </div>
+</div>
 <div id="tip"></div>
 <input type="file" id="fileIn" hidden accept=".json,.gan,application/json">
 <div id="printArea"></div>
@@ -543,10 +601,17 @@ function viewRange(){
 }
 
 /* ================= screen rendering ================= */
-const RH=26,HS=[18,18,18],HH=54;
+let RH=26;const HS=[18,18,18],HH=54;
+// phone / small window: compact toolbar, narrow table, edit panel, touch scrolling and pinch zoom
+const mqMob=matchMedia('(max-width: 760px), (max-height: 520px)');
+let UI={narrow:'auto'};try{UI=Object.assign(UI,JSON.parse(localStorage.getItem('harmonogram-ui')||'{}'))}catch(e){}
+const isMob=()=>mqMob.matches;
+const compact=()=>UI.narrow==='on'||(UI.narrow==='auto'&&(isMob()||innerWidth<1000));
+function applyLayout(){document.body.classList.toggle('mob',isMob());RH=compact()?32:26}
 let renderQ=false;
 function scheduleRender(){if(!renderQ){renderQ=true;requestAnimationFrame(()=>{renderQ=false;render()})}}
 function cols(){
+  if(compact())return[26,Math.round(Math.min(220,Math.max(130,innerWidth*0.4)))];
   const c=[34,P.view.nw,84,118,118,52];if(P.wyk)c.push(120);c.push(30);return c;
 }
 function render(){
@@ -556,13 +621,15 @@ function render(){
     try{foc.a=ae.selectionStart;foc.b=ae.selectionEnd}catch(e){}
   }
   const c=cols(),root=document.documentElement.style;
+  root.setProperty('--rh',RH+'px');
   root.setProperty('--cols',c.map(v=>v+'px').join(' '));
   root.setProperty('--tw',c.reduce((a,b)=>a+b,0)+1+'px');
   renderTable();renderChart();
   if(foc){const el=document.querySelector(`#tBody .row[data-id="${foc.id}"] [data-f="${foc.f}"]`);
     if(el){el.focus({preventScroll:true});try{if(foc.a!=null)el.setSelectionRange(foc.a,foc.b)}catch(e){}}}
   if(document.activeElement!==$('#pName'))$('#pName').value=P.nazwa;
-  $('#selCal').value=P.cal;$('#optWyk').checked=!!P.wyk;
+  $('#selCal').value=P.cal;$('#optWyk').checked=!!P.wyk;$('#optNarrow').checked=compact();
+  if(!$('#sheet').hidden)fillSheet();
   const L=locked();
   document.body.classList.toggle('locked',L);
   const lb=$('#bLock');lb.classList.toggle('on',L);
@@ -577,6 +644,7 @@ function render(){
   document.title=(P.nazwa||'Harmonogram')+' – Harmonogram';
 }
 function renderTable(){
+  if(compact())return renderTableCompact();
   const lab=['Lp.','Nazwa zadania','Poprzednik','Rozpoczęcie','Zakończenie','Dni'];if(P.wyk)lab.push('Wykonawca');lab.push('');
   $('#tHead').innerHTML=`<div class="row">${lab.map((l,i)=>`<div class="${i===0||i===5?'num':''}">${l}${i===1?'<span id="colResize" title="Przeciągnij, aby zmienić szerokość"></span>':''}</div>`).join('')}</div>`;
   if(!P.tasks.length){$('#tBody').innerHTML='<div id="empty">Pusty harmonogram.<br>Kliknij <b>+ Zadanie</b> albo <b>+ Etap</b>, wklej wiersze z Excela (<b>Więcej ▾</b>) lub wczytaj przykład.</div>';return}
@@ -597,6 +665,16 @@ function renderTable(){
       `</div>`;
   });
   $('#tBody').innerHTML=h;
+}
+function renderTableCompact(){
+  $('#tHead').innerHTML='<div class="row"><div class="num">Lp.</div><div>Zadanie</div></div>';
+  if(!P.tasks.length){$('#tBody').innerHTML='<div id="empty">Pusty harmonogram.<br>Dotknij <b>+ Zadanie</b>.</div>';return}
+  $('#tBody').innerHTML=P.tasks.map((t,i)=>{
+    const sh=n=>fd(n).slice(0,6)+fd(n).slice(8);   // 01.03.27
+    const e=t.typ==='e',d=t._s==null?'bez dat':isMs(t)?'◆ '+sh(t._s):fd(t._s).slice(0,5)+'–'+sh(t._e)+' · '+t._d+' d';
+    return `<div class="row crow${e?' etap':''}${t.id===sel?' sel':''}" data-id="${t.id}"><div class="lp">${i+1}</div>`+
+      `<div class="cn" style="border-left-color:${e?(t.kolor||'#888'):colorOf(t)}"><b>${esc(t.nazwa||'(bez nazwy)')}</b><small>${d}</small></div></div>`;
+  }).join('');
 }
 let V0=0,V1=0;
 function renderChart(){
@@ -639,7 +717,9 @@ tBody.addEventListener('click',e=>{
 tBody.addEventListener('change',e=>{
   const el=e.target,f=el.dataset.f,r=el.closest('.row');if(!f||!r)return;
   const t=byId(+r.dataset.id);if(!t)return;
-  const v=el.value;
+  applyField(t,f,el.value);
+});
+function applyField(t,f,v){
   if(f==='nazwa'||f==='wyk')return change(()=>{t[f]=v});
   if(f==='kolor')return change(()=>{t.kolor=v});
   if(f==='dni'){
@@ -669,6 +749,48 @@ tBody.addEventListener('change',e=>{
     if(bad.length)say('Nie rozumiem: '+bad.join(', ')+' – wpisz np. 3, 3+2, 3RR, 3ZZ.',1);
     scheduleRender();
   }
+}
+// edit panel (narrow table / phone)
+let shId=null;
+function openSheet(id){
+  const t=byId(id);if(!t)return;
+  shId=id;sel=id;$('#sheet').hidden=false;fillSheet();scheduleRender();
+}
+function fillSheet(){
+  const t=byId(shId);if(!t){$('#sheet').hidden=true;return}
+  const i=P.tasks.indexOf(t),e=t.typ==='e',L=locked(),multi=t.deps.length>1;
+  $('#shTitle').textContent=(e?'Etap':isMs(t)?'Kamień milowy':'Zadanie')+' – wiersz '+(i+1);
+  const val={nazwa:t.nazwa,deps:depStr(t),start:iso(t._s),end:iso(t._e),dni:t._d??'',wyk:t.wyk,kolor:e?(t.kolor||'#888888'):colorOf(t)};
+  document.querySelectorAll('#sheet [data-s]').forEach(el=>{
+    const f=el.dataset.s;el.value=val[f];
+    const ro=L||(e&&['deps','start','end','dni'].includes(f))||(f==='start'&&multi);
+    if(el.type==='color')el.disabled=ro;else el.readOnly=ro;
+  });
+  $('#shDepsL').hidden=e;$('#shWykL').hidden=!P.wyk;
+  $('#shBtns').hidden=L;
+  $('#shHint').textContent=L?'Harmonogram jest zablokowany – tylko podgląd.':
+    e?'Daty etapu wynikają z zadań pod nim; kolor etapu dostają jego zadania.':
+    t._auto?(multi?'Rozpoczęcie wynika z kilku poprzedników.':'Rozpoczęcie wynika z poprzednika – zmiana daty zmieni przerwę.'):'';
+}
+$('#sheet').addEventListener('change',e=>{
+  const f=e.target.dataset.s,t=byId(shId);if(!f||!t)return;
+  applyField(t,f,e.target.value);
+});
+$('#sheet').addEventListener('click',e=>{
+  if(e.target.id==='sheet'||e.target.id==='shClose'){
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    setTimeout(()=>{$('#sheet').hidden=true;shId=null},0);return;
+  }
+  const x=e.target.dataset&&e.target.dataset.x;if(!x)return;
+  sel=shId;
+  if(x==='add')addTask('z');
+  if(x==='link')linkUp();
+  if(x==='up')moveRow(-1);
+  if(x==='down')moveRow(1);
+  if(x==='del'){$('#sheet').hidden=true;shId=null;delRow()}
+});
+tBody.addEventListener('click',e=>{
+  const r=e.target.closest('.crow');if(r)openSheet(+r.dataset.id);
 });
 tBody.addEventListener('keydown',e=>{
   const el=e.target,f=el.dataset&&el.dataset.f;if(!f)return;
@@ -694,8 +816,10 @@ function addTask(typ,focusF){
       :newTask({start:nextW(start),dni:5});
     P.tasks.splice(i+1,0,t);id=t.id;
   });
+  if(id==null)return;
   sel=id;
   render();
+  if(compact()){openSheet(id);const n=$('#sheet [data-s=nazwa]');n.focus();return}
   const el=document.querySelector(`#tBody .row[data-id="${id}"] [data-f="${focusF||'nazwa'}"]`);
   if(el){el.focus();el.scrollIntoView({block:'nearest'})}
 }
@@ -750,7 +874,9 @@ function stanToday(){
 }
 $('#cHead').addEventListener('pointerdown',e=>{if(e.button===0)startStan(e,true)});
 $('#cHead').addEventListener('dblclick',stanToday);
+cBody.addEventListener('click',e=>{const row=P.tasks[Math.floor(e.offsetY/RH)];if(row)select(row.id)});
 cBody.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch')return;     // a finger scrolls the chart; edits go through the panel
   if(e.target.classList.contains('stanHit')&&e.button===0)return startStan(e,false);
   const ri=Math.floor(e.offsetY/RH),row=P.tasks[ri];
   const el=e.target.closest('[data-id]');
@@ -807,6 +933,20 @@ scroller.addEventListener('wheel',e=>{
   const rect=scroller.getBoundingClientRect();
   setZoom(P.view.dw*(e.deltaY<0?1.2:1/1.2),Math.max(0,e.clientX-rect.left-tableW()));
 },{passive:false});
+// two-finger zoom of the time axis
+let pinch=null,pinchQ=null;
+scroller.addEventListener('touchstart',e=>{
+  if(e.touches.length===2){const[a,b]=e.touches;pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,dw:P.view.dw}}
+},{passive:true});
+scroller.addEventListener('touchmove',e=>{
+  if(!pinch||e.touches.length!==2)return;
+  e.preventDefault();
+  const[a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),rect=scroller.getBoundingClientRect();
+  const ax=Math.max(0,(a.clientX+b.clientX)/2-rect.left-tableW());
+  if(!pinchQ)requestAnimationFrame(()=>{const q=pinchQ;pinchQ=null;if(q)setZoom(q.dw,q.ax)});
+  pinchQ={dw:pinch.dw*d/pinch.d,ax};
+},{passive:false});
+scroller.addEventListener('touchend',e=>{if(e.touches.length<2)pinch=null});
 // column width of task names
 document.addEventListener('pointerdown',e=>{
   if(e.target.id!=='colResize')return;
@@ -1053,12 +1193,21 @@ $('#bMore').onclick=e=>{
   const r=e.target.getBoundingClientRect();menu.style.left=r.left+'px';menu.style.top=r.bottom+4+'px';menu.hidden=false;
 };
 document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))menu.hidden=true});
+$('#optNarrow').onchange=e=>{
+  UI.narrow=e.target.checked?'on':'off';
+  if(e.target.checked===(isMob()||innerWidth<1000))UI.narrow='auto';
+  try{localStorage.setItem('harmonogram-ui',JSON.stringify(UI))}catch(x){}
+  applyLayout();render();
+};
 $('#optWyk').onchange=e=>{const v=e.target.checked;change(()=>{P.wyk=v;P.druk.c_wyk=v},true)};
 menu.addEventListener('click',e=>{
   const a=e.target.dataset&&e.target.dataset.a;if(!a)return;menu.hidden=true;
   if(a==='paste'&&locked()){say('Harmonogram jest zablokowany – kliknij kłódkę, żeby go edytować.',1);return}
   if(a==='paste'){$('#pasteTxt').value='';$('#pasteInfo').textContent='';$('#pasteDlg').hidden=false;$('#pasteTxt').focus()}
   if(a==='gan')openFile();
+  if(a==='new')$('#bNew').click();
+  if(a==='saveas')save(true);
+  if(a==='etap')addTask('e');
   if(a==='csv')exportCsv();
   if(a==='example'){if(P.tasks.length&&!confirm('Zastąpić bieżący harmonogram przykładem? (Ctrl+Z cofnie)'))return;
     const before=snap();example();hist.push(before);}
@@ -1074,8 +1223,8 @@ $('#pasteGo').onclick=()=>{
 };
 document.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase(),ctl=e.ctrlKey||e.metaKey;
-  const inDlg=!$('#printDlg').hidden||!$('#pasteDlg').hidden;
-  if(e.key==='Escape'&&inDlg){$('#printDlg').hidden=true;$('#pasteDlg').hidden=true;return}
+  const inDlg=!$('#printDlg').hidden||!$('#pasteDlg').hidden||!$('#sheet').hidden;
+  if(e.key==='Escape'&&inDlg){$('#printDlg').hidden=true;$('#pasteDlg').hidden=true;$('#sheet').hidden=true;shId=null;return}
   if(ctl&&k==='s'){e.preventDefault();save(e.shiftKey);return}
   if(ctl&&k==='o'){e.preventDefault();openFile();return}
   if(ctl&&k==='p'){e.preventDefault();if(inDlg)$('#prGo').click();else openPrint();return}
@@ -1121,6 +1270,9 @@ function example(){
   rows.forEach((r,i)=>{if(r[3])P.tasks[i].deps=parseDeps(r[3],P.tasks[i]).out});
   const obj=JSON.parse(snap());P=keep;load(obj,'',null);
 }
+let rsT;
+addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{const c=compact();applyLayout();render();if(c!==compact())fitZoom()},150)});
+applyLayout();
 (function start(){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
   if(saved&&saved.p){load(saved.p,saved.fileName,null);dirty=!!saved.dirty}
