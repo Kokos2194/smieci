@@ -26,6 +26,12 @@ button:disabled{opacity:.4;cursor:default}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 button.pri:hover:not(:disabled){background:#1D53AD}
 button.ico{min-width:30px;padding:5px 7px}
+#bLock{display:flex;align-items:center;gap:6px}
+#bLock svg{width:15px;height:15px}
+#bLock.on{background:#FFE7A3;border-color:#D9A514;color:#5B4300;font-weight:600}
+body.locked .row input{cursor:default}
+body.locked .row input:focus{box-shadow:none;background:transparent}
+body.locked .sw{cursor:default}
 #bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--line)}
 .grp{display:flex;gap:4px;align-items:center}
 .grp.end{margin-left:auto}
@@ -112,6 +118,7 @@ fieldset label{display:flex;align-items:center;gap:7px;cursor:pointer}
     <button id="bMore">Więcej ▾</button>
   </div>
   <div class="grp">
+    <button id="bLock" class="ico" title="Kłódka: blokuje wszystkie zmiany harmonogramu (działa tylko czerwona kreska, powiększanie i wydruk)"></button>
     <button id="bAdd" class="pri" title="Nowe zadanie pod zaznaczonym – Insert">+ Zadanie</button>
     <button id="bAddE" title="Nagłówek etapu: kolor i pasek zbiorczy dla zadań pod nim">+ Etap</button>
     <button id="bLink" title="Zaznaczone zadanie zacznie się po zakończeniu zadania powyżej">Powiąż z wyżej</button>
@@ -369,7 +376,9 @@ function parseDeps(str,self){
 const colorOf=t=>t.kolor||(t._etap&&t._etap.kolor)||DEF_COLOR;
 
 /* ================= changes, undo, storage ================= */
-function change(fn){
+const locked=()=>!!P.view.lock;
+function change(fn,okLocked){
+  if(locked()&&!okLocked){say('Harmonogram jest zablokowany – kliknij kłódkę, żeby go edytować.',1);scheduleRender();return}
   const before=snap();
   if(fn()===false){compute();scheduleRender();return}
   hist.push(before);if(hist.length>200)hist.shift();fut=[];
@@ -502,7 +511,7 @@ function chartBody(o){
     }else{
       const c=colorOf(t);
       s+=`<g data-id="${t.id}" class="bar">${Rc(xa,y0+rh*0.22,xb-xa,rh*0.56,`fill="${c}" stroke="rgba(0,0,0,.45)" stroke-width="${o.lw*0.8}" rx="${r2(Math.min(rh*0.08,o.dw/3))}"`)}${tip}`+
-        (o.screen?Rc(xb-5,y0+rh*0.15,9,rh*0.7,'class="rh" fill="transparent" style="cursor:ew-resize"'):'')+`</g>`;
+        (o.screen&&!locked()?Rc(xb-5,y0+rh*0.15,9,rh*0.7,'class="rh" fill="transparent" style="cursor:ew-resize"'):'')+`</g>`;
     }
     if(o.labels&&t.nazwa){
       const lf=o.fs*0.92,b=t.typ==='e',w=tw(t.nazwa,lf,b),right=lx+o.fs*0.4+w<=o.ox+W;
@@ -554,9 +563,16 @@ function render(){
     if(el){el.focus({preventScroll:true});try{if(foc.a!=null)el.setSelectionRange(foc.a,foc.b)}catch(e){}}}
   if(document.activeElement!==$('#pName'))$('#pName').value=P.nazwa;
   $('#selCal').value=P.cal;$('#optWyk').checked=!!P.wyk;
-  $('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;
+  const L=locked();
+  document.body.classList.toggle('locked',L);
+  const lb=$('#bLock');lb.classList.toggle('on',L);
+  lb.innerHTML=(L?'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="7" width="11" height="7.5" rx="1.5" fill="currentColor" stroke="none"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>Zablokowany'
+    :'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="7" width="11" height="7.5" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 5.8-1.1"/></svg>');
+  $('#bUndo').disabled=L||!hist.length;$('#bRedo').disabled=L||!fut.length;
+  for(const b of['#bAdd','#bAddE','#selCal'])$(b).disabled=L;
+  $('#pName').readOnly=L;
   const st=byId(sel);
-  for(const b of['#bDel','#bUp','#bDown','#bLink'])$(b).disabled=!st;
+  for(const b of['#bDel','#bUp','#bDown','#bLink'])$(b).disabled=!st||locked();
   $('#fileLbl').textContent=(fileName||'nie zapisano do pliku')+(dirty&&fileName?' • zmiany niezapisane w pliku':'');
   document.title=(P.nazwa||'Harmonogram')+' – Harmonogram';
 }
@@ -565,18 +581,19 @@ function renderTable(){
   $('#tHead').innerHTML=`<div class="row">${lab.map((l,i)=>`<div class="${i===0||i===5?'num':''}">${l}${i===1?'<span id="colResize" title="Przeciągnij, aby zmienić szerokość"></span>':''}</div>`).join('')}</div>`;
   if(!P.tasks.length){$('#tBody').innerHTML='<div id="empty">Pusty harmonogram.<br>Kliknij <b>+ Zadanie</b> albo <b>+ Etap</b>, wklej wiersze z Excela (<b>Więcej ▾</b>) lub wczytaj przykład.</div>';return}
   let h='';
+  const RO=locked()?' readonly':'';
   P.tasks.forEach((t,i)=>{
     const e=t.typ==='e',ms=isMs(t),multi=t.deps.length>1;
     const col=e?(t.kolor||'#888888'):colorOf(t);
     h+=`<div class="row${e?' etap':''}${t.id===sel?' sel':''}" data-id="${t.id}">`+
       `<div class="lp" title="${e?'Etap':ms?'Kamień milowy':'Zadanie'}">${i+1}</div>`+
-      `<input data-f="nazwa" class="${!e&&t._etap?'in':''}" value="${esc(t.nazwa)}" placeholder="${e?'Nazwa etapu':'Nazwa zadania'}" spellcheck="false">`+
-      `<input data-f="deps" value="${esc(depStr(t))}" ${e?'readonly tabindex="-1"':''} class="${t._err?'bad':''}" title="${esc(t._err||'np. 3, 3+2, 3RR, 3ZZ-1; kilka oddziel średnikiem')}">`+
-      `<input type="date" data-f="start" value="${iso(t._s)}" ${e||multi?'readonly':''} class="${t._auto?'auto':''}" title="${t._auto?(multi?'Wynika z poprzedników':'Wynika z poprzednika – zmiana daty zmieni przerwę'):''}">`+
-      `<input type="date" data-f="end" value="${iso(t._e)}" ${e?'readonly':''}>`+
-      `<input data-f="dni" inputmode="numeric" value="${t._d??''}" ${e?'readonly':''}>`+
-      (P.wyk?`<input data-f="wyk" value="${esc(t.wyk)}">`:'')+
-      `<label class="sw${!e&&!t.kolor?' inh':''}" style="background:${col}" title="${e?'Kolor zadań w tym etapie':'Kolor paska (Alt+klik: kolor etapu)'}"><input type="color" data-f="kolor" value="${col}" tabindex="-1"></label>`+
+      `<input data-f="nazwa" class="${!e&&t._etap?'in':''}" value="${esc(t.nazwa)}" placeholder="${e?'Nazwa etapu':'Nazwa zadania'}" spellcheck="false"${RO}>`+
+      `<input data-f="deps" value="${esc(depStr(t))}" ${e?'readonly tabindex="-1"':RO} class="${t._err?'bad':''}" title="${esc(t._err||'np. 3, 3+2, 3RR, 3ZZ-1; kilka oddziel średnikiem')}">`+
+      `<input type="date" data-f="start" value="${iso(t._s)}" ${e||multi?'readonly':RO} class="${t._auto?'auto':''}" title="${t._auto?(multi?'Wynika z poprzedników':'Wynika z poprzednika – zmiana daty zmieni przerwę'):''}">`+
+      `<input type="date" data-f="end" value="${iso(t._e)}" ${e?'readonly':RO}>`+
+      `<input data-f="dni" inputmode="numeric" value="${t._d??''}" ${e?'readonly':RO}>`+
+      (P.wyk?`<input data-f="wyk" value="${esc(t.wyk)}"${RO}>`:'')+
+      `<label class="sw${!e&&!t.kolor?' inh':''}" style="background:${col}" title="${e?'Kolor zadań w tym etapie':'Kolor paska (Alt+klik: kolor etapu)'}"><input type="color" data-f="kolor" value="${col}" tabindex="-1"${RO?' disabled':''}></label>`+
       `</div>`;
   });
   $('#tBody').innerHTML=h;
@@ -611,7 +628,7 @@ function select(id){
   if(sel===id)return;sel=id;
   document.querySelectorAll('#tBody .row').forEach(r=>r.classList.toggle('sel',+r.dataset.id===id));
   renderChart();
-  const st=byId(sel);for(const b of['#bDel','#bUp','#bDown','#bLink'])$(b).disabled=!st;
+  const st=byId(sel);for(const b of['#bDel','#bUp','#bDown','#bLink'])$(b).disabled=!st||locked();
 }
 tBody.addEventListener('focusin',e=>{const r=e.target.closest('.row');if(r&&r.dataset.id)select(+r.dataset.id)});
 tBody.addEventListener('click',e=>{
@@ -728,7 +745,7 @@ function startStan(e,jump){
   addEventListener('pointermove',mv);addEventListener('pointerup',up);
 }
 function stanToday(){
-  if(P.druk.stan)change(()=>{P.druk.stan=''});
+  if(P.druk.stan)change(()=>{P.druk.stan=''},true);
   requestAnimationFrame(()=>{scroller.scrollLeft=(todayN()-V0)*P.view.dw-(scroller.clientWidth-tableW())/3});
 }
 $('#cHead').addEventListener('pointerdown',e=>{if(e.button===0)startStan(e,true)});
@@ -739,7 +756,7 @@ cBody.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-id]');
   if(row)select(row.id);
   if(!el||e.button!==0)return;
-  const t=byId(+el.dataset.id);if(!t||t.typ==='e')return;
+  const t=byId(+el.dataset.id);if(!t||t.typ==='e'||locked())return;
   const mode=e.target.classList.contains('rh')?'r':'m';
   if(mode==='m'&&t.deps.length>1){say('To zadanie ma kilku poprzedników – przesuń je przerwą w kolumnie „Poprzednik”.',1);return}
   drag={t,mode,x0:e.clientX,snap:snap(),s0:t._s,e0:t._e,start:t.start,dni:t.dni,lag:t.deps[0]?t.deps[0].lag:0,last:0,moved:false};
@@ -1013,6 +1030,11 @@ $('#bSaveAs').onclick=()=>save(true);
 $('#bAdd').onclick=()=>addTask('z');
 $('#bAddE').onclick=()=>addTask('e');
 $('#bLink').onclick=linkUp;
+$('#bLock').onclick=()=>{
+  if(!locked()&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();   // commit an edit in progress
+  setTimeout(()=>{P.view.lock=!locked();persist();dirty=true;render();
+    say(locked()?'Zablokowano: zmiany wyłączone, działa tylko czerwona kreska, powiększanie i wydruk.':'Odblokowano – można edytować.')},0);
+};
 $('#bUp').onclick=()=>moveRow(-1);
 $('#bDown').onclick=()=>moveRow(1);
 $('#bDel').onclick=delRow;
@@ -1031,9 +1053,10 @@ $('#bMore').onclick=e=>{
   const r=e.target.getBoundingClientRect();menu.style.left=r.left+'px';menu.style.top=r.bottom+4+'px';menu.hidden=false;
 };
 document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))menu.hidden=true});
-$('#optWyk').onchange=e=>{const v=e.target.checked;change(()=>{P.wyk=v;P.druk.c_wyk=v})};
+$('#optWyk').onchange=e=>{const v=e.target.checked;change(()=>{P.wyk=v;P.druk.c_wyk=v},true)};
 menu.addEventListener('click',e=>{
   const a=e.target.dataset&&e.target.dataset.a;if(!a)return;menu.hidden=true;
+  if(a==='paste'&&locked()){say('Harmonogram jest zablokowany – kliknij kłódkę, żeby go edytować.',1);return}
   if(a==='paste'){$('#pasteTxt').value='';$('#pasteInfo').textContent='';$('#pasteDlg').hidden=false;$('#pasteTxt').focus()}
   if(a==='gan')openFile();
   if(a==='csv')exportCsv();
@@ -1058,6 +1081,7 @@ document.addEventListener('keydown',e=>{
   if(ctl&&k==='p'){e.preventDefault();if(inDlg)$('#prGo').click();else openPrint();return}
   if(inDlg)return;
   const ae=document.activeElement,typing=ae&&ae.tagName==='INPUT'&&ae.value!==ae.defaultValue;
+  if(locked()){if((ctl&&(k==='z'||k==='y'))||e.key==='Insert'||(ctl&&e.key==='Delete')||(e.altKey&&e.key.startsWith('Arrow'))){e.preventDefault();say('Harmonogram jest zablokowany – kliknij kłódkę, żeby go edytować.',1)}return}
   if(ctl&&k==='z'&&!typing){e.preventDefault();e.shiftKey?redo():undo();return}
   if(ctl&&k==='y'&&!typing){e.preventDefault();redo();return}
   if(e.key==='Insert'){e.preventDefault();addTask(e.shiftKey?'e':'z');return}

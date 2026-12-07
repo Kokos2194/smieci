@@ -24,6 +24,7 @@ Adres: https://kokos2194.github.io/smieci/harmonogram/
 - **Wykres:** podział na lata, miesiące i tygodnie (numery) / dekady / dni, zależnie od powiększenia (Ctrl + kółko myszy). Pasek można przeciągać i rozciągać myszą.
 - **Czerwona kreska „stan na dzień”:** przeciągasz ją myszą na wykresie albo klikasz w podziałkę nad wykresem; dwuklik w podziałkę lub przycisk „Dziś” wraca do dzisiejszej daty (wtedy kreska co dzień sama idzie z kalendarzem). Data zapisuje się w pliku harmonogramu. Na wydruku kreska jest opcją – z nią albo bez; z kreską w nagłówku arkusza jest „Stan na: …”.
 - **Cofnij / ponów:** Ctrl+Z / Ctrl+Y.
+- **Kłódka** (pasek narzędzi): blokuje wszystkie zmiany harmonogramu – pola tabeli, przyciski edycji, przeciąganie pasków, skróty klawiszowe. Dalej działają czerwona kreska, przewijanie, powiększanie, zaznaczanie wierszy i wydruk. Blokada zapisuje się w pliku, więc otwarty plik jest od razu zablokowany.
 
 ## Wydruk / PDF
 
