@@ -1,7 +1,8 @@
 {
+ "id": "./",
  "name": "Harmonogram",
  "short_name": "Harmonogram",
- "description": "Harmonogram robót (wykres Gantta): zadania, etapy, zależności, wydruk na A4–A0 i PDF",
+ "description": "Harmonogram robót (wykres Gantta): zadania, etapy, zależności, wydruk A4–A0 i PDF",
  "lang": "pl",
  "start_url": "./",
  "scope": "./",

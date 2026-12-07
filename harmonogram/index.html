@@ -182,7 +182,7 @@ button.danger{color:var(--warn);border-color:#E8B4A6}
       <option value="ws">Dni robocze pn–pt bez świąt</option>
     </select>
   </div>
-  <div class="grp end"><button id="bPrint" class="pri" title="Ctrl+P">Drukuj / PDF…</button></div>
+  <div class="grp end"><button id="bInstall" hidden title="Zainstaluj jako program: własne okno, ikona na pulpicie i pasku zadań, działa bez internetu">Zainstaluj</button><button id="bPrint" class="pri" title="Ctrl+P">Drukuj / PDF…</button></div>
 </header>
 <div id="titleRow"><input id="pName" placeholder="Nazwa harmonogramu" spellcheck="false"><span id="fileLbl"></span><span id="msg"></span></div>
 <main id="scroller">
@@ -278,6 +278,13 @@ button.danger{color:var(--warn);border-color:#E8B4A6}
       <button data-x="add">+ Zadanie poniżej</button><button data-x="link">Powiąż z wyżej</button>
       <button data-x="up">↑ W górę</button><button data-x="down">↓ W dół</button><button data-x="del" class="danger">Usuń</button>
     </div>
+  </div>
+</div>
+<div id="instDlg" class="dlg" hidden>
+  <div class="box paste">
+    <h2>Zainstaluj Harmonogram</h2>
+    <div id="instTxt" class="hint" style="font-size:14px;color:var(--fg)"></div>
+    <div class="btns"><button id="instClose" class="pri">OK</button></div>
   </div>
 </div>
 <div id="tip"></div>
@@ -1280,6 +1287,29 @@ applyLayout();
   render();
 })();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* install as an app: Chrome/Edge/Android give an install prompt, iPhone/iPad need Share → Add to Home Screen */
+{
+  let promptEv=null;
+  const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const showBtn=()=>{$('#bInstall').hidden=standalone()||location.protocol!=='https:'};
+  showBtn();
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEv=e;showBtn()});
+  addEventListener('appinstalled',()=>{promptEv=null;$('#bInstall').hidden=true;
+    say('Zainstalowano. Harmonogram jest w menu Start i (jeśli zaznaczono) na pulpicie – można go przypiąć do paska zadań.')});
+  $('#bInstall').onclick=async()=>{
+    if(promptEv){promptEv.prompt();const r=await promptEv.userChoice.catch(()=>null);promptEv=null;if(r&&r.outcome==='accepted')$('#bInstall').hidden=true;return}
+    $('#instTxt').innerHTML=ios
+      ?'<p>Na iPhonie i iPadzie w <b>Safari</b>:</p><ol><li>stuknij <b>Udostępnij</b> (kwadrat ze strzałką),</li><li>wybierz <b>Do ekranu początkowego</b>,</li><li>stuknij <b>Dodaj</b>.</li></ol><p>Ikona „Harmonogram” pojawi się na ekranie i otworzy aplikację na całym ekranie, bez paska adresu.</p>'
+      :'<p><b>Komputer – Chrome:</b> ikona instalacji po prawej stronie paska adresu albo menu ⋮ → <b>Prześlij, zapisz i udostępnij</b> → <b>Zainstaluj stronę jako aplikację</b>.</p>'+
+       '<p><b>Komputer – Edge:</b> menu … → <b>Aplikacje</b> → <b>Zainstaluj tę witrynę jako aplikację</b>; po instalacji zaznacz „Przypnij do paska zadań” i „Utwórz skrót na pulpicie”.</p>'+
+       '<p><b>Telefon z Androidem – Chrome:</b> menu ⋮ → <b>Zainstaluj aplikację</b> (albo <b>Dodaj do ekranu głównego</b>).</p>'+
+       '<p>Firefox nie instaluje aplikacji – otwórz ten adres w Chrome lub Edge.</p>';
+    $('#instDlg').hidden=false;
+  };
+  $('#instClose').onclick=()=>{$('#instDlg').hidden=true};
+  $('#instDlg').addEventListener('click',e=>{if(e.target.id==='instDlg')$('#instDlg').hidden=true});
+}
 </script>
 </body>
 </html>

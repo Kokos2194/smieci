@@ -4,6 +4,17 @@ Harmonogram robót budowlanych jako wykres Gantta. Działa w przeglądarce (Chro
 
 Adres: https://kokos2194.github.io/smieci/harmonogram/
 
+## Instalacja jako program
+
+Otwórz https://kokos2194.github.io/smieci/harmonogram/ i kliknij **Zainstaluj** na pasku narzędzi.
+
+- **Windows – Edge:** w okienku po instalacji zaznacz „Przypnij do paska zadań” i „Utwórz skrót na pulpicie”.
+- **Windows – Chrome:** po instalacji kliknij ikonę na pasku zadań prawym przyciskiem → „Przypnij do paska zadań”. Skrót na pulpicie i w menu Start Chrome tworzy sam.
+- **Android – Chrome:** „Zainstaluj” dodaje ikonę na ekranie głównym.
+- **iPhone / iPad – Safari:** Udostępnij → Do ekranu początkowego (przycisk „Zainstaluj” pokazuje tę instrukcję).
+
+Zainstalowana aplikacja otwiera się we własnym oknie z nazwą „Harmonogram”, bez paska adresu, i działa bez internetu. Odinstalowanie: w oknie aplikacji menu ⋮ / … → „Odinstaluj”.
+
 ## Jak to działa
 
 - **Wiersze:** zadania i nagłówki etapów. Etap ma kolor (dziedziczą go zadania pod nim) i pasek zbiorczy od pierwszego do ostatniego zadania etapu. Zadanie z 0 dni to kamień milowy (romb).
