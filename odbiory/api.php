@@ -51,7 +51,7 @@ $dir = __DIR__;
 $cfgFile = $dir . '/config.local.php';
 if (!is_file($cfgFile)) {
     if (!is_writable($dir)) {
-        fail('Serwer nie może zapisywać w folderze aplikacji. W File Station nadaj grupie „http” prawo odczytu i zapisu do folderu odbiory (INSTALACJA.md, krok 4).', 500);
+        fail('Serwer nie może zapisywać w folderze aplikacji. W File Station nadaj grupie „http” prawo odczytu i zapisu do folderu odbiory (INSTALACJA.md, krok 3).', 500);
     }
     $name = 'data-' . bin2hex(random_bytes(12));
     file_put_contents($cfgFile, "<?php return ['data' => '" . $name . "'];\n");

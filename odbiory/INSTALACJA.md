@@ -14,7 +14,6 @@ DSM → **Centrum pakietów**. Zainstaluj:
 
 - **Web Station**
 - **PHP 8.2** (albo najnowsze PHP 8.x na liście)
-- **Apache HTTP Server 2.4**
 - **Tailscale**
 - **Hyper Backup**
 
@@ -26,13 +25,13 @@ DSM → **Centrum pakietów**. Zainstaluj:
 - **Core:** `upload_max_filesize` = `16M`, `post_max_size` = `20M`.
 - Zapisz.
 
-## 3. Folder `web` obsługiwany przez PHP i Apache
+Jeśli profilu **Default Profile** nie da się edytować, kliknij **Utwórz** i zrób nowy profil (np. `odbiory`, PHP 8.2) z powyższymi ustawieniami. Potem wybierz go w usłudze w kroku 4.
 
-**Web Station** → **Portal usług WWW** (Web Service Portal) → wiersz **Serwer domyślny** (Default server) → **Edytuj**. Ustaw serwer HTTP **Apache 2.4** i profil **PHP 8.2** z kroku 2, potem zapisz.
+Jeśli inne aplikacje na NAS-ie (np. „lista”) korzystają już z profilu PHP z włączonym `pdo_sqlite`, możesz użyć tego samego profilu.
 
-Apache jest potrzebny, bo to on przestrzega blokady folderu z danymi (plik `.htaccess`).
+Szybki test po kroku 4: `http://ADRES-IP-NAS:8090/api.php?a=me`. Powinien pokazać tekst z `"app":"protokol-usterek"`. Jeśli pokazuje komunikat o SQLite, wróć do tego kroku.
 
-## 4. Wgranie plików
+## 3. Wgranie plików
 
 1. Na GitHubie otwórz repozytorium `smieci` → zielony przycisk **Code** → **Download ZIP**. Rozpakuj plik na komputerze.
 2. DSM → **File Station** → folder współdzielony **web** → **Prześlij** → wgraj cały folder **`odbiory`** razem z podfolderem `vendor`.
@@ -42,13 +41,29 @@ Apache jest potrzebny, bo to on przestrzega blokady folderu z danymi (plik `.hta
    - zaznacz „Zastosuj do tego folderu, podfolderów i plików”.
    - Zatwierdź **OK**.
 
+## 4. Własna usługa WWW na osobnym porcie
+
+Aplikacja dostaje własną usługę i port, tak jak inne aplikacje na NAS-ie. Serwera domyślnego nie trzeba (i często nie da się) zmieniać.
+
+1. **Web Station** → **Usługa WWW** (Web Service) → **Utwórz** → **Natywna witryna języka skryptowego** (Native script language website):
+   - profil PHP: ten z kroku 2,
+   - serwer zaplecza HTTP: **Nginx**,
+   - nazwa: `odbiory`,
+   - katalog dokumentów: **web/odbiory**.
+
+   Z Apache aplikacja działała w sieci firmowej, ale przez Tailscale dawała **błąd 502**, dlatego wybieramy Nginx. Folder z danymi ma losową, nie do zgadnięcia nazwę, aplikacja jest dostępna tylko w Waszej sieci i przez Tailscale, a bez zalogowania serwer nie wyda ani usterek, ani zdjęć.
+2. **Web Station** → **Portal usług WWW** → **Utwórz** (jeśli DSM nie zaproponował tego od razu po kroku 1):
+   - usługa: **odbiory**,
+   - typ portalu: **oparty na porcie** (Port-based),
+   - port HTTP: **8090** (albo inny wolny; HTTPS można pominąć, bo zapewni go Tailscale).
+
 ## 5. Pierwsze uruchomienie (w sieci firmowej)
 
-Na komputerze w sieci firmowej otwórz `http://ADRES-IP-NAS/odbiory/` (adres IP widać w DSM → Panel sterowania → Sieć).
+Na komputerze w sieci firmowej otwórz `http://ADRES-IP-NAS:8090/` (adres IP widać w DSM → Panel sterowania → Sieć).
 
 Pojawi się ekran **Pierwsze uruchomienie**. Utwórz konto administratora (imię i nazwisko, login, hasło co najmniej 8 znaków).
 
-Jeśli zamiast tego pojawi się komunikat o błędzie, mówi on, co poprawić, np. uprawnienia z kroku 4 albo `pdo_sqlite` z kroku 2.
+Jeśli zamiast tego pojawi się komunikat o błędzie, mówi on, co poprawić, np. uprawnienia z kroku 3 albo `pdo_sqlite` z kroku 2.
 
 W sieci firmowej przez `http://` aplikacja działa w pełni. Tylko praca bez zasięgu i ikona na telefonie wymagają adresu `https://`, który daje krok 6.
 
@@ -58,12 +73,14 @@ W sieci firmowej przez `http://` aplikacja działa w pełni. Tylko praca bez zas
 2. W przeglądarce otwórz panel Tailscale (login.tailscale.com) → **DNS** → włącz **MagicDNS** i **HTTPS Certificates**.
 3. DSM → **Panel sterowania** → **Harmonogram zadań** → **Utwórz** → **Zadanie wyzwalane** → **Skrypt zdefiniowany przez użytkownika**:
    - Ogólne: użytkownik **root**, zdarzenie **Uruchomienie** (Boot-up),
-   - Ustawienia zadania, skrypt:
+   - Ustawienia zadania, skrypt (8090 to port z kroku 4):
      ```
-     /var/packages/Tailscale/target/bin/tailscale serve --bg http://127.0.0.1:80
+     /var/packages/Tailscale/target/bin/tailscale serve --bg --https=8443 http://127.0.0.1:8090
      ```
    - Zatwierdź **OK**, potem zaznacz zadanie i kliknij **Uruchom**.
-4. Adres aplikacji: `https://NAZWA-NAS.TWOJA-SIEC.ts.net/odbiory/`. Pełną nazwę NAS-a widać w panelu Tailscale (Machines).
+
+   Osobny port 8443 sprawia, że nie zmienia się nic w dostępie do innych aplikacji na NAS-ie.
+4. Adres aplikacji: `https://NAZWA-NAS.TWOJA-SIEC.ts.net:8443/`. Pełną nazwę NAS-a widać w panelu Tailscale (Machines).
 5. Telefony: zainstaluj aplikację **Tailscale** (App Store / Google Play) i zaloguj się do tej samej sieci. Nowe osoby zapraszasz w panelu Tailscale (**Users → Invite**). Potem otwórz adres z punktu 4 i dodaj aplikację do ekranu głównego:
    - iPhone: Safari → Udostępnij → „Do ekranu początkowego”,
    - Android: Chrome → menu ⋮ → „Zainstaluj aplikację”.
