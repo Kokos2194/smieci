@@ -1,0 +1,26 @@
+{
+ "id": "./",
+ "name": "Harmonogram",
+ "short_name": "Harmonogram",
+ "description": "Harmonogram robót (wykres Gantta): zadania, etapy, zależności, wydruk A4–A0 i PDF",
+ "lang": "pl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#F4F4F1",
+ "theme_color": "#F4F4F1",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
