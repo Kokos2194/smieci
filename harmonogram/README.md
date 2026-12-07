@@ -1,0 +1,38 @@
+# Harmonogram
+
+Harmonogram robót budowlanych jako wykres Gantta. Działa w przeglądarce (Chrome / Edge) i da się go zainstalować jak osobny program: w Chrome/Edge ikona „Zainstaluj” na pasku adresu, potem uruchamia się z menu Start, we własnym oknie, także bez internetu.
+
+Adres: https://kokos2194.github.io/smieci/harmonogram/
+
+## Jak to działa
+
+- **Wiersze:** zadania i nagłówki etapów. Etap ma kolor (dziedziczą go zadania pod nim) i pasek zbiorczy od pierwszego do ostatniego zadania etapu. Zadanie z 0 dni to kamień milowy (romb).
+- **Daty:** wpisujesz rozpoczęcie i liczbę dni albo rozpoczęcie i zakończenie – reszta liczy się sama.
+- **Kalendarz:** dni kalendarzowe, dni robocze pn–pt albo dni robocze pn–pt bez świąt państwowych (święta liczone same, z Wielkanocą i Bożym Ciałem).
+- **Zależności** w kolumnie „Poprzednik”, numerami wierszy:
+
+  | Wpis | Znaczenie |
+  |---|---|
+  | `3` | zaczyna się po zakończeniu wiersza 3 |
+  | `3+2` | jw., z 2 dniami przerwy |
+  | `3-5` | jw., ale nachodzi na 3 o 5 dni |
+  | `3RR` / `3RR+10` | zaczyna się razem z 3 (lub 10 dni po jego rozpoczęciu) |
+  | `3ZZ` | kończy się razem z 3 |
+  | `3; 5RR+2` | kilku poprzedników – liczy się najpóźniejszy |
+
+  Zmiana jednego zadania przesuwa wszystkie, które od niego zależą. Przesunięcie (myszą albo wpisaniem daty) zadania powiązanego z jednym poprzednikiem zmienia przerwę, a powiązanie zostaje. Pętle są blokowane.
+- **Wykres:** podział na lata, miesiące i tygodnie (numery) / dekady / dni, zależnie od powiększenia (Ctrl + kółko myszy). Pasek można przeciągać i rozciągać myszą. Czerwona linia to dzisiejsza data.
+- **Cofnij / ponów:** Ctrl+Z / Ctrl+Y.
+
+## Wydruk / PDF
+
+Okno „Drukuj / PDF” z podglądem. Format A4–A0, pionowo lub poziomo, zakres dat, kolumny, strzałki, nazwy przy paskach, linia „stan na dzień”, tytuł, podtytuł i „Opracował”. Wszystko jest skalowane tak, żeby wypełnić arkusz; przy bardzo wielu wierszach harmonogram dzieli się na kilka arkuszy z powtórzonym nagłówkiem. W oknie drukowania przeglądarki: rozmiar papieru jak w podglądzie, skala domyślna, marginesy brak/domyślne.
+
+## Pliki
+
+- **Zapisz / Otwórz:** plik `.json` z harmonogramem. W Chrome/Edge „Zapisz” nadpisuje ten sam plik.
+- Bieżący harmonogram jest też trzymany w przeglądarce, więc po zamknięciu okna nic nie ginie.
+- **Import:** pliki GanttProject (`.gan`) z zadaniami, etapami i zależnościami; wiersze wklejone z Excela (nazwa, daty lub liczba dni).
+- **Eksport:** `.csv` do Excela.
+
+Całość to jeden plik `index.html` bez zewnętrznych bibliotek; `sw.js` i `manifest.webmanifest` służą do instalacji i pracy offline.

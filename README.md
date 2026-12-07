@@ -1,14 +1,15 @@
 # Aplikacje
 
-Trzy niezależne aplikacje na telefon i komputer. Każda leży w swoim folderze i działa sama: można ją skopiować osobno, np. na NAS.
+Cztery niezależne aplikacje na telefon i komputer. Każda leży w swoim folderze i działa sama: można ją skopiować osobno, np. na NAS.
 
 | Folder | Aplikacja | Co robi | Adres |
 |---|---|---|---|
 | [`smieci/`](smieci/) | **Śmieci** | Harmonogram wywozu odpadów 2026 – Gmina Redzikowo | https://kokos2194.github.io/smieci/smieci/ |
 | [`odbiory/`](odbiory/) | **Protokół usterek** | Odbiory budynków: usterki, zdjęcia, zestawienia, PDF. Na NAS-ie praca zespołowa z kontami | https://kokos2194.github.io/smieci/odbiory/ |
+| [`harmonogram/`](harmonogram/) | **Harmonogram** | Harmonogram robót (wykres Gantta): etapy, zależności między zadaniami, dni robocze i święta, wydruk A4–A0 i PDF | https://kokos2194.github.io/smieci/harmonogram/ |
 | [`delegacje/`](delegacje/) | **Delegacje** | Polecenie wyjazdu służbowego + rachunek kosztów podróży, PDF i druk 1:1. Na NAS-ie synchronizacja telefon ↔ komputer | https://kokos2194.github.io/smieci/delegacje/ |
 
-Pod adresem https://kokos2194.github.io/smieci/ jest lista wszystkich trzech.
+Pod adresem https://kokos2194.github.io/smieci/ jest lista wszystkich czterech.
 
 Szczegóły każdej aplikacji są w jej folderze, w pliku `README.md`. Instalacja na Synology: [`odbiory/INSTALACJA.md`](odbiory/INSTALACJA.md) i sekcja „Instalacja na Synology” w [`delegacje/README.md`](delegacje/README.md).
 
