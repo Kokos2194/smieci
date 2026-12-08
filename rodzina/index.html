@@ -27,7 +27,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 a{color:var(--blue)}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.wrap{max-width:760px;margin:0 auto;padding:6px 16px calc(96px + var(--safe-b))}
+.wrap{max-width:760px;margin:0 auto;padding:6px 16px calc(100px + var(--safe-b))}
 .wrap.wide{max-width:1180px}
 h1{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;margin:6px 0 2px}
 h2{font-size:1.02rem;font-weight:700;margin:24px 0 10px;display:flex;align-items:center;gap:8px}
@@ -73,18 +73,19 @@ h2 .n,.fold .n{font-size:.8rem;font-weight:600;background:var(--soft);color:var(
 .dim{color:var(--mute);font-weight:600}
 .ar{color:var(--mute);font-weight:400}
 
-/* top bar: Sprawy / Kalendarz switch */
-.hdr{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.hdr .in{max-width:760px;margin:0 auto;padding:10px 16px 8px;display:flex;align-items:center;gap:12px}
-.hdr .in.wide{max-width:1180px}
-.sw2{flex:1;display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:14px;padding:4px;gap:4px;max-width:440px}
-.sw2 a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border-radius:11px;font-weight:700;color:var(--mute);text-decoration:none}
+/* bottom bar: me · Sprawy / Kalendarz · + (one thumb) */
+.bbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:0 0 var(--safe-b)}
+.bbar .in{max-width:560px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:10px}
+.sw2{flex:1;display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:16px;padding:4px;gap:4px}
+.sw2 a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border-radius:12px;font-weight:700;color:var(--mute);text-decoration:none}
 .sw2 a[aria-current]{background:var(--card);color:var(--fg);box-shadow:var(--sh)}
 .bdg{min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:.72rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
-.meb{margin-left:auto;border-radius:50%;padding:2px;border:2px solid transparent;display:flex}
+.meb{border-radius:50%;padding:2px;border:2px solid transparent;display:flex;flex:none}
 .meb.on{border-color:var(--fg)}
-.fab{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + var(--safe-b));z-index:20;display:flex;align-items:center;gap:8px;height:54px;padding:0 22px 0 16px;border-radius:27px;background:var(--acc);color:var(--accfg);font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.22)}
-.fab .ic{width:24px;height:24px;stroke-width:2.4}
+.plusb{width:54px;height:54px;border-radius:50%;background:var(--acc);color:var(--accfg);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.plusb .ic{width:28px;height:28px;stroke-width:2.4}
+.toprow{display:flex;align-items:baseline;gap:10px;margin:12px 0 0}
+.toprow h1{margin:0}
 
 /* banners */
 .banner{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);margin-top:12px}
@@ -234,7 +235,7 @@ textarea.inp{resize:vertical;min-height:90px;line-height:1.4}
 .code{font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--soft);border-radius:10px;padding:10px;word-break:break-all;user-select:all;-webkit-user-select:all}
 
 /* toast */
-#toast{position:fixed;left:50%;bottom:calc(var(--tab) + var(--safe-b) + 20px);transform:translateX(-50%);z-index:90;background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:14px;font-size:.92rem;font-weight:600;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25);transition:opacity .2s,transform .2s;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:calc(var(--tab) + var(--safe-b) + 28px);transform:translateX(-50%);z-index:90;background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:14px;font-size:.92rem;font-weight:600;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25);transition:opacity .2s,transform .2s;pointer-events:none}
 #toast.hide{opacity:0;transform:translate(-50%,10px)}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:95}
 
@@ -410,7 +411,28 @@ function saveCache(){if(DEMO)return;try{localStorage.setItem(LSK,JSON.stringify(
 function loadCache(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){return null}}
 function setBadge(n){
   const b=$('#bdg');if(b){b.hidden=!n;b.textContent=n>99?'99+':n}
-  try{if('setAppBadge'in navigator)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}
+  try{if('setAppBadge'in navigator)(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}
+  syncNotifs();
+}
+/* Number on the home-screen icon. iPhone: setAppBadge (needs the notification permission).
+   Samsung/Android: the launcher counts the app's notifications, one per case (tag "s<id>"),
+   so notifications of cases that were already read are closed here. */
+let demoNotif=false;
+async function syncNotifs(){
+  if(!S||!window.Notification||Notification.permission!=='granted'||!('serviceWorker'in navigator)||!window.isSecureContext)return;
+  try{
+    const reg=await navigator.serviceWorker.ready,ns=await reg.getNotifications();
+    const unread=S.cases.filter(c=>c.unread),want=new Set(unread.map(c=>'s'+c.id));
+    ns.forEach(x=>{if(/^s/.test(x.tag||'')&&!want.has(x.tag))x.close()});
+    if(DEMO&&demoNotif){const have=new Set(ns.map(x=>x.tag));
+      for(const c of unread)if(!have.has('s'+c.id))await reg.showNotification(name(c.lastBy)+': '+c.title,{body:'Pokaz – tak przychodzi powiadomienie o sprawie',tag:'s'+c.id,icon:'icon-192.png',badge:'badge-72.png',data:{url:'./#s/'+c.id}})}
+  }catch(e){}
+}
+async function demoBadge(){
+  if(!window.Notification)return toast('Ta przeglądarka nie obsługuje powiadomień.',4200);
+  if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted')return toast('Bez zgody na powiadomienia telefon nie pokaże liczby.',4200);
+  demoNotif=true;setBadge(S.badge);render();
+  toast('Liczba na ikonie: '+S.badge+'. Wyjdź na ekran telefonu i zobacz.',5000);
 }
 let refreshing=null;
 async function refresh(force){
@@ -461,14 +483,13 @@ function goCase(id){navInApp=true;closeAllSheets();location.hash='s/'+id}
 function back(){if(navInApp&&history.length>1)history.back();else location.hash=''}
 
 /* ================= shared pieces ================= */
-function topNav(v,wide){
+function bottomNav(v,plus){ // plus: [act, label, extra attributes]
   const b=S.badge||0;
-  return `<header class="hdr"><div class="in${wide?' wide':''}"><nav class="sw2" aria-label="Widok">
-  <a href="#" ${v==='sprawy'?'aria-current="page"':''}>Sprawy<span class="bdg" id="bdg" ${b?'':'hidden'}>${b>99?'99+':b}</span></a>
-  <a href="#kalendarz" ${v==='kalendarz'?'aria-current="page"':''}>Kalendarz</a></nav>
-  <a href="#ja" class="meb${v==='ja'?' on':''}" aria-label="Ja i ustawienia">${av(ME(),38)}</a></div></header>`;
+  return `<nav class="bbar"><div class="in"><a href="#ja" class="meb${v==='ja'?' on':''}" aria-label="Ja i ustawienia">${av(ME(),40)}</a>
+  <div class="sw2"><a href="#" ${v==='sprawy'?'aria-current="page"':''}>Sprawy<span class="bdg" id="bdg" ${b?'':'hidden'}>${b>99?'99+':b}</span></a>
+  <a href="#kalendarz" ${v==='kalendarz'?'aria-current="page"':''}>Kalendarz</a></div>
+  <button class="plusb" data-act="${plus[0]}" aria-label="${plus[1]}" title="${plus[1]}" ${plus[2]||''}>${IC.plus}</button></div></nav>`;
 }
-const fab=(a,label,extra='')=>`<button class="fab" data-act="${a}" ${extra}>${IC.plus}<span>${label}</span></button>`;
 const pl=(n,one,few,many)=>n===1?one:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?few:many;
 const ini=uid=>esc(name(uid).slice(0,1).toUpperCase());
 const pp=uid=>`<span class="pp" style="--c:${color(uid)}"><i>${ini(uid)}</i>${esc(name(uid))}</span>`;
@@ -486,7 +507,7 @@ function banners(){
   const st=pushStatus();
   if(!DEMO&&!OFFLINE&&st!=='on'&&st!=='denied'&&!sessionStorage.getItem('rd-nopush')){
     if(st==='install')h+=`<div class="banner">${IC.bell}<div class="grow"><b>Dodaj Rodzinę do ekranu początkowego</b>Na iPhonie powiadomienia działają tylko z ikony: Safari → Udostępnij → „Do ekranu początkowego”.</div><button class="iconbtn" data-act="nobanner" aria-label="Zamknij">${IC.x}</button></div>`;
-    else if(st==='off')h+=`<div class="banner">${IC.bell}<div class="grow"><b>Włącz powiadomienia</b>żeby wiedzieć, kiedy ktoś czegoś od Ciebie potrzebuje.</div><button class="btn pri" data-act="push-on">Włącz</button></div>`;
+    else if(st==='off')h+=`<div class="banner">${IC.bell}<div class="grow"><b>Włącz powiadomienia</b>Wtedy na ikonie Rodziny pojawi się liczba nowych spraw i od razu będzie wiadomo, czy zajrzeć.</div><button class="btn pri" data-act="push-on">Włącz</button></div>`;
   }
   return h;
 }
@@ -547,11 +568,11 @@ function vSprawy(){
   ${byMe.length?list(byMe):empty(R.who?`Nie masz otwartych spraw dla: ${wn}.`:'Gdy poprosisz kogoś o coś, sprawa pojawi się tutaj.')}
   ${fold('showOther','Inne sprawy rodziny',other)}${fold('showDone','Załatwione',done)}`;
   const pu=planUsers();
-  return topNav('sprawy')+`<div class="wrap">${banners()}
+  return `<div class="wrap"><div class="toprow"><h1>Sprawy</h1><span class="sub">${DLONG[new Date().getDay()]}, ${new Date().getDate()} ${MGEN[new Date().getMonth()]}</span></div>${banners()}
   ${pu.length&&!q?`<div class="plans">${pu.map(planTile).join('')}</div>`:''}
   <div class="filt"><div class="chips scroll">${personChips('who',active().filter(u=>u.id!==me))}</div><button class="iconbtn" data-act="search" aria-label="Szukaj" aria-pressed="${R.search||!!q}">${IC.search}</button></div>
   ${R.search||q?`<input class="inp" id="q" type="search" placeholder="Szukaj w sprawach i notatkach…" value="${esc(R.q)}" style="margin-top:10px">`:''}
-  ${body}</div>${fab('new-case','Nowa sprawa')}`;
+  ${body}</div>${bottomNav('sprawy',['new-case','Nowa sprawa'])}`;
 }
 
 /* ================= calendar ================= */
@@ -596,7 +617,7 @@ function vCal(){
   let ups='',lastK='';
   for(const e of up){const k=e.d1<t?t:e.d1;if(k!==lastK){ups+=`${lastK?'</div>':''}<p class="dgrp">${esc(dayTitle(k))}</p><div class="agenda">`;lastK=k}ups+=evRow(e)}
   if(lastK)ups+='</div>';
-  return topNav('kalendarz',1)+`<div class="wrap wide"><div class="calhead"><h1>${MNOM[m-1]} ${y}</h1>
+  return `<div class="wrap wide"><div class="calhead"><h1>${MNOM[m-1]} ${y}</h1>
   <button class="iconbtn txt" data-act="cal-today">Dziś</button>
   <button class="iconbtn" data-act="cal-prev" aria-label="Poprzedni miesiąc">${IC.left}</button><button class="iconbtn" data-act="cal-next" aria-label="Następny miesiąc">${IC.right}</button></div>
   <div class="chips scroll">${personChips('calWho',active())}</div>
@@ -604,7 +625,7 @@ function vCal(){
   <div class="side">${day?`<section id="dayp"><div class="dh"><h2>${esc(dayTitle(day))}${isHol(day)?' <span class="hol">święto</span>':''}</h2><button class="btn sm" data-act="ev-new" data-d="${day}">${IC.plus}Dodaj</button></div>
   ${dayEv.length?`<div class="agenda">${dayEv.map(evRow).join('')}</div>`:`<p class="empty">Nic tego dnia${R.calWho?' dla: '+esc(name(R.calWho)):''}.</p>`}</section>`:`<p class="empty" style="margin-top:22px">Dotknij dnia, żeby zobaczyć, co się wtedy dzieje.</p>`}
   <h2>Najbliższe</h2>${ups||`<p class="empty">Nic więcej nie zaplanowano.</p>`}</div></div>
-  </div>${fab('ev-new','Nowy wpis',`data-d="${day||t}"`)}`;
+  </div>${bottomNav('kalendarz',['ev-new','Nowy wpis',`data-d="${day||t}"`])}`;
 }
 function calShift(n){const[y,m]=R.calM.split('-').map(Number);const d=new Date(y,m-1+n,1);R.calM=d.getFullYear()+'-'+pad(d.getMonth()+1);R.calDay=null;render()}
 let sw0=null;
@@ -1156,12 +1177,14 @@ function pushStatus(){
 function vMe(){
   const me=S.me,st=pushStatus();
   const myRem=S.reminders.filter(r=>!r.sent&&(r.for.includes(me.id)||r.by===me.id)).sort((a,b)=>a.at-b.at);
-  const pushTxt={on:'Włączone na tym urządzeniu.',off:'Wyłączone na tym urządzeniu',denied:'Zablokowane w ustawieniach telefonu (Ustawienia → Powiadomienia → Rodzina)',install:'Na iPhonie najpierw dodaj aplikację do ekranu początkowego (Safari → Udostępnij → „Do ekranu początkowego”) i otwórz ją z ikony.',http:'Powiadomienia wymagają adresu https:// (Tailscale, INSTALACJA.md krok 6).',none:'Ta przeglądarka nie obsługuje powiadomień.',demo:'W pokazie powiadomienia nie działają.'}[st];
+  const pushTxt={on:'Włączone na tym urządzeniu.',off:'Wyłączone na tym urządzeniu',denied:'Zablokowane w ustawieniach telefonu (Ustawienia → Powiadomienia → Rodzina)',install:'Na iPhonie najpierw dodaj aplikację do ekranu początkowego (Safari → Udostępnij → „Do ekranu początkowego”) i otwórz ją z ikony.',http:'Powiadomienia wymagają adresu https:// (Tailscale, INSTALACJA.md krok 6).',none:'Ta przeglądarka nie obsługuje powiadomień.',demo:'W pokazie powiadomienia z NAS-a nie przychodzą, ale możesz sprawdzić liczbę na ikonie.'}[st];
   return `<div class="wrap"><div class="row" style="margin-top:6px">${av(me.id,58)}<div class="grow"><h1 style="margin:0">${esc(me.name)}</h1><p class="sub">${me.role==='parent'?'Rodzic':'Dziecko'}${me.admin?' · administrator':''}</p></div></div>
   ${banners().replace(/<div class="banner"[\s\S]*$/,'')}
   <div class="sect"><h2>Powiadomienia</h2><div class="card pad"><p style="margin:0 0 12px">${pushTxt}</p><div class="row" style="flex-wrap:wrap">
-  ${st==='off'?`<button class="btn pri" data-act="push-on">Włącz powiadomienia</button>`:''}${st==='on'?`<button class="btn" data-act="push-test">Wyślij próbne</button><button class="btn" data-act="push-off">Wyłącz</button>`:''}</div>
+  ${st==='off'?`<button class="btn pri" data-act="push-on">Włącz powiadomienia</button>`:''}${st==='on'?`<button class="btn" data-act="push-test">Wyślij próbne</button><button class="btn" data-act="push-off">Wyłącz</button>`:''}${st==='demo'?`<button class="btn pri" data-act="demo-badge">Pokaż liczbę na ikonie</button>`:''}</div>
   ${S.subs&&st!=='on'?`<p class="small mute" style="margin:10px 0 0">Na innych urządzeniach tego konta: ${S.subs}.</p>`:''}</div></div>
+  <div class="sect"><h2>Liczba na ikonie aplikacji</h2><div class="card pad small"><p style="margin:0">Teraz: <b>${S.badge||0}</b> – tyle spraw ma coś nowego dla Ciebie. Liczba znika, gdy otworzysz sprawę.</p>
+  <p class="mute" style="margin:8px 0 0">${isIOS()?'Na iPhonie liczba pojawia się na ikonie, gdy Rodzina jest otwierana z ekranu początkowego i powiadomienia są włączone.':'Na Samsungu liczba na ikonie to liczba powiadomień Rodziny (jedno na sprawę). Jeśli widzisz kropkę zamiast liczby: Ustawienia → Powiadomienia → Ustawienia zaawansowane → <b>Plakietki ikon aplikacji</b> → <b>Pokaż liczbę</b>.'}</p></div></div>
   ${!isStandalone()?`<div class="sect"><h2>Ikona na ekranie</h2><div class="card pad small">${isIOS()?'Safari → przycisk <b>Udostępnij</b> → <b>Do ekranu początkowego</b>. Potem otwieraj Rodzinę z ikony – tylko wtedy działają powiadomienia i plakietka.':'Chrome / Samsung Internet → menu <b>⋮</b> → <b>Zainstaluj aplikację</b> (albo „Dodaj do ekranu głównego”).'}</div></div>`:''}
   <div class="sect"><h2>Moje przypomnienia ${myRem.length?`<span class="n">${myRem.length}</span>`:''}</h2>${myRem.length?`<div class="links">${myRem.map(r=>{const c=r.case&&CS[r.case],e=r.event&&EV[r.event];return remRow(r).replace(IC.bell+'<span class="grow">',`${IC.bell}<span class="grow" ${c?`data-act="case" data-id="${c.id}"`:e?`data-act="event" data-id="${e.id}"`:''}><span class="small mute">${esc((c||e||{}).title||'')}</span><br>`)}).join('')}</div>`:'<p class="mute small">Brak. Ustawisz je w sprawie albo przy wpisie w kalendarzu.</p>'}</div>
   <div class="sect"><h2>Mój kolor</h2><div class="swatches">${['#3b7dd8','#e0607e','#2f9e6e','#9b6bd6','#e08a2c','#1f9bb0','#c2453a','#6d7f2b','#d4a017','#5c6bc0'].map(c=>`<button style="background:${c}" data-act="color" data-c="${c}" aria-pressed="${me.color===c}" aria-label="Kolor"></button>`).join('')}</div></div>
@@ -1171,7 +1194,7 @@ function vMe(){
   ${DEMO?'':`<h2>Przypomnienia o czasie</h2><div class="card pad small">${S.cronAt&&Date.now()-S.cronAt<36e5?`NAS sprawdza przypomnienia (ostatnio ${ago(S.cronAt)}).`:`NAS jeszcze nie sprawdza przypomnień sam. Dodaj w DSM zadanie (INSTALACJA.md, krok 7) z poleceniem:`}<div class="code" style="margin-top:8px">curl -s "http://127.0.0.1:${location.port&&location.port!=='8444'?location.port:'8091'}/api.php?a=cron&amp;key=${esc(S.cronKey)}"</div></div>`}</div>`:''}
   ${DEMO?`<div class="sect"><h2>Pokaz: zobacz jako…</h2><div class="chips">${S.users.map(u=>`<button class="chip" data-act="demo-as" data-id="${u.id}" aria-pressed="${u.id===me.id}">${av(u.id)}${esc(u.name)}</button>`).join('')}</div></div>`:''}
   <div class="sect"><h2>Konto</h2><div class="row" style="flex-wrap:wrap">${DEMO?'':`<button class="btn" data-act="pass">Zmień hasło</button><button class="btn red" data-act="logout">Wyloguj</button>`}</div></div>
-  <p class="small mute" style="margin-top:30px;text-align:center">Rodzina · dane na Waszym NAS-ie</p></div>`;
+  <p class="small mute" style="margin-top:30px;text-align:center">Rodzina · dane na Waszym NAS-ie</p></div>${bottomNav('ja',['new-case','Nowa sprawa'])}`;
 }
 function userForm(u){
   const e=u||{name:'',login:'',role:'child',admin:false,color:['#2f9e6e','#9b6bd6','#e08a2c','#1f9bb0'][S.users.length%4],active:true};
@@ -1283,6 +1306,7 @@ document.addEventListener('click',async e=>{
     case'send':sendNote();break;
     case'note-del':if(confirm('Usunąć tę notatkę?')){await act(()=>api('note_delete',{id:+id}));refresh(1)}break;
     case'push-on':pushSubscribe(true);break;
+    case'demo-badge':demoBadge();break;
     case'push-off':pushOff();break;
     case'push-test':act(()=>api('push_test',{}),'Wysłane – powinno zaraz dojść');break;
     case'nobanner':sessionStorage.setItem('rd-nopush','1');render();break;
@@ -1315,7 +1339,7 @@ function showLogin(people){
   };draw();
 }
 function showSetup(){
-  $('#app').innerHTML=`<div class="login"><img class="logo" src="icon-192.png" alt=""><h1>Witaj w Rodzinie</h1><p class="sub">Pierwsze uruchomienie. Załóż swoje konto (rodzic, administrator). Resztę rodziny dodasz potem w ustawieniach (Twoje kółko w prawym górnym rogu).</p>
+  $('#app').innerHTML=`<div class="login"><img class="logo" src="icon-192.png" alt=""><h1>Witaj w Rodzinie</h1><p class="sub">Pierwsze uruchomienie. Załóż swoje konto (rodzic, administrator). Resztę rodziny dodasz potem w ustawieniach (Twoje kółko w lewym dolnym rogu).</p>
   <form id="sf" style="margin-top:22px"><label class="f">Imię</label><input class="inp" id="sn" placeholder="np. Patryk" maxlength="40"><label class="f">Login</label><input class="inp" id="sl" autocapitalize="off" placeholder="np. patryk" autocomplete="username"><label class="f">Hasło</label><input class="inp" type="password" id="sp" placeholder="min. 6 znaków" autocomplete="new-password"><button class="btn pri full" style="margin-top:18px">Załóż konto</button></form></div>`;
   $('#sn').addEventListener('input',e=>{$('#sl').value=e.target.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]/g,'')});
   $('#sf').addEventListener('submit',async e=>{e.preventDefault();try{await api('setup',{name:$('#sn').value,login:$('#sl').value,password:$('#sp').value});boot()}catch(x){toast(x.message,4200)}});
