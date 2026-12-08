@@ -42,7 +42,7 @@ Szybki test: `http://ADRES-IP-NAS:8091/api.php?a=me` powinien pokazać tekst z `
 
 W domu, na komputerze: `http://ADRES-IP-NAS:8091/`. Pojawi się **Witaj w Rodzinie**. Załóż swoje konto, które będzie rodzicem i administratorem.
 
-Potem w aplikacji: Twoje kółko w prawym górnym rogu → **Rodzina** → **Dodaj osobę**: Jola (rodzic), Kacper (dziecko), Hania (dziecko). Przycisk „Losuj” podpowiada hasło łatwe do przekazania, np. `sowa-narty-42`.
+Potem w aplikacji: Twoje kółko w lewym dolnym rogu → **Rodzina** → **Dodaj osobę**: Jola (rodzic), Kacper (dziecko), Hania (dziecko). Przycisk „Losuj” podpowiada hasło łatwe do przekazania, np. `sowa-narty-42`.
 
 Rola „dziecko” różni się od „rodzica” tylko tym, że dziecko może dodać plan zajęć tylko sobie. Prywatność ustawia się przy każdej sprawie: sprawę widzi nadawca i adresaci, chyba że ktoś zaznaczy „Widoczna dla całej rodziny”.
 
@@ -63,7 +63,7 @@ Powiadomienia push, ikona na ekranie telefonu i praca offline wymagają adresu `
 
 Przypomnienie musi wyjść o ustawionej godzinie także wtedy, gdy nikt nie ma otwartej aplikacji. Robi to NAS co kilka minut.
 
-1. W aplikacji, jako administrator: Twoje kółko w prawym górnym rogu → sekcja **Przypomnienia o czasie**. Jest tam gotowe polecenie z Waszym kluczem, np.:
+1. W aplikacji, jako administrator: Twoje kółko w lewym dolnym rogu → sekcja **Przypomnienia o czasie**. Jest tam gotowe polecenie z Waszym kluczem, np.:
    ```
    curl -s "http://127.0.0.1:8091/api.php?a=cron&key=…"
    ```
@@ -93,8 +93,8 @@ Powiadomienia przychodzą także **bez** włączonego Tailscale, bo NAS wysyła 
 
 **b) Ikona i powiadomienia.**
 
-- **iPhone (iOS 16.4 lub nowszy):** otwórz adres z kroku 6 w **Safari** → **Udostępnij** → **Do ekranu początkowego**. Otwórz Rodzinę **z ikony**, zaloguj się, potem swoje kółko w prawym górnym rogu → **Włącz powiadomienia** → Zezwól. Na iPhonie powiadomienia i plakietka działają tylko z ikony, nie w samym Safari.
-- **Samsung:** otwórz adres w **Chrome** (albo Samsung Internet) → menu **⋮** → **Zainstaluj aplikację**. Otwórz z ikony, zaloguj się, swoje kółko w prawym górnym rogu → **Włącz powiadomienia**. Jeśli nie widać liczby na ikonie: Ustawienia → Powiadomienia → Ustawienia zaawansowane → **Plakietki ikon aplikacji**.
+- **iPhone (iOS 16.4 lub nowszy):** otwórz adres z kroku 6 w **Safari** → **Udostępnij** → **Do ekranu początkowego**. Otwórz Rodzinę **z ikony**, zaloguj się, potem swoje kółko w lewym dolnym rogu → **Włącz powiadomienia** → Zezwól. Na iPhonie powiadomienia i plakietka działają tylko z ikony, nie w samym Safari.
+- **Samsung:** otwórz adres w **Chrome** (albo Samsung Internet) → menu **⋮** → **Zainstaluj aplikację**. Otwórz z ikony, zaloguj się, swoje kółko w lewym dolnym rogu → **Włącz powiadomienia**. Jeśli nie widać liczby na ikonie: Ustawienia → Powiadomienia → Ustawienia zaawansowane → **Plakietki ikon aplikacji**.
 
 Na koniec w tym samym miejscu **Wyślij próbne**. Powiadomienie powinno przyjść w kilka sekund.
 
@@ -114,6 +114,6 @@ Pobierz nowy ZIP z GitHuba i w File Station nadpisz w folderze `rodzina`: `index
 
 - **„Brak połączenia z NAS-em”:** Tailscale na telefonie jest wyłączony albo NAS śpi.
 - **Brak przycisku „Włącz powiadomienia” na iPhonie:** aplikacja jest otwarta w Safari, a nie z ikony, albo adres nie zaczyna się od `https://`.
-- **„Serwer powiadomień odrzucił wiadomość”:** wyłącz i włącz powiadomienia w ustawieniach (kółko w prawym górnym rogu). Jeśli nie pomoże, usuń ikonę z ekranu i dodaj ją jeszcze raz.
+- **„Serwer powiadomień odrzucił wiadomość”:** wyłącz i włącz powiadomienia w ustawieniach (kółko w lewym dolnym rogu). Jeśli nie pomoże, usuń ikonę z ekranu i dodaj ją jeszcze raz.
 - **Plik się nie wysyła:** limity z kroku 2 (`upload_max_filesize`, `post_max_size`).
 - **Brak powiadomień w ogóle:** sprawdź, czy w kroku 2 jest zaznaczony `openssl`, i czy NAS ma dostęp do internetu.

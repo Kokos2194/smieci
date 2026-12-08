@@ -2,11 +2,11 @@
 
 Rodzinna aplikacja na telefon i komputer: sprawy do załatwienia, wspólny kalendarz, plany zajęć dzieci, przypomnienia i powiadomienia push. Dane leżą na Waszym NAS-ie Synology. Instalacja: [`INSTALACJA.md`](INSTALACJA.md).
 
-Pod adresem GitHub Pages (https://kokos2194.github.io/smieci/rodzina/) działa **pokaz** z przykładową rodziną. Dane pokazu żyją tylko w przeglądarce i znikają po odświeżeniu. Po dotknięciu swojego kółka w prawym górnym rogu (ustawienia) można przełączyć się na inną osobę i zobaczyć aplikację jej oczami.
+Pod adresem GitHub Pages (https://kokos2194.github.io/smieci/rodzina/) działa **pokaz** z przykładową rodziną. Dane pokazu żyją tylko w przeglądarce i znikają po odświeżeniu. Po dotknięciu swojego kółka w lewym dolnym rogu (ustawienia) można przełączyć się na inną osobę i zobaczyć aplikację jej oczami.
 
 ## Co robi
 
-Na górze jest przełącznik **Sprawy / Kalendarz**, a w prawym górnym rogu Twoje kółko z ustawieniami. Kolory oznaczają tylko osoby: każda osoba ma swój kolor i inicjał, więc od razu widać, kogo dotyczy sprawa albo wpis.
+Na dole jest pasek do obsługi jednym kciukiem: z lewej Twoje kółko z ustawieniami, w środku przełącznik **Sprawy / Kalendarz** (z liczbą nowych spraw), z prawej **+** (nowa sprawa albo nowy wpis w kalendarzu). Kolory oznaczają tylko osoby: każda osoba ma swój kolor i inicjał, więc od razu widać, kogo dotyczy sprawa albo wpis.
 
 
 - **Sprawy:** „Mamo, umów mnie do dentysty”, „Kończą się szczepienia Prota”.
@@ -22,6 +22,9 @@ Na górze jest przełącznik **Sprawy / Kalendarz**, a w prawym górnym rogu Two
 - **Plany zajęć:** dwa kafelki na górze listy spraw. Plan to zdjęcie albo skan, przybliżany palcami. Może mieć kilka stron.
 - **Skaner:** zdjęcie kartki → aplikacja sama znajduje rogi (można je poprawić palcem z lupą) → prostuje → filtr „Dokument” (czarno-biały i ostry), „Kolor” albo „Oryginał” → kilka stron → jeden PDF.
 - **Powiadomienia push i plakietka:** przy nowej sprawie, notatce, zmianie statusu, nowym terminie, szturchnięciu i o godzinie przypomnienia. Liczba na ikonie to liczba spraw z czymś nowym.
+  - **iPhone:** liczba pojawia się na ikonie, gdy Rodzina jest otwierana z ekranu początkowego i powiadomienia są włączone.
+  - **Samsung:** liczba na ikonie to liczba powiadomień Rodziny. Aplikacja pokazuje jedno powiadomienie na sprawę i sama je chowa, gdy sprawa zostanie przeczytana. Jeśli zamiast liczby jest kropka: Ustawienia → Powiadomienia → Ustawienia zaawansowane → Plakietki ikon aplikacji → Pokaż liczbę.
+  - W pokazie: ustawienia (kółko) → **Pokaż liczbę na ikonie**.
 
 ## Pliki
 
