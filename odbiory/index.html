@@ -99,6 +99,7 @@ h1,h2,h3{text-wrap:balance}
 .btn.sm .ic{width:19px;height:19px}
 .btn.danger{color:var(--open);border-color:var(--open)}
 .btn.danger.armed{background:var(--open);color:var(--on-signal)}
+.btn.armed:not(.danger){background:var(--accent);color:var(--accent-ink)}
 .btn.grow{flex:1;min-width:0}
 .btn:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -1097,7 +1098,7 @@ function genFields(){return `
   <div class="fld"><span class="lbl" id="g-per-l">Mieszkań na piętrze</span><div class="perk" id="g-perk"></div></div>
   <label class="checkline"><input type="checkbox" id="g-vary">Różna liczba mieszkań na kondygnacjach</label>
   <div class="fld" id="g-grid-f" hidden><p class="hint">Wpisz, ile mieszkań ma każda kondygnacja w każdej klatce (np. mniej na parterze z lokalami usługowymi).</p><div class="tw"><table class="mx gen" id="g-grid"></table></div></div>
-  <div class="grid2" id="g-num-row"><div class="fld"><label for="g-num">Numeracja</label><select class="inp" id="g-num"><option value="cont">Ciągła (M1, M2…)</option><option value="kl">Od klatki (A1… / 1.1…)</option><option value="floor">Z piętrem (M1.1…)</option></select></div>
+  <div class="grid2" id="g-num-row"><div class="fld"><label for="g-num">Numeracja</label><select class="inp" id="g-num">${numOptions('cont')}</select></div>
   <div class="fld" id="g-prefix-f"><label for="g-prefix">Oznaczenie</label><input class="inp" id="g-prefix" value="M" maxlength="6"></div></div>
   <label class="checkline"><input type="checkbox" id="g-common" checked>Klatka schodowa na każdej kondygnacji</label>
   <div class="sec" id="g-under" hidden>
@@ -1108,6 +1109,26 @@ function genFields(){return `
   <label class="checkline"><input type="checkbox" id="g-kf">Komórki lokatorskie na piętrach</label>
   <div class="fld" id="g-kfn-f" hidden><label for="g-kfn">Komórek na kondygnacji w każdej klatce</label><input class="inp" id="g-kfn" type="number" inputmode="numeric" min="1" max="50" value="2"></div>
   <p class="preview" id="g-prev"></p>`}
+/* flat numbering, shared by the generator and "Zmień numerację" in the building settings:
+   cont – M1, M2… through the whole building; kl – A1, A2… restarting in every klatka (1.1, 1.2… for numbered klatki);
+   floor – M<level>.<n>, counted along the whole floor; pion – every riser (pion) gets a letter, A, B… from the first riser
+   of the first klatka to the last riser of the last one, and a flat is its riser's letter plus its level: A0 on the ground floor, A1 above… */
+const NUM_OPTS=[['cont','Ciągła (M1, M2…)'],['kl','Od klatki (A1… / 1.1…)'],['floor','Z piętrem (M1.1…)'],['pion','Pionami (A0, A1… B0, B1…)']];
+const numOptions=(cur,skip=[])=>NUM_OPTS.filter(([v])=>!skip.includes(v)).map(([v,t])=>`<option value="${v}" ${v===cur?'selected':''}>${t}</option>`).join('');
+const numUsesPrefix=m=>m==='cont'||m==='floor';
+const pionLetter=i=>{let s='';for(i++;i>0;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s};
+/* names flats visited klatka by klatka (group i, label lab), level by level upwards, j-th flat of that klatka on that level;
+   risers[i] = how many risers group i has (its widest floor) */
+function flatNamer(num,prefix,risers){
+  const start=[];let s0=0;for(const r of risers){start.push(s0);s0+=r}
+  let n=1;const perK={},perL={};
+  return (i,lab,l,j)=>{
+    if(num==='pion')return pionLetter(start[i]+j-1)+l;
+    if(num==='kl'){const x=perK[i]=(perK[i]||0)+1;return /^\d+$/.test(lab)?`${lab}.${x}`:`${lab}${x}`}
+    if(num==='floor'){const x=perL[l]=(perL[l]||0)+1;return `${prefix}${l}.${x}`}
+    return prefix+(n++);
+  };
+}
 const genLabels=(K,style)=>(style==='N'?'12345678':'ABCDEFGH').slice(0,K).split('');
 const clampN=(v,min,max,d)=>{const x=parseInt(v,10);return isNaN(x)?d:Math.max(min,Math.min(max,x))};
 /* flats per staircase, and optionally per floor and staircase; kept in el._g so values survive re-drawing the inputs */
@@ -1131,7 +1152,7 @@ function genSync(el){
   q('#g-ku-l').textContent=K>1?'Piwnice (komórki lokatorskie) na −1 w każdej klatce':'Piwnice (komórki lokatorskie) na −1';
   q('#g-kls-f').hidden=K===1&&q('#g-num').value!=='kl';
   q('#g-grid-f').hidden=!q('#g-vary').checked;
-  q('#g-prefix-f').hidden=q('#g-num').value==='kl';q('#g-num-row').style.gridTemplateColumns=q('#g-num').value==='kl'?'1fr':'';
+  const pre=numUsesPrefix(q('#g-num').value);q('#g-prefix-f').hidden=!pre;q('#g-num-row').style.gridTemplateColumns=pre?'':'1fr';
 }
 function genInput(el,t){
   const g=el._g;if(!g||!t||!t.dataset)return;
@@ -1146,7 +1167,7 @@ function genRead(el){const q=x=>el.querySelector(x),n=(x,min,max,d)=>clampN(q(x)
     gar:q('#g-gar').value,garn:n('#g-garn',1,300,20),kuK:Array.from({length:K},(_,i)=>g.kuK[i]??0),kf:q('#g-kf').checked,kfn:n('#g-kfn',1,50,2)}}
 function genBuild(pid,o){
   const items=[],now=Date.now(),K=o.kl||1,labels=genLabels(K,o.kls),kls=K>1?labels:[''];
-  let n=1,gn=1,kn=1,flats=0;const fids={},ord={},ranges=[];
+  let gn=1,kn=1,flats=0;const fids={},ord={},ranges=[];
   for(let l=-o.below;l<o.above;l++){const fid=uid();fids[l]=fid;items.push(['floors',{id:fid,projectId:pid,name:floorAutoName(l),level:l,createdAt:now}])}
   const addU=(l,name,kind,k)=>{ord[l]=ord[l]||0;items.push(['units',{id:uid(),projectId:pid,floorId:fids[l],name,kind,klatka:k,order:ord[l]++,createdAt:now}])};
   for(let l=-o.below;l<0;l++){
@@ -1158,12 +1179,14 @@ function genBuild(pid,o){
   const storName=i=>{if(o.num!=='kl')return 'K'+(kn++);const lab=kls[i]||labels[0];kn++;return /^\d+$/.test(lab)?`K${lab}.${sm[i]++}`:`K${lab}${sm[i]++}`};
   const addS=(l,i)=>{const nm=storName(i),r=storageRanges[i];if(!r.first)r.first=nm;r.last=nm;r.cnt++;addU(l,nm,'storage',kls[i])};
   if(o.below>0)kls.forEach((k,i)=>{for(let x=0;x<(o.kuK[i]??0);x++)addS(-1,i)});
-  // flats go klatka by klatka, floor by floor; "od klatki" restarts in every klatka: A1, A2… / 1.1, 1.2…
+  // flats go klatka by klatka, floor by floor; see flatNamer for the numbering
+  const perOf=(i,l)=>o.grid[i+'|'+l]??o.perK[i]??0;
+  const name=flatNamer(o.num,o.prefix,kls.map((k,i)=>Math.max(0,...Array.from({length:o.above},(_,l)=>perOf(i,l)))));
   kls.forEach((k,i)=>{
-    const lab=k||labels[0],numeric=/^\d+$/.test(lab);let m=1,first='',last='',cnt=0;
+    const lab=k||labels[0];let first='',last='',cnt=0;
     for(let l=0;l<o.above;l++){
-      const per=o.grid[i+'|'+l]??o.perK[i]??0;
-      for(let j=1;j<=per;j++){const nm=o.num==='kl'?(numeric?`${lab}.${m++}`:`${lab}${m++}`):o.num==='floor'?`${o.prefix}${l}.${j}`:`${o.prefix}${n++}`;if(!first)first=nm;last=nm;cnt++;flats++;addU(l,nm,'flat',k)}
+      const per=perOf(i,l);
+      for(let j=1;j<=per;j++){const nm=name(i,lab,l,j);if(!first)first=nm;last=nm;cnt++;flats++;addU(l,nm,'flat',k)}
       if(o.common)addU(l,'Klatka schodowa','common',k);
       if(o.kf)for(let x=0;x<o.kfn;x++)addS(l,i);
     }
@@ -1184,6 +1207,27 @@ function genPreview(el){
 }
 function genWire(el){genPreview(el);el.addEventListener('input',e=>{genInput(el,e.target);genPreview(el)});el.addEventListener('change',e=>{genInput(el,e.target);genPreview(el)})}
 
+/* new names for all flats of a building in the given numbering; same order and rules as the generator.
+   Flats without a klatka go last (or alone, when the building has no klatki). */
+function renumberPlan(pid,num,prefix){
+  const kl=klatkiOf(pid),fl=floorsOf(pid),groups=[...kl,''];
+  const cols=groups.map(g=>fl.map(f=>unitsOf(f.id).filter(u=>isFlat(u)&&(u.klatka||'')===g)));
+  const name=flatNamer(num,prefix,cols.map(c=>Math.max(0,...c.map(x=>x.length))));
+  const plan=[],ranges=[];
+  groups.forEach((g,i)=>{
+    const lab=g||prefix||'M';let first='',last='',cnt=0;
+    fl.forEach((f,fi)=>cols[i][fi].forEach((u,j)=>{const nm=name(i,lab,f.level,j+1);plan.push({u,name:nm});if(!first)first=nm;last=nm;cnt++}));
+    if(cnt)ranges.push({k:g,first,last,cnt});
+  });
+  return {plan,ranges,changed:plan.filter(x=>x.u.name!==x.name).length};
+}
+/* which numbering the flats have now, if they follow one of the rules exactly */
+function currentNumbering(pid){
+  const flats=unitSeq(pid).filter(isFlat);if(!flats.length)return null;
+  const m=/^(\D{1,6})\d/.exec(flats[0].name.trim()),prefix=m?m[1]:'M',kl=klatkiOf(pid).length>0;
+  for(const num of ['pion','kl','floor','cont']){if(num==='kl'&&!kl)continue;if(!renumberPlan(pid,num,prefix).changed)return {num,prefix}}
+  return {num:'',prefix};
+}
 function openProjectForm(pid){
   const p=pid?Store.data.projects.get(pid):null;
   let cnt='';if(p){const c=counts(defectsOfProject(p.id));cnt=`${floorsOf(p.id).length} kond., ${unitsOfProject(p.id).length} lokali, ${c.total} usterek`}
@@ -1193,6 +1237,10 @@ function openProjectForm(pid){
     <div class="fld"><label for="p-addr">Adres / opis</label><input class="inp" id="p-addr" placeholder="np. ul. Polna 5, Gdańsk" value="${esc(p?p.address||'':'')}"></div>
     ${p?`<div class="fld"><label for="p-kl">Klatki</label><input class="inp" id="p-kl" placeholder="np. A, B, C" value="${esc(klatkiOf(p.id).join(', '))}"><p class="hint">Oddziel przecinkami. Zostaw puste, jeśli budynek ma jedną klatkę. Lokal przypiszesz do klatki w jego ustawieniach (⋯).</p></div>`:`<label class="checkline"><input type="checkbox" id="p-gen" checked>Od razu utwórz kondygnacje i mieszkania</label><div id="p-genbox" class="sec">${genFields()}</div>`}
     <p class="err" id="p-err" hidden></p>
+    ${p&&unitsOfProject(p.id).some(isFlat)?`<div class="fld"><span class="lbl">Numeracja mieszkań</span>
+      <div class="grid2" id="p-num-row"><select class="inp" id="p-num" aria-label="Numeracja mieszkań"></select><input class="inp" id="p-numpre" maxlength="6" aria-label="Oznaczenie mieszkań"></div>
+      <p class="preview" id="p-num-prev"></p>
+      <div class="row"><button type="button" class="btn" id="p-renum" disabled>${ic(UI.check)}Zmień numerację</button></div></div>`:''}
     ${p?`<div class="row"><button type="button" class="btn" id="p-addfloor">${ic(UI.plus)}Dodaj kondygnację</button>${floorsOf(p.id).length?'':`<button type="button" class="btn" id="p-gen2">Generator kondygnacji</button>`}</div>`:''}
     ${p&&!Env.artifact?`<div class="fld"><span class="lbl">Link do tej budowy (np. do Nozbe)</span><div class="row"><input class="inp" id="p-link" readonly value="${esc(projectLink(p))}" style="flex:1;min-width:0" aria-label="Link do budowy"><button type="button" class="btn" id="p-copy">${ic(UI.copy)}Kopiuj</button></div><p class="hint">Wklej go w zadaniu albo projekcie w Nozbe. Otwiera aplikację od razu na tej budowie (na telefonie, na którym ją założono).</p></div>`:''}
     ${p?`<button type="button" class="btn danger" id="p-del">${ic(UI.trash)}Usuń budowę</button><p class="hint">Usunięcie skasuje: ${esc(cnt)} razem ze zdjęciami.</p>`:''}
@@ -1210,9 +1258,31 @@ function openProjectForm(pid){
       persistMany(items);closeSheet();go('project',{projectId:id});
     });
     if(p){q('#p-addfloor').addEventListener('click',()=>{closeSheet();openFloorForm(p.id,null)});const g2=q('#p-gen2');if(g2)g2.addEventListener('click',()=>{closeSheet();openGenerator(p.id)});
+      if(q('#p-num'))wireRenumber(el,p.id);
       const cp=q('#p-copy');if(cp)cp.addEventListener('click',async()=>{const v=q('#p-link').value;try{await navigator.clipboard.writeText(v);toast('Skopiowano link')}catch(e){q('#p-link').select();toast('Zaznaczono – skopiuj ręcznie')}})}
     if(p)armDelete(q('#p-del'),'Dotknij ponownie – usuń na stałe',()=>{deleteProject(p);closeSheet();stack.length=0;S.view='home';render();toast('Usunięto budowę')});
   }});
+}
+function wireRenumber(el,pid){
+  const q=s=>el.querySelector(s),cur=currentNumbering(pid)||{num:'',prefix:'M'},hasKl=klatkiOf(pid).length>0,sel=q('#p-num'),pre=q('#p-numpre'),btn=q('#p-renum');
+  sel.innerHTML=(cur.num?'':'<option value="" selected>Własna (wpisana ręcznie)</option>')+numOptions(cur.num,hasKl?[]:['kl']);pre.value=(!cur.num||numUsesPrefix(cur.num))&&cur.prefix||'M';
+  const fl=c=>`${c} ${plural(c,'mieszkanie','mieszkania','mieszkań')}`;
+  let plan=null;
+  const paint=()=>{
+    const num=sel.value,usePre=numUsesPrefix(num);pre.hidden=!usePre;q('#p-num-row').style.gridTemplateColumns=usePre?'':'1fr';
+    btn.classList.remove('armed');btn.innerHTML=ic(UI.check)+'Zmień numerację';
+    if(!num){plan=null;btn.disabled=true;q('#p-num-prev').textContent='Numery mieszkań nie pasują do żadnej numeracji z listy. Wybierz numerację, żeby nadać nowe numery wszystkim mieszkaniom.';return}
+    plan=renumberPlan(pid,num,usePre?(pre.value.trim()||'M'):'M');btn.disabled=!plan.changed;
+    const rs=plan.ranges.map(r=>`${r.k?'klatka '+r.k+': ':''}${r.first} – ${r.last}`).join('; ');
+    q('#p-num-prev').textContent=plan.changed?`Nowe numery: ${rs}. Zmieni się ${plan.changed} z ${fl(plan.plan.length)}, usterki zostają przy swoich mieszkaniach.`:`Tak są teraz ponumerowane mieszkania (${rs}).`;
+  };
+  sel.addEventListener('change',paint);pre.addEventListener('input',paint);paint();
+  btn.addEventListener('click',()=>{
+    if(!plan||!plan.changed)return;
+    if(!btn.classList.contains('armed')){btn.classList.add('armed');btn.innerHTML=ic(UI.check)+'Dotknij ponownie – zmień numery';setTimeout(()=>{if(btn.isConnected&&btn.classList.contains('armed'))paint()},5000);return}
+    const now=Date.now(),items=plan.plan.filter(x=>x.u.name!==x.name).map(x=>['units',Object.assign({},x.u,{name:x.name,updatedAt:now})]);
+    persistMany(items);closeSheet();toast(`Zmieniono numerację: ${items.length} ${plural(items.length,'mieszkanie','mieszkania','mieszkań')}`);
+  });
 }
 function openGenerator(pid){
   const html=`${sheetHead('Generator kondygnacji')}<div class="sh-b gut">${genFields()}</div><div class="sh-f gut"><button class="btn pri grow" id="g-go">${ic(UI.check)}Utwórz</button></div>`;
