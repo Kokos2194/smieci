@@ -1071,7 +1071,7 @@ function parsePaste(txt){
 
 /* ================= print ================= */
 const PAPER={A4:[297,210],A3:[420,297],A2:[594,420],A1:[841,594],A0:[1189,841]};
-function buildPages(){
+function buildPages(idp='arP'){ // idp: marker id prefix – preview and print area need different ids (print hides the preview)
   const D=P.druk;
   let[PW,PH]=PAPER[D.fmt]||PAPER.A3;if(D.or==='P')[PW,PH]=[PH,PW];
   const k=Math.sqrt(Math.min(PW,PH)/297);                 // gentle growth of fonts on larger sheets
@@ -1111,7 +1111,7 @@ function buildPages(){
   for(let pg=0;pg<pages;pg++){
     const part=rows.slice(pg*per,(pg+1)*per);
     const y0=M+titleH,yb=y0+hH,bodyH=part.length*rh;
-    let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" width="${PW}mm" height="${r2(PH-0.3)}mm" font-family="Arial, Helvetica, sans-serif">`+marker('arP'+pg,1.9*k);
+    let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" width="${PW}mm" height="${r2(PH-0.3)}mm" font-family="Arial, Helvetica, sans-serif">`+marker(idp+pg,1.9*k);
     // title block
     s+=Tx(M,M+tFs*0.95,title,`font-size="${r2(tFs)}" font-weight="bold"`);
     if(D.podt)s+=Tx(M,M+tFs*0.95+sFs*1.6,D.podt,`font-size="${r2(sFs)}" fill="#333"`);
@@ -1129,7 +1129,7 @@ function buildPages(){
     s+=timeHead({v0,v1,dw,ox:M+tW,oy:y0,hs,fs:hFs,low,lw});
     // chart body
     s+=chartBody({v0,v1,dw,ox:M+tW,oy:yb,rh,rows:part,fs,lw,low,arrows:D.arrows,labels:D.labels,weekends:D.weekends,
-      today:D.today?stan:null,sel:null,mid:'arP'+pg,screen:false});
+      today:D.today?stan:null,sel:null,mid:idp+pg,screen:false});
     // table body
     part.forEach((t,i)=>{
       const y=yb+i*rh,e=t.typ==='e';
@@ -1160,7 +1160,7 @@ function openPrint(){
   $('#printDlg').hidden=false;preview();
 }
 function preview(){
-  const r=buildPages();
+  const r=buildPages('arV');
   $('#prPrev').innerHTML=r.pages.join('');
   $('#prInfo').textContent=`${P.druk.fmt} ${P.druk.or==='P'?'pionowo':'poziomo'} (${r.PW}×${r.PH} mm) · ${r.pages.length} ${plural(r.pages.length,'arkusz','arkusze','arkuszy')} · wiersz ${r.rh.toFixed(1).replace('.',',')} mm · tekst ${(r.fs*2.835).toFixed(1).replace('.',',')} pt · ${fd(r.v0)} – ${fd(r.v1)}`;
 }
