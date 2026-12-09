@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <style>
-/* Layout: phone-first single column for use on site; the building is drawn as a stacked section (roof, slabs, ground hatch), the main action sits in the thumb zone. */
+/* Layout: phone-first single column for use on site; the building is drawn as a section built of toy bricks (roof plate, one row of bricks per floor, a green base plate at ground level), the main action sits in the thumb zone. */
 :root{
   --bg:#F0F3F8; --surface:#FFFFFF; --surface-2:#F6F8FC; --ink:#16202B; --ink-2:#5B697B; --line:#E0E6EF;
   --accent:#2563EB; --accent-ink:#FFFFFF; --accent-soft:#E7EEFE;
@@ -25,7 +25,12 @@
   --hatch:#8D98A2; --hatch-soft:rgba(22,32,43,.06); --dots:rgba(22,32,43,.22); --scrim:rgba(12,16,20,.48);
   --shadow:0 1px 2px rgba(20,30,40,.06),0 10px 30px rgba(20,30,40,.12);
   --card-shadow:0 1px 2px rgba(22,32,43,.05),0 8px 22px rgba(22,32,43,.08); --tile-shadow:0 1px 2px rgba(22,32,43,.05),0 4px 12px rgba(22,32,43,.07);
-  --sky-top:#CFE6FF; --sky-mid:#E6F1FE; --earth-dark:#7A5A3A; --earth-light:#CDAE84; --under:#F1ECE4;
+  --sky-top:#9FD3FF; --sky-mid:#D9EEFF;
+  --bk:#ECEFF2; --bk-hi:#FFFFFF; --bk-sh:#C3C9D0; --bk-ink:#2B3036; --bk-sub:#5B697B;
+  --bk-open:#D7261E; --bk-open-hi:#F2665F; --bk-open-sh:#A51B15; --bk-done:#1E9E4A; --bk-done-hi:#5CCB7F; --bk-done-sh:#167637;
+  --bk-com:#4A5A6A; --bk-com-hi:#7D8EA0; --bk-com-sh:#33404D; --bk-aux:#D9B77E; --bk-aux-hi:#F0D7A8; --bk-aux-sh:#B5935B; --bk-aux-ink:#3A2B10; --bk-aux-sub:#6B5530;
+  --bk-lab:#FFC928; --bk-lab-hi:#FFE27A; --bk-lab-sh:#D9A400; --bk-lab-ink:#3A2B00; --bk-lab-sub:#6B5300;
+  --bk-plate:#848E98; --bk-plate-hi:#B5BEC8; --bk-plate-sh:#6B747E; --bk-base:#3FA34D; --bk-base-hi:#86D977; --bk-base-sh:#2F8A3B;
   --st-open-a:#FFF3F3; --st-open-b:#FCE1E2; --st-done-a:#EEFBF3; --st-done-b:#D9F2E5; --st-info-a:#F0F5FF; --st-info-b:#E0E9FE;
   --seg-bg:#E8EDF5; --tag-bg:#FFF1DE; --tag-ink:#B45309;
   --f-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
@@ -39,7 +44,12 @@
   --hatch:#5F6B76; --hatch-soft:rgba(231,236,242,.06); --dots:rgba(231,236,242,.2); --scrim:rgba(0,0,0,.6);
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.4);
   --card-shadow:0 1px 2px rgba(0,0,0,.45),0 8px 22px rgba(0,0,0,.35); --tile-shadow:0 1px 2px rgba(0,0,0,.45),0 4px 12px rgba(0,0,0,.3);
-  --sky-top:#1B2B44; --sky-mid:#131C29; --earth-dark:#5A4430; --earth-light:#8B7154; --under:#1D1A16;
+  --sky-top:#1B2B44; --sky-mid:#131C29;
+  --bk:#C4CBD3; --bk-hi:#E1E6EB; --bk-sh:#9AA3AD; --bk-ink:#1E252C; --bk-sub:#46525F;
+  --bk-open:#C8241D; --bk-open-hi:#E5544D; --bk-open-sh:#951913; --bk-done:#1C8F44; --bk-done-hi:#4FB872; --bk-done-sh:#136832;
+  --bk-com:#4A5A6A; --bk-com-hi:#6F8193; --bk-com-sh:#33404D; --bk-aux:#BFA06C; --bk-aux-hi:#D8BE90; --bk-aux-sh:#9A7E4E; --bk-aux-ink:#2E2208; --bk-aux-sub:#57451F;
+  --bk-lab:#E8B820; --bk-lab-hi:#F5D66A; --bk-lab-sh:#B88F00; --bk-lab-ink:#2E2200; --bk-lab-sub:#5A4600;
+  --bk-plate:#6F7882; --bk-plate-hi:#98A2AC; --bk-plate-sh:#565E67; --bk-base:#36903F; --bk-base-hi:#6FC362; --bk-base-sh:#28732F;
   --st-open-a:#33191C; --st-open-b:#2A1518; --st-done-a:#15301F; --st-done-b:#11261A; --st-info-a:#1A2540; --st-info-b:#151E33;
   --seg-bg:#1F2833; --tag-bg:#3A2A12; --tag-ink:#F5B65A; color-scheme:dark}}
 :root[data-theme="dark"]{
@@ -49,7 +59,12 @@
   --hatch:#5F6B76; --hatch-soft:rgba(231,236,242,.06); --dots:rgba(231,236,242,.2); --scrim:rgba(0,0,0,.6);
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.4);
   --card-shadow:0 1px 2px rgba(0,0,0,.45),0 8px 22px rgba(0,0,0,.35); --tile-shadow:0 1px 2px rgba(0,0,0,.45),0 4px 12px rgba(0,0,0,.3);
-  --sky-top:#1B2B44; --sky-mid:#131C29; --earth-dark:#5A4430; --earth-light:#8B7154; --under:#1D1A16;
+  --sky-top:#1B2B44; --sky-mid:#131C29;
+  --bk:#C4CBD3; --bk-hi:#E1E6EB; --bk-sh:#9AA3AD; --bk-ink:#1E252C; --bk-sub:#46525F;
+  --bk-open:#C8241D; --bk-open-hi:#E5544D; --bk-open-sh:#951913; --bk-done:#1C8F44; --bk-done-hi:#4FB872; --bk-done-sh:#136832;
+  --bk-com:#4A5A6A; --bk-com-hi:#6F8193; --bk-com-sh:#33404D; --bk-aux:#BFA06C; --bk-aux-hi:#D8BE90; --bk-aux-sh:#9A7E4E; --bk-aux-ink:#2E2208; --bk-aux-sub:#57451F;
+  --bk-lab:#E8B820; --bk-lab-hi:#F5D66A; --bk-lab-sh:#B88F00; --bk-lab-ink:#2E2200; --bk-lab-sub:#5A4600;
+  --bk-plate:#6F7882; --bk-plate-hi:#98A2AC; --bk-plate-sh:#565E67; --bk-base:#36903F; --bk-base-hi:#6FC362; --bk-base-sh:#28732F;
   --st-open-a:#33191C; --st-open-b:#2A1518; --st-done-a:#15301F; --st-done-b:#11261A; --st-info-a:#1A2540; --st-info-b:#151E33;
   --seg-bg:#1F2833; --tag-bg:#3A2A12; --tag-ink:#F5B65A; color-scheme:dark}
 /* one colour per trade: icons in the form, chips, the defect list and the report table */
@@ -147,56 +162,61 @@ h1,h2,h3{text-wrap:balance}
 .chip[aria-pressed="true"],.chip[data-cat][aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
 .chips.sm .chip{min-height:38px;font-size:14.5px;padding:6px 12px;line-height:1.2}
 
-/* building section */
-.bld-scroll{overflow-x:auto;margin-inline:-16px;padding:22px 6px 10px;background:linear-gradient(180deg,var(--sky-top) 0,var(--sky-mid) 45%,transparent 100%);border-radius:18px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+/* building section, drawn as toy bricks: every unit is a brick with studs on top and its colour is its state */
+.bld-scroll{overflow-x:auto;margin-inline:-16px;padding:22px 6px 10px;background:linear-gradient(180deg,var(--sky-top) 0,var(--sky-mid) 55%,transparent 100%);border-radius:18px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 /* on a wide screen the building may grow past the reading column, up to the window width, centred; small buildings keep the column width */
 @media (min-width:900px){.bld-scroll{position:relative;left:50%;transform:translateX(-50%);margin-inline:0;width:max(calc(100% + 32px),min(calc(100vw - 64px),calc(var(--minw,0px) + 40px)))}}
-.bld{position:relative;margin-inline:4px;min-width:var(--minw,0px);border-inline:2px solid var(--ink);background:var(--surface);box-shadow:0 10px 24px rgba(22,32,43,.12)}
-.roof{height:9px;margin-inline:-4px;border-top:3px solid var(--ink);border-bottom:2px solid var(--ink);background:repeating-linear-gradient(90deg,var(--hatch) 0 1px,var(--surface-2) 1px 9px)}
-.fl{display:grid;grid-template-columns:50px minmax(0,1fr);border-bottom:2px solid var(--ink)}
-.fl.under{background-color:var(--under);background-image:repeating-linear-gradient(135deg,var(--hatch-soft) 0 5px,transparent 5px 10px)}
-.fl-lab{position:sticky;left:0;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;padding:8px 3px 8px 6px;border:0;border-right:1px solid var(--line);background:var(--surface-2);text-align:left;min-width:0}
+.bld{position:relative;margin-inline:4px;min-width:var(--minw,0px)}
+/* studs: a light and a dark half-ellipse every 18px, in the brick's own --hi/--sh colours */
+.u::before,.fl-lab::before{content:"";position:absolute;top:-7px;left:6px;right:6px;height:8px;pointer-events:none;
+  background:radial-gradient(5px 3px at 50% 3px,var(--hi) 0 95%,transparent) 0 0/18px 8px round no-repeat,radial-gradient(5px 3px at 50% 5px,var(--sh) 0 95%,transparent) 0 0/18px 8px round no-repeat}
+.roof{height:14px;border-radius:5px 5px 0 0;
+  background:radial-gradient(5px 3px at 50% 4px,var(--bk-plate-hi) 0 95%,transparent) 0 0/18px 14px round no-repeat,radial-gradient(5px 3px at 50% 6px,var(--bk-plate-sh) 0 95%,transparent) 0 0/18px 14px round no-repeat,var(--bk-plate)}
+.ground{height:20px;margin-inline:-8px;border-radius:5px;
+  background:radial-gradient(5px 3px at 50% 6px,var(--bk-base-hi) 0 95%,transparent) 0 0/18px 20px round no-repeat,radial-gradient(5px 3px at 50% 8px,var(--bk-base-sh) 0 95%,transparent) 0 0/18px 20px round no-repeat,var(--bk-base)}
+.fl{display:grid;grid-template-columns:50px minmax(0,1fr);padding-bottom:2px}
+.fl-lab{--hi:var(--bk-lab-hi);--sh:var(--bk-lab-sh);position:sticky;left:0;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;margin:11px 3px 3px;padding:8px 3px 10px 6px;border:0;border-radius:5px;background:var(--bk-lab);color:var(--bk-lab-ink);text-align:left;min-width:0;
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.14),inset 0 2px 0 rgba(255,255,255,.55),0 2px 0 rgba(0,0,0,.18)}
 .fl-lab b{font:700 20px/1 var(--f-display)}
-.fl-lab span{font-size:11.5px;line-height:1.2;color:var(--ink-2);overflow-wrap:anywhere}
-.fl-lab:hover b{color:var(--accent)}
-.fl-units{display:grid;grid-template-columns:var(--cols,repeat(4,minmax(56px,1fr)));overflow:hidden;min-width:0}
-.u{position:relative;min-height:72px;padding:8px 7px 15px;border:0;background-color:transparent;text-align:left;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line);display:flex;flex-direction:column;min-width:0}
-.u:hover .u-n{color:var(--accent)}
+.fl-lab span{font-size:11.5px;line-height:1.2;color:var(--bk-lab-sub)}
+button.fl-lab:hover{filter:brightness(1.06)}
+.fl-units{display:grid;grid-template-columns:var(--cols,repeat(4,minmax(56px,1fr)));gap:4px;padding:11px 3px 3px;min-width:0}
+.u{--b:var(--bk);--hi:var(--bk-hi);--sh:var(--bk-sh);--tx:var(--bk-ink);--tx2:var(--bk-sub);
+  position:relative;min-height:64px;padding:7px 7px 14px;border:0;border-radius:5px;background:var(--b);color:var(--tx);text-align:left;display:flex;flex-direction:column;min-width:0;
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.14),inset 0 2px 0 rgba(255,255,255,.55),0 2px 0 rgba(0,0,0,.18)}
+.u:hover{filter:brightness(1.06)}
+.u:active{transform:translateY(1px)}
+.u.common{--b:var(--bk-com);--hi:var(--bk-com-hi);--sh:var(--bk-com-sh);--tx:#fff;--tx2:rgba(255,255,255,.8)}
+.u.aux{--b:var(--bk-aux);--hi:var(--bk-aux-hi);--sh:var(--bk-aux-sh);--tx:var(--bk-aux-ink);--tx2:var(--bk-aux-sub)}
+.u.st-open{--b:var(--bk-open);--hi:var(--bk-open-hi);--sh:var(--bk-open-sh);--tx:#fff;--tx2:rgba(255,255,255,.85)}
+.u.st-done{--b:var(--bk-done);--hi:var(--bk-done-hi);--sh:var(--bk-done-sh);--tx:#fff;--tx2:rgba(255,255,255,.85)}
 .u-n{font:600 18px/1.1 var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.u.common{background-image:repeating-linear-gradient(135deg,var(--hatch-soft) 0 6px,transparent 6px 12px)}
 .u.common .u-n{font-size:13px;font-weight:600;line-height:1.15;white-space:normal}
-.u.aux{background-image:radial-gradient(var(--dots) 1px,transparent 1.5px);background-size:7px 7px}
 .u.aux .u-n{font-size:13px;font-weight:600;line-height:1.15}
-.u.slim{padding:8px 3px 15px;align-items:center;text-align:center}
+.u.slim{padding:7px 3px 14px;align-items:center;text-align:center}
 .u.slim .u-n{font-size:16px;font-weight:700}
 .u.slim .u-sub{font-size:11.5px}
 .u.slim .u-c,.u.slim .u-ok{display:none}
-.u.slim .u-bar{left:4px;right:4px}
-.u-sub{font:500 12px/1.2 var(--f-display);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-.u.st-open{background-color:var(--open-soft)}
-.u.st-done{background-color:var(--done-soft)}
-.u-c{box-shadow:0 2px 6px rgba(220,60,66,.35);position:absolute;bottom:14px;right:6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--open);color:var(--on-signal);font:600 13.5px/22px var(--f-display);text-align:center}
-.u-ok{position:absolute;bottom:12px;right:5px;color:var(--done)}
+.u-sub{font:500 12px/1.2 var(--f-display);color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:12px 5px;padding:15px 8px 9px;border-radius:14px;background:var(--surface-2)}
+.u-c{position:absolute;bottom:12px;right:6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#fff;color:var(--bk-open-sh);font:700 13.5px/22px var(--f-display);text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.u-ok{position:absolute;bottom:10px;right:5px;color:#fff}
 .u-ok .ic{width:20px;height:20px;stroke-width:2.6}
-.u-bar{position:absolute;left:8px;right:8px;bottom:6px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--done) var(--p),var(--open) var(--p))}
-.u-add{align-items:center;justify-content:center;gap:4px;color:var(--ink-2);font-size:13px;grid-column:1/-1;flex-direction:row}
-.ground{height:18px;margin-inline:-14px;background:repeating-linear-gradient(135deg,var(--earth-dark) 0 2px,var(--earth-light) 2px 8px)}
-.kl-head{display:grid;grid-template-columns:50px var(--cols,repeat(4,minmax(56px,1fr)));min-width:var(--minw,0px);margin-inline:4px;padding-inline:2px;margin-bottom:4px}
-.kl-head>*{min-width:0;padding:4px 8px 3px;border:0;background:none;text-align:left;font:700 13px/1.2 var(--f-display);text-transform:uppercase;letter-spacing:.09em;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u.u-add{--b:transparent;align-items:center;justify-content:center;gap:4px;color:var(--ink-2);font-size:13px;grid-column:1/-1;flex-direction:row;box-shadow:none;outline:2px dashed var(--hatch);outline-offset:-2px}
+.u.u-add::before{display:none}
+.kl-head{display:grid;grid-template-columns:49px var(--cols,repeat(4,minmax(56px,1fr)));column-gap:4px;min-width:var(--minw,0px);margin-inline:4px;padding-right:3px;margin-bottom:2px}
+.kl-head>*{min-width:0;padding:4px 4px 3px;border:0;background:none;text-align:left;font:700 13px/1.2 var(--f-display);text-transform:uppercase;letter-spacing:.09em;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kl-head button:hover{color:var(--accent)}
-.kl-head .kst{box-shadow:inset 2px 0 0 var(--ink)}
-.u.kst{box-shadow:inset 2px 0 0 var(--ink),1px 0 0 var(--line),0 1px 0 var(--line);padding-left:9px}
-.u-empty{min-height:72px;min-width:0}
-.u-empty.kst{box-shadow:inset 2px 0 0 var(--ink)}
+/* a gap between staircases instead of a line */
+.kl-head .kst,.u.kst,.u-empty.kst{margin-left:8px}
+.u-empty{min-height:64px;min-width:0}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink-2)}
-.legend .l-aux{background-image:radial-gradient(var(--hatch) 1px,transparent 1.5px);background-size:5px 5px}
-.legend .l-kl{border:0;border-left:3px solid var(--ink);border-radius:0;background:none;width:8px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:14px;height:14px;border-radius:4px;border:1px solid var(--line);background:var(--surface)}
-.legend .l-open{background:var(--open-soft);border-color:var(--open)}
-.legend .l-done{background:var(--done-soft);border-color:var(--done)}
-.legend .l-com{background-image:repeating-linear-gradient(135deg,var(--hatch) 0 1px,transparent 1px 4px)}
+.legend i{width:14px;height:14px;border-radius:4px;border:1px solid var(--bk-sh);background:var(--bk)}
+.legend .l-open{background:var(--bk-open);border-color:var(--bk-open-sh)}
+.legend .l-done{background:var(--bk-done);border-color:var(--bk-done-sh)}
+.legend .l-com{background:var(--bk-com);border-color:var(--bk-com-sh)}
+.legend .l-aux{background:var(--bk-aux);border-color:var(--bk-aux-sh)}
 
 /* segmented */
 .seg{display:flex;gap:3px;padding:3px;border-radius:12px;background:var(--seg-bg);border:0}
@@ -791,7 +811,7 @@ function viewProject(){
     <section class="sec"><div class="sh"><h2>Budynek</h2></div>
       ${klTabs}
       ${buildingHtml(p,fl)}
-      ${fl.length?`<div class="legend"><span><i class="l-open"></i>są usterki</span><span><i class="l-done"></i>wszystko poprawione</span><span><i></i>bez usterek</span><span><i class="l-com"></i>część wspólna</span><span><i class="l-aux"></i>garaże / komórki</span>${kl.length>1?'<span><i class="l-kl"></i>granica klatki</span>':''}</div>
+      ${fl.length?`<div class="legend"><span><i class="l-open"></i>są usterki</span><span><i class="l-done"></i>wszystko poprawione</span><span><i></i>bez usterek</span><span><i class="l-com"></i>część wspólna</span><span><i class="l-aux"></i>garaże / komórki</span></div>
       <p class="hint">Dotknij mieszkania, żeby wpisać usterki.${canEditBuilding()?' Dotknij oznaczenia kondygnacji (np. +1), żeby ją zmienić albo dodać lokal. Nową kondygnację dodasz w menu ⋯ budowy.':' Budynek (kondygnacje, klatki, lokale) zmienia administrator.'}</p>`:''}
     </section>
   </main>
@@ -822,7 +842,8 @@ function buildingHtml(p,fl){
   let T=blocks.reduce((a,b)=>a+b.wr+b.wg,0);if(T<need){const lb=blocks[blocks.length-1];lb.wf+=need-T;lb.wr+=need-T;T=need}
   // storage columns are narrow: they only mark that the floor has storage rooms
   const cols=blocks.map(b=>[b.wr?`repeat(${b.wr},minmax(56px,1fr))`:'',b.wg?`repeat(${b.wg},minmax(36px,.6fr))`:''].join(' ')).join(' ');
-  const minw=54+blocks.reduce((a,b)=>a+b.wr*56+b.wg*36,0);
+  // label column + brick row padding + 4px gaps between bricks + 8px gaps between staircases
+  const minw=56+(T-1)*4+(blocks.length-1)*8+blocks.reduce((a,b)=>a+b.wr*56+b.wg*36,0);
   const head=kl.length?`<div class="kl-head"><span></span>${blocks.map((b,i)=>b.k?`<button class="${i?'kst':''}" style="grid-column:span ${b.wr+b.wg}" data-act="kl" data-k="${esc(sel===b.k?'all':b.k)}">${esc(kLabel(b.k))}</button>`:`<span class="${i?'kst':''}" style="grid-column:span ${b.wr+b.wg}"></span>`).join('')}</div>`:'';
   const desc=[...fl].sort((a,b)=>b.level-a.level);const hasAbove=desc.some(f=>f.level>=0);
   let out=`<p class="hint" id="bld-hint" hidden>Przesuń przekrój palcem w bok, żeby zobaczyć pozostałe lokale →</p><div class="bld-scroll" data-pid="${p.id}" style="--cols:${cols};--minw:${minw}px">${head}<div class="bld"><div class="roof"></div>`,ground=false;
@@ -830,7 +851,7 @@ function buildingHtml(p,fl){
   if(!ground)out+='<div class="ground" title="Poziom terenu"></div>';
   return out+'</div></div>';
 }
-function statusBits(ds){const c=counts(ds);const pc=c.total?Math.round(c.done/c.total*100):0;return {c,st:c.open?'st-open':c.done?'st-done':'',marks:`${c.open?`<span class="u-c">${c.open}</span>`:c.done?`<span class="u-ok">${ic(UI.check)}</span>`:''}${c.total?`<i class="u-bar" style="--p:${pc}%"></i>`:''}`}}
+function statusBits(ds){const c=counts(ds);return {c,st:c.open?'st-open':c.done?'st-done':'',marks:`${c.open?`<span class="u-c">${c.open}</span>`:c.done?`<span class="u-ok">${ic(UI.check)}</span>`:''}`}}
 function unitCell(u,cls='',style=''){
   const {c,st,marks}=statusBits(defectsOfUnit(u.id));
   return `<button class="u ${u.kind==='common'?'common':''} ${AUX.has(u.kind)?'aux':''} ${st} ${cls}" ${style?`style="${style}"`:''} data-act="open-unit" data-id="${u.id}" title="${esc(u.name)}" aria-label="${esc((u.klatka?kLabel(u.klatka)+', ':'')+u.name)}: ${c.open} do poprawy, ${c.done} poprawione"><span class="u-n">${esc(u.kind==='common'&&/^klatka schodowa$/i.test(u.name)?'Klatka':u.name)}</span>${marks}</button>`;
