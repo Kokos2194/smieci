@@ -1,0 +1,8 @@
+{
+  "name": "harmonogram",
+  "productName": "Harmonogram",
+  "version": "1.0.0",
+  "description": "Harmonogram robót (wykres Gantta)",
+  "main": "main.js",
+  "private": true
+}
