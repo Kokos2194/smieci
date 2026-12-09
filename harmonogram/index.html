@@ -209,6 +209,7 @@ button.danger{color:var(--warn);border-color:#E8B4A6}
   <label><input type="checkbox" id="optNarrow"> Wąska tabela (nazwy i daty, edycja w okienku)</label>
   <hr>
   <button data-a="example">Wczytaj przykładowy harmonogram</button>
+  <button data-a="help">Instrukcja obsługi</button>
 </div>
 
 <div id="printDlg" class="dlg" hidden>
@@ -1241,6 +1242,7 @@ menu.addEventListener('click',e=>{
   if(a==='saveas')save(true);
   if(a==='etap')addTask('e');
   if(a==='csv')exportCsv();
+  if(a==='help')window.open(location.protocol.startsWith('http')?'instrukcja.html':'https://kokos2194.github.io/smieci/harmonogram/instrukcja.html','_blank'); // desktop: opens in the default browser
   if(a==='example'){if(P.tasks.length&&!confirm('Zastąpić bieżący harmonogram przykładem? (Ctrl+Z cofnie)'))return;
     const before=snap();example();hist.push(before);}
 });

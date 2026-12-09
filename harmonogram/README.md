@@ -4,6 +4,8 @@ Harmonogram robót budowlanych jako wykres Gantta. Działa w przeglądarce (Chro
 
 Adres: https://kokos2194.github.io/smieci/harmonogram/
 
+Instrukcja obsługi ze zrzutami ekranu: [`instrukcja.html`](instrukcja.html) – https://kokos2194.github.io/smieci/harmonogram/instrukcja.html (w programie: Więcej ▾ → Instrukcja obsługi).
+
 ## Program na Windows (plik instalacyjny)
 
 `Harmonogram-Instalator.exe` – jeden plik, który można komuś wysłać. Uruchomienie → Dalej → Zakończ: program instaluje się bez uprawnień administratora, z ikoną na pulpicie i w menu Start, działa bez internetu. Zapis i otwieranie przez zwykłe okna Windows, w wydruku dodatkowo „Zapisz PDF…”. Jak go zbudować: [`desktop/README.md`](desktop/README.md).
