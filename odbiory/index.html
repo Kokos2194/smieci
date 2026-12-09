@@ -258,6 +258,13 @@ details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::after{content:"+";margin-left:auto;font:600 22px var(--f-display);color:var(--ink-2)}
 details.more[open]>summary::after{content:"–"}
 .more-b{display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
+.perk{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.perk label{display:flex;flex-direction:column;gap:4px;font:600 12.5px/1.2 var(--f-display);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
+table.gen{width:auto;min-width:100%}
+table.gen th,table.gen td{padding:5px 6px}
+table.gen td:first-child{white-space:nowrap;font-size:13.5px;display:table-cell}
+table.gen td:first-child b{font:700 15px var(--f-display);margin-right:6px}
+table.gen input{width:58px;min-height:40px;padding:6px 4px;text-align:center;font-size:16px}
 .checkline{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .checkline input{width:22px;height:22px;accent-color:var(--accent)}
 
@@ -798,16 +805,19 @@ function buildingHtml(p,fl){
     for(const u of unitsOf(f.id)){const k=u.klatka||'';if(AUX.has(u.kind)){if(!aux.has(k))aux.set(k,new Map());const m=aux.get(k);if(!m.has(u.kind))m.set(u.kind,[]);m.get(u.kind).push(u)}else{if(!reg.has(k))reg.set(k,[]);reg.get(k).push(u)}}
     const regs=k=>(reg.get(k)||[]).map(u=>({u})),groups=k=>[...(aux.get(k)||new Map()).entries()].map(([kind,us])=>({g:{kind,k,us,f}}));
     const block=kl.length?kl.some(k=>(reg.get(k)||[]).length):f.level>=0;
-    info.set(f.id,{regs,groups,items:k=>[...regs(k),...groups(k)],block});
+    const flatsI=k=>regs(k).filter(x=>x.u.kind!=='common'),commonsI=k=>regs(k).filter(x=>x.u.kind==='common');
+    info.set(f.id,{regs,groups,flatsI,commonsI,items:k=>[...regs(k),...groups(k)],block});
   }
-  const blocks=kl.map(k=>({k,wr:0,wg:0}));const ex={k:'',wr:0,wg:0};let need=0;
+  // per block: flats from the left, the staircase in its own column, storage/garage marks last, so columns line up across floors
+  const blocks=kl.map(k=>({k,wr:0,wf:0,wc:0,wg:0}));const ex={k:'',wr:0,wf:0,wc:0,wg:0};let need=0;
   for(const f of fl){const I=info.get(f.id);
-    if(I.block){for(const b of blocks){b.wr=Math.max(b.wr,I.regs(b.k).length);b.wg=Math.max(b.wg,I.groups(b.k).length)}ex.wr=Math.max(ex.wr,I.regs('').length);ex.wg=Math.max(ex.wg,I.groups('').length)}
+    if(I.block){for(const b of [...blocks,ex]){b.wf=Math.max(b.wf,I.flatsI(b.k).length);b.wc=Math.max(b.wc,I.commonsI(b.k).length);b.wg=Math.max(b.wg,I.groups(b.k).length)}}
     else need=Math.max(need,I.items('').length+kl.reduce((a,k)=>a+I.items(k).length,0));
   }
+  for(const b of [...blocks,ex])b.wr=b.wf+b.wc;
   if(ex.wr+ex.wg||!blocks.length)blocks.push(ex);
-  for(const b of blocks)if(!b.wr&&!b.wg)b.wr=1;
-  let T=blocks.reduce((a,b)=>a+b.wr+b.wg,0);if(T<need){blocks[blocks.length-1].wr+=need-T;T=need}
+  for(const b of blocks)if(!b.wr&&!b.wg){b.wf=1;b.wr=1}
+  let T=blocks.reduce((a,b)=>a+b.wr+b.wg,0);if(T<need){const lb=blocks[blocks.length-1];lb.wf+=need-T;lb.wr+=need-T;T=need}
   // storage columns are narrow: they only mark that the floor has storage rooms
   const cols=blocks.map(b=>[b.wr?`repeat(${b.wr},minmax(56px,1fr))`:'',b.wg?`repeat(${b.wg},minmax(36px,.6fr))`:''].join(' ')).join(' ');
   const minw=54+blocks.reduce((a,b)=>a+b.wr*56+b.wg*36,0);
@@ -841,8 +851,9 @@ function floorRow(f,I,blocks,T,kl){
   }
   else blocks.forEach((b,bi)=>{
     // regular units from the left, storage/garage marks in the block's narrow columns at its end
-    const regs=I.regs(b.k),grs=I.groups(b.k);
-    for(let i=0;i<b.wr+b.wg;i++){const cls=i===0&&bi>0?'kst':'';const x=i<b.wr?regs[i]:grs[i-b.wr];cells+=x?itemCell(x,cls+(i>=b.wr?' slim':'')):`<span class="u-empty ${cls}"></span>`}
+    const fs=I.flatsI(b.k),cs=I.commonsI(b.k),grs=I.groups(b.k);
+    const seq=[...Array(b.wf).keys()].map(i=>fs[i]).concat([...Array(b.wc).keys()].map(i=>cs[i]),[...Array(b.wg).keys()].map(i=>grs[i]));
+    seq.forEach((x,i)=>{const kst=i===0&&bi>0?'kst':'';cells+=x?itemCell(x,kst+(i>=b.wr?' slim':'')):`<span class="u-empty ${kst}"></span>`});
   });
   return `<div class="fl ${f.level<0?'under':''}">${canEditBuilding()?`<button class="fl-lab" data-act="edit-floor" data-id="${f.id}" aria-label="Kondygnacja ${esc(f.name)} – edytuj">`:'<div class="fl-lab">'}<b>${lvlCode(f.level)}</b><span>${esc(f.name)}</span>${canEditBuilding()?'</button>':'</div>'}<div class="fl-units">${cells}</div></div>`;
 }
@@ -1077,9 +1088,12 @@ function genFields(){return `
   <div class="grid2"><div class="fld"><label for="g-below">Kondygnacje podziemne</label><input class="inp" id="g-below" type="number" inputmode="numeric" min="0" max="5" value="0"></div>
   <div class="fld"><label for="g-above">Nadziemne (z parterem)</label><input class="inp" id="g-above" type="number" inputmode="numeric" min="1" max="40" value="4"></div></div>
   <div class="grid2"><div class="fld"><label for="g-kl">Liczba klatek</label><input class="inp" id="g-kl" type="number" inputmode="numeric" min="1" max="8" value="1"></div>
-  <div class="fld"><label for="g-per">Mieszkań na piętrze w klatce</label><input class="inp" id="g-per" type="number" inputmode="numeric" min="0" max="40" value="4"></div></div>
-  <div class="grid2"><div class="fld"><label for="g-prefix">Oznaczenie</label><input class="inp" id="g-prefix" value="M" maxlength="6"></div>
-  <div class="fld"><label for="g-num">Numeracja</label><select class="inp" id="g-num"><option value="cont">Ciągła (M1, M2…)</option><option value="floor">Z piętrem (M1.1…)</option></select></div></div>
+  <div class="fld" id="g-kls-f"><label for="g-kls">Oznaczenie klatek</label><select class="inp" id="g-kls"><option value="L">A, B, C…</option><option value="N">1, 2, 3…</option></select></div></div>
+  <div class="fld"><span class="lbl" id="g-per-l">Mieszkań na piętrze</span><div class="perk" id="g-perk"></div></div>
+  <label class="checkline"><input type="checkbox" id="g-vary">Różna liczba mieszkań na kondygnacjach</label>
+  <div class="fld" id="g-grid-f" hidden><p class="hint">Wpisz, ile mieszkań ma każda kondygnacja w każdej klatce (np. mniej na parterze z lokalami usługowymi).</p><div class="tw"><table class="mx gen" id="g-grid"></table></div></div>
+  <div class="grid2" id="g-num-row"><div class="fld"><label for="g-num">Numeracja</label><select class="inp" id="g-num"><option value="cont">Ciągła (M1, M2…)</option><option value="kl">Od klatki (A1… / 1.1…)</option><option value="floor">Z piętrem (M1.1…)</option></select></div>
+  <div class="fld" id="g-prefix-f"><label for="g-prefix">Oznaczenie</label><input class="inp" id="g-prefix" value="M" maxlength="6"></div></div>
   <label class="checkline"><input type="checkbox" id="g-common" checked>Klatka schodowa na każdej kondygnacji</label>
   <div class="sec" id="g-under" hidden>
     <div class="grid2"><div class="fld"><label for="g-gar">Garaż pod budynkiem</label><select class="inp" id="g-gar"><option value="hall">Jedna hala garażowa</option><option value="indiv">Garaże indywidualne</option><option value="none">Bez garażu</option></select></div>
@@ -1089,12 +1103,40 @@ function genFields(){return `
   <label class="checkline"><input type="checkbox" id="g-kf">Komórki lokatorskie na piętrach</label>
   <div class="fld" id="g-kfn-f" hidden><label for="g-kfn">Komórek na kondygnacji w każdej klatce</label><input class="inp" id="g-kfn" type="number" inputmode="numeric" min="1" max="50" value="2"></div>
   <p class="preview" id="g-prev"></p>`}
-function genRead(el){const q=x=>el.querySelector(x),n=(x,min,max,d)=>{const v=parseInt(q(x).value,10);return isNaN(v)?d:Math.max(min,Math.min(max,v))};
-  return {below:n('#g-below',0,5,0),above:n('#g-above',1,40,4),kl:n('#g-kl',1,8,1),per:n('#g-per',0,40,4),prefix:q('#g-prefix').value.trim(),num:q('#g-num').value,common:q('#g-common').checked,
+const genLabels=(K,style)=>(style==='N'?'12345678':'ABCDEFGH').slice(0,K).split('');
+const clampN=(v,min,max,d)=>{const x=parseInt(v,10);return isNaN(x)?d:Math.max(min,Math.min(max,x))};
+/* flats per staircase, and optionally per floor and staircase; kept in el._g so values survive re-drawing the inputs */
+function genSync(el){
+  const q=x=>el.querySelector(x),g=el._g||(el._g={perK:[4],grid:{},edited:new Set(),sig:''});
+  const K=clampN(q('#g-kl').value,1,8,1),above=clampN(q('#g-above').value,1,40,4),style=q('#g-kls').value,labels=genLabels(K,style);
+  while(g.perK.length<K)g.perK.push(g.perK[g.perK.length-1]??4);
+  const sig=K+'|'+above+'|'+style;
+  if(sig!==g.sig){
+    g.sig=sig;
+    q('#g-perk').innerHTML=K===1?`<label>Na każdym piętrze<input class="inp" type="number" inputmode="numeric" min="0" max="40" data-perk="0" value="${g.perK[0]}"></label>`
+      :labels.map((k,i)=>`<label>Klatka ${k}<input class="inp" type="number" inputmode="numeric" min="0" max="40" data-perk="${i}" value="${g.perK[i]}"></label>`).join('');
+    let t=`<thead><tr><th>Kondygnacja</th>${labels.map(k=>`<th>${K>1?'Kl. '+k:'Mieszkań'}</th>`).join('')}</tr></thead><tbody>`;
+    for(let l=above-1;l>=0;l--)t+=`<tr><td><b>${lvlCode(l)}</b>${esc(floorAutoName(l))}</td>${labels.map((k,i)=>{const key=i+'|'+l;return `<td><input class="inp" type="number" inputmode="numeric" min="0" max="40" data-g="${key}" value="${g.edited.has(key)?g.grid[key]:g.perK[i]}" aria-label="${esc(floorAutoName(l))}, klatka ${k}"></td>`}).join('')}</tr>`;
+    q('#g-grid').innerHTML=t+'</tbody>';
+  }
+  q('#g-per-l').textContent=K>1?'Mieszkań na piętrze w każdej klatce':'Mieszkań na piętrze';
+  q('#g-kls-f').hidden=K===1&&q('#g-num').value!=='kl';
+  q('#g-grid-f').hidden=!q('#g-vary').checked;
+  q('#g-prefix-f').hidden=q('#g-num').value==='kl';q('#g-num-row').style.gridTemplateColumns=q('#g-num').value==='kl'?'1fr':'';
+}
+function genInput(el,t){
+  const g=el._g;if(!g||!t||!t.dataset)return;
+  if(t.dataset.perk!=null){const i=+t.dataset.perk;g.perK[i]=clampN(t.value,0,40,0);el.querySelectorAll(`[data-g^="${i}|"]`).forEach(inp=>{if(!g.edited.has(inp.dataset.g))inp.value=g.perK[i]})}
+  else if(t.dataset.g!=null){g.grid[t.dataset.g]=clampN(t.value,0,40,0);g.edited.add(t.dataset.g)}
+}
+function genRead(el){const q=x=>el.querySelector(x),n=(x,min,max,d)=>clampN(q(x).value,min,max,d),g=el._g||{perK:[4],grid:{},edited:new Set()};
+  const K=n('#g-kl',1,8,1),above=n('#g-above',1,40,4),vary=q('#g-vary').checked,perK=[],grid={};
+  for(let i=0;i<K;i++){perK.push(g.perK[i]??4);for(let l=0;l<above;l++){const key=i+'|'+l;grid[key]=vary&&g.edited.has(key)?g.grid[key]:perK[i]}}
+  return {below:n('#g-below',0,5,0),above,kl:K,kls:q('#g-kls').value,perK,grid,prefix:q('#g-prefix').value.trim(),num:q('#g-num').value,common:q('#g-common').checked,
     gar:q('#g-gar').value,garn:n('#g-garn',1,300,20),ku:n('#g-ku',0,200,0),kf:q('#g-kf').checked,kfn:n('#g-kfn',1,50,2)}}
 function genBuild(pid,o){
-  const items=[],now=Date.now(),K=o.kl||1,letters='ABCDEFGH'.slice(0,K).split(''),kls=K>1?letters:[''];
-  let n=1,gn=1,kn=1,first='',last='',flats=0;const fids={},ord={};
+  const items=[],now=Date.now(),K=o.kl||1,labels=genLabels(K,o.kls),kls=K>1?labels:[''];
+  let n=1,gn=1,kn=1,flats=0;const fids={},ord={},ranges=[];
   for(let l=-o.below;l<o.above;l++){const fid=uid();fids[l]=fid;items.push(['floors',{id:fid,projectId:pid,name:floorAutoName(l),level:l,createdAt:now}])}
   const addU=(l,name,kind,k)=>{ord[l]=ord[l]||0;items.push(['units',{id:uid(),projectId:pid,floorId:fids[l],name,kind,klatka:k,order:ord[l]++,createdAt:now}])};
   for(let l=-o.below;l<0;l++){
@@ -1103,24 +1145,31 @@ function genBuild(pid,o){
     if(o.common&&K===1)addU(l,'Klatka schodowa','common','');
   }
   if(o.below>0)for(const k of kls)for(let i=0;i<o.ku;i++)addU(-1,'K'+(kn++),'storage',k);
-  // flats numbered klatka by klatka, floor by floor (A: M1–M16, B: M17–M32…)
-  for(const k of kls)for(let l=0;l<o.above;l++){
-    for(let i=1;i<=o.per;i++){const nm=o.num==='floor'?`${o.prefix}${l}.${i}`:`${o.prefix}${n++}`;if(!first)first=nm;last=nm;flats++;addU(l,nm,'flat',k)}
-    if(o.common)addU(l,'Klatka schodowa','common',k);
-    if(o.kf)for(let i=0;i<o.kfn;i++)addU(l,'K'+(kn++),'storage',k);
-  }
-  return {items,first,last,flats,garages:gn-1,storages:kn-1,floors:o.below+o.above,klatki:K>1?letters:[]};
+  // flats go klatka by klatka, floor by floor; "od klatki" restarts in every klatka: A1, A2… / 1.1, 1.2…
+  kls.forEach((k,i)=>{
+    const lab=k||labels[0],numeric=/^\d+$/.test(lab);let m=1,first='',last='',cnt=0;
+    for(let l=0;l<o.above;l++){
+      const per=o.grid[i+'|'+l]??o.perK[i]??0;
+      for(let j=1;j<=per;j++){const nm=o.num==='kl'?(numeric?`${lab}.${m++}`:`${lab}${m++}`):o.num==='floor'?`${o.prefix}${l}.${j}`:`${o.prefix}${n++}`;if(!first)first=nm;last=nm;cnt++;flats++;addU(l,nm,'flat',k)}
+      if(o.common)addU(l,'Klatka schodowa','common',k);
+      if(o.kf)for(let x=0;x<o.kfn;x++)addU(l,'K'+(kn++),'storage',k);
+    }
+    ranges.push({k:lab,first,last,cnt});
+  });
+  return {items,ranges,first:ranges.length?ranges[0].first:'',last:ranges.length?ranges[ranges.length-1].last:'',flats,garages:gn-1,storages:kn-1,floors:o.below+o.above,klatki:K>1?labels:[]};
 }
 function genPreview(el){
+  genSync(el);
   const o=genRead(el),g=genBuild('x',o),q=x=>el.querySelector(x);
   q('#g-under').hidden=o.below===0;q('#g-garn-f').hidden=o.gar!=='indiv';q('#g-kfn-f').hidden=!o.kf;
-  const parts=[`${g.flats} ${plural(g.flats,'mieszkanie','mieszkania','mieszkań')}${g.flats?` (${g.first} – ${g.last})`:''}`];
+  const fl=(c)=>`${c} ${plural(c,'mieszkanie','mieszkania','mieszkań')}`;
+  const parts=g.klatki.length?[g.ranges.map(r=>`klatka ${r.k}: ${fl(r.cnt)}${r.cnt?` (${r.first} – ${r.last})`:''}`).join('; ')]:[`${fl(g.flats)}${g.flats?` (${g.first} – ${g.last})`:''}`];
   if(o.below&&o.gar==='hall')parts.push('hala garażowa');
   if(g.garages)parts.push(`${g.garages} ${plural(g.garages,'garaż','garaże','garaży')} (G1 – G${g.garages})`);
   if(g.storages)parts.push(`${g.storages} ${plural(g.storages,'komórka','komórki','komórek')} (K1 – K${g.storages})`);
-  q('#g-prev').textContent=`Powstanie ${g.floors} ${plural(g.floors,'kondygnacja','kondygnacje','kondygnacji')}${g.klatki.length?`, ${g.klatki.length} ${plural(g.klatki.length,'klatka','klatki','klatek')} (${g.klatki.join(', ')})`:''}: ${parts.join(', ')}.`;
+  q('#g-prev').textContent=`Powstanie ${g.floors} ${plural(g.floors,'kondygnacja','kondygnacje','kondygnacji')}${g.klatki.length?`, ${g.klatki.length} ${plural(g.klatki.length,'klatka','klatki','klatek')} i razem ${fl(g.flats)}`:''}: ${parts.join(', ')}.`;
 }
-function genWire(el){genPreview(el);el.addEventListener('input',()=>genPreview(el));el.addEventListener('change',()=>genPreview(el))}
+function genWire(el){genPreview(el);el.addEventListener('input',e=>{genInput(el,e.target);genPreview(el)});el.addEventListener('change',e=>{genInput(el,e.target);genPreview(el)})}
 
 function openProjectForm(pid){
   const p=pid?Store.data.projects.get(pid):null;
@@ -1171,7 +1220,7 @@ function openFloorForm(pid,fid){
     <div class="fld"><label for="fl-name">Nazwa</label><input class="inp" id="fl-name" value="${esc(f?f.name:floorAutoName(lvl))}"></div></div>
     <p class="hint">Poziom: 0 = parter, 1 = pierwsze piętro, −1 = garaż podziemny.</p>
     ${f?`<div class="fld"><span class="lbl">Dodaj lokal na tej kondygnacji</span>
-      <div class="grid2"><select class="inp" id="fl-kind" aria-label="Rodzaj lokalu">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${k===defKind?'selected':''}>${v}</option>`).join('')}</select><input class="inp" id="fl-unit" value="${esc(nextUnitName(pid,defKind))}" aria-label="Nazwa lokalu"></div>
+      <div class="grid2"><select class="inp" id="fl-kind" aria-label="Rodzaj lokalu">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${k===defKind?'selected':''}>${v}</option>`).join('')}</select><input class="inp" id="fl-unit" value="${esc(nextUnitName(pid,defKind,defK))}" aria-label="Nazwa lokalu"></div>
       ${klSelect('fl-kl',pid,defK)}
       <div class="row"><button class="btn" id="fl-add">${ic(UI.plus)}Dodaj lokal</button></div></div>
     <button type="button" class="btn danger" id="fl-del">${ic(UI.trash)}Usuń kondygnację</button><p class="hint">Usunięcie skasuje ${us.length} ${plural(us.length,'lokal','lokale','lokali')} i ${nd} ${plural(nd,'usterkę','usterki','usterek')}.</p>`:''}
@@ -1187,16 +1236,19 @@ function openFloorForm(pid,fid){
     });
     if(f){
       let nameTouched=false;q('#fl-unit').addEventListener('input',()=>{nameTouched=true});
-      q('#fl-kind').addEventListener('change',()=>{if(!nameTouched)q('#fl-unit').value=nextUnitName(pid,q('#fl-kind').value)});
-      q('#fl-add').addEventListener('click',()=>{const name=q('#fl-unit').value.trim(),kind=q('#fl-kind').value;if(!name){toast('Wpisz nazwę lokalu.');return}const ks=q('#fl-kl'),klatka=ks?ks.value:'';const ord=unitsOf(f.id).reduce((m,u)=>Math.max(m,u.order||0),-1)+1;persist('units',{id:uid(),projectId:pid,floorId:f.id,name,kind,klatka,order:ord,createdAt:Date.now()});toast('Dodano: '+name+(klatka?' ('+kLabel(klatka)+')':''));nameTouched=false;q('#fl-unit').value=nextUnitName(pid,kind)});
+      const sugg=()=>{if(!nameTouched){const ks=q('#fl-kl');q('#fl-unit').value=nextUnitName(pid,q('#fl-kind').value,ks?ks.value:null)}};q('#fl-kind').addEventListener('change',sugg);if(q('#fl-kl'))q('#fl-kl').addEventListener('change',sugg);
+      q('#fl-add').addEventListener('click',()=>{const name=q('#fl-unit').value.trim(),kind=q('#fl-kind').value;if(!name){toast('Wpisz nazwę lokalu.');return}const ks=q('#fl-kl'),klatka=ks?ks.value:'';const ord=unitsOf(f.id).reduce((m,u)=>Math.max(m,u.order||0),-1)+1;persist('units',{id:uid(),projectId:pid,floorId:f.id,name,kind,klatka,order:ord,createdAt:Date.now()});toast('Dodano: '+name+(klatka?' ('+kLabel(klatka)+')':''));nameTouched=false;q('#fl-unit').value=nextUnitName(pid,kind,ks?ks.value:null)});
       armDelete(q('#fl-del'),'Dotknij ponownie, aby usunąć',()=>{deleteFloor(f);closeSheet();toast('Usunięto kondygnację')});
     }
   }});
 }
-function nextUnitName(pid,kind='flat'){
+function nextUnitName(pid,kind='flat',klatka=null){
   if(kind==='common')return 'Klatka schodowa';
+  const useKl=kind==='flat'&&klatka!=null&&klatkiOf(pid).length>0;
+  const pool=unitsOfProject(pid).filter(u=>(u.kind||'flat')===kind&&(!useKl||(u.klatka||'')===klatka));
   let pre={flat:'M',garage:'G',storage:'K'}[kind]||'M',max=0;
-  for(const u of unitsOfProject(pid)){if((u.kind||'flat')!==kind)continue;const m=/^(\D*)(\d+)$/.exec(u.name.trim());if(m&&+m[2]>=max){max=+m[2];pre=m[1]}}
+  for(const u of pool){const m=/^(.*?)(\d+)$/.exec(u.name.trim());if(m&&+m[2]>=max){max=+m[2];pre=m[1]}}
+  if(!pool.length&&useKl&&klatka)pre=/^\d+$/.test(klatka)?klatka+'.':klatka;
   return pre+(max+1);
 }
 function projectLink(p){return location.origin+location.pathname+'#b-'+slug(p.name).toLowerCase()}
@@ -1213,7 +1265,7 @@ function openUnitForm(uid_,floorId){
   const ksel=klSelect('u-kl',f.projectId,curK);
   const html=`${sheetHead(u?'Lokal':'Nowy lokal',f.name)}
   <div class="sh-b gut">
-    <div class="fld"><label for="u-name">Nazwa / numer</label><input class="inp" id="u-name" value="${esc(u?u.name:nextUnitName(f.projectId))}"></div>
+    <div class="fld"><label for="u-name">Nazwa / numer</label><input class="inp" id="u-name" value="${esc(u?u.name:nextUnitName(f.projectId,'flat',curK))}"></div>
     <div class="seg" role="group" aria-label="Rodzaj lokalu"><button data-k="flat">Mieszkanie</button><button data-k="garage">Garaż</button><button data-k="storage">Komórka</button><button data-k="common">Wspólna</button></div>
     ${ksel?`<div class="fld"><label for="u-kl">Klatka</label>${ksel}</div>`:''}
     ${u?`<button type="button" class="btn danger" id="u-del">${ic(UI.trash)}Usuń lokal</button><p class="hint">Usunięcie skasuje ${nd} ${plural(nd,'usterkę','usterki','usterek')} tego lokalu.</p>`:''}
@@ -1222,7 +1274,8 @@ function openUnitForm(uid_,floorId){
   openSheet(html,{onMount:el=>{
     const q=s=>el.querySelector(s);const paint=()=>$$('.seg button',el).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===kind)));paint();
     let nameTouched=!!u;q('#u-name').addEventListener('input',()=>{nameTouched=true});
-    $$('.seg button',el).forEach(b=>b.addEventListener('click',()=>{kind=b.dataset.k;paint();if(!nameTouched)q('#u-name').value=nextUnitName(f.projectId,kind)}));
+    $$('.seg button',el).forEach(b=>b.addEventListener('click',()=>{kind=b.dataset.k;paint();if(!nameTouched)q('#u-name').value=nextUnitName(f.projectId,kind,q('#u-kl')?q('#u-kl').value:null)}));
+    if(q('#u-kl'))q('#u-kl').addEventListener('change',()=>{if(!nameTouched)q('#u-name').value=nextUnitName(f.projectId,kind,q('#u-kl').value)});
     q('#u-save').addEventListener('click',()=>{const name=q('#u-name').value.trim();if(!name){toast('Wpisz nazwę lokalu.');return}
       const ks=q('#u-kl'),klatka=ks?ks.value:(u?u.klatka||'':'');
       if(u)persist('units',Object.assign({},u,{name,kind,klatka}));else{const ord=unitsOf(f.id).reduce((m,x)=>Math.max(m,x.order||0),-1)+1;persist('units',{id:uid(),projectId:f.projectId,floorId:f.id,name,kind,klatka,order:ord,createdAt:Date.now()})}
