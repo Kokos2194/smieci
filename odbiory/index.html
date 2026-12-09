@@ -149,6 +149,8 @@ h1,h2,h3{text-wrap:balance}
 
 /* building section */
 .bld-scroll{overflow-x:auto;margin-inline:-16px;padding:22px 6px 10px;background:linear-gradient(180deg,var(--sky-top) 0,var(--sky-mid) 45%,transparent 100%);border-radius:18px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+/* on a wide screen the building may grow past the reading column, up to the window width, centred; small buildings keep the column width */
+@media (min-width:900px){.bld-scroll{position:relative;left:50%;transform:translateX(-50%);margin-inline:0;width:max(calc(100% + 32px),min(calc(100vw - 64px),calc(var(--minw,0px) + 40px)))}}
 .bld{position:relative;margin-inline:4px;min-width:var(--minw,0px);border-inline:2px solid var(--ink);background:var(--surface);box-shadow:0 10px 24px rgba(22,32,43,.12)}
 .roof{height:9px;margin-inline:-4px;border-top:3px solid var(--ink);border-bottom:2px solid var(--ink);background:repeating-linear-gradient(90deg,var(--hatch) 0 1px,var(--surface-2) 1px 9px)}
 .fl{display:grid;grid-template-columns:50px minmax(0,1fr);border-bottom:2px solid var(--ink)}
