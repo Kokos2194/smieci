@@ -16,7 +16,7 @@
 <style>
 :root{--bg:#f6f4ef;--card:#fff;--fg:#1f1c17;--mute:#757069;--line:#e6e1d8;--soft:#eeebe4;--acc:#26231e;--accfg:#fff;--acc2:#e9e5dc;
 --ok:#2b8a5e;--okbg:#e3f2ea;--blue:#2f6fd0;--bluebg:#e7effb;--red:#d2453a;--fam:#8a8378;
---sh:0 1px 2px rgba(40,30,10,.05),0 4px 14px rgba(40,30,10,.06);--r:16px;--tab:64px;--safe-b:env(safe-area-inset-bottom)}
+--sh:0 1px 2px rgba(40,30,10,.05),0 4px 14px rgba(40,30,10,.06);--r:16px;--tab:64px;--bb:calc(63px + var(--safe-b));--safe-b:env(safe-area-inset-bottom)}
 @media (prefers-color-scheme:dark){:root{--bg:#151412;--card:#201f1c;--fg:#f3efe7;--mute:#9d978c;--line:#302e2a;--soft:#2a2825;--acc:#f1ede4;--accfg:#151412;--acc2:#35322d;--okbg:#18342a;--bluebg:#1b2840;--fam:#8f887d;--sh:0 1px 2px rgba(0,0,0,.3)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -75,17 +75,65 @@ h2 .n,.fold .n{font-size:.8rem;font-weight:600;background:var(--soft);color:var(
 
 /* bottom bar: me · Sprawy / Kalendarz · + (one thumb) */
 .bbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:0 0 var(--safe-b)}
-.bbar .in{max-width:560px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:10px}
-.sw2{flex:1;display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:16px;padding:4px;gap:4px}
-.sw2 a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border-radius:12px;font-weight:700;color:var(--mute);text-decoration:none}
+.bbar .in{max-width:560px;margin:0 auto;padding:8px 12px;height:62px;display:flex;align-items:center;gap:8px}
+.planb{width:46px;height:46px;border-radius:50%;background:var(--soft);color:var(--fg);display:flex;align-items:center;justify-content:center;flex:none}
+.sw2{flex:1;display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:14px;padding:3px;gap:3px;max-width:300px}
+.sw2 a{display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;border-radius:11px;font-weight:700;font-size:.9rem;color:var(--mute);text-decoration:none}
 .sw2 a[aria-current]{background:var(--card);color:var(--fg);box-shadow:var(--sh)}
-.bdg{min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:.72rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.bdg{min-width:19px;height:19px;border-radius:10px;background:var(--red);color:#fff;font-size:.72rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
 .meb{border-radius:50%;padding:2px;border:2px solid transparent;display:flex;flex:none}
 .meb.on{border-color:var(--fg)}
-.plusb{width:54px;height:54px;border-radius:50%;background:var(--acc);color:var(--accfg);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.plusb{width:50px;height:50px;border-radius:50%;background:var(--acc);color:var(--accfg);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .plusb .ic{width:28px;height:28px;stroke-width:2.4}
-.toprow{display:flex;align-items:baseline;gap:10px;margin:12px 0 0}
-.toprow h1{margin:0}
+/* home: my cases, today, the rest of the family – fits one screen */
+.home{height:calc(100dvh - var(--bb) - env(safe-area-inset-top));min-height:470px;max-width:760px;margin:0 auto;padding:10px 14px;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.hh{display:flex;align-items:center;gap:10px}
+.hh h1{font-size:1.3rem;margin:0}
+.hh .sub{font-size:.84rem}
+.home .offline,.home .demo,.home .banner{margin:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.bh{display:flex;align-items:center;gap:8px;padding:10px 14px 6px;font-size:.95rem;flex:none;white-space:nowrap}
+.bh b{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bh .n{font-size:.74rem;font-weight:600;background:var(--soft);color:var(--mute);border-radius:99px;padding:0 7px}
+.bh a{margin-left:auto;font-size:.8rem;color:var(--mute);text-decoration:none;font-weight:600;padding:2px 0 2px 10px}
+.bs{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1;min-height:0;padding-bottom:4px}
+.b-me{flex:3 1 0;min-height:112px}
+.b-cal{flex:2 1 0;min-height:86px}
+@media (max-width:360px){.home{padding:8px 10px;gap:8px}.hh h1{font-size:1.15rem}.fr{padding:6px 12px}.bh{font-size:.88rem}.bh a{font-size:.74rem}.sw2 a{font-size:.8rem}.planb{width:40px;height:40px}.plusb{width:46px;height:46px}.bbar .in{gap:6px;padding:8px}.fr .av{width:34px!important;height:34px!important}}
+.b-fam{flex:none}
+.none{margin:2px 14px 10px;color:var(--mute);font-size:.86rem}
+.lst{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.it{display:flex;gap:11px;align-items:flex-start;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer}
+.bs>.it:first-child,.lst>.it:first-child{border-top:0}
+.ck{width:24px;height:24px;border-radius:50%;border:2px solid #bdb6aa;flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.ck .ic{width:15px;height:15px;stroke-width:3}
+.it.done .ck{background:var(--ok);border-color:var(--ok)}
+.it.done b{text-decoration:line-through;color:var(--mute)}
+.it .g{flex:1;min-width:0}
+.it b{display:block;font-weight:600;line-height:1.3;font-size:.94rem}
+.it.unread b{font-weight:800}
+.it .m{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;margin-top:2px;font-size:.77rem;color:var(--mute)}
+.it .sep{opacity:.6}
+.due{font-weight:600;color:var(--fg)}
+.due.late{color:var(--red)}
+.new{width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none;margin-top:7px}
+.fr .new{margin-top:0}
+.pp.sm{font-size:.74rem;padding:1px 8px 1px 1px;gap:4px}.pp.sm i{width:17px;height:17px;font-size:.6rem}
+.evl{display:flex;align-items:center;gap:8px;padding:6px 14px;font-size:.9rem;cursor:pointer;border-top:1px solid var(--line)}
+.bs>.evl:first-child{border-top:0}
+.evl .t{width:62px;flex:none;font-weight:700;font-size:.8rem;white-space:nowrap}
+.evl .who{display:flex;flex:none}
+.evl .who .pp{font-size:.74rem;padding:1px 8px 1px 1px;gap:4px}.evl .who .pp i{width:18px;height:18px;font-size:.6rem}
+.evl .who .av{font-size:.6rem}
+.evl .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr{display:flex;align-items:center;gap:12px;padding:7px 14px;border-top:1px solid var(--line);cursor:pointer}
+.bh+.fr{border-top:0}
+.fr:last-child{padding-bottom:10px}
+.fr .g{flex:1;min-width:0}
+.fr b{display:block;font-size:.94rem}
+.fr small{display:block;color:var(--mute);font-size:.79rem}
+.chev{color:var(--mute);display:flex}.chev .ic{width:18px;height:18px}
+.lh{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:18px 0 8px}
 
 /* banners */
 .banner{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);margin-top:12px}
@@ -93,6 +141,7 @@ h2 .n,.fold .n{font-size:.8rem;font-weight:600;background:var(--soft);color:var(
 .banner .grow{font-size:.92rem}
 .offline{background:#fff4d6;color:#6b5312;border-radius:14px;padding:10px 14px;margin:12px 0 0;font-size:.9rem}
 @media (prefers-color-scheme:dark){.offline{background:#3a321b;color:#f0dda0}}
+.demot{color:#b45309;font-weight:600}@media (prefers-color-scheme:dark){.demot{color:#f0a35c}}
 .demo{background:var(--soft);color:var(--mute);border-radius:14px;padding:10px 14px;margin:12px 0 0;font-size:.86rem}
 
 /* timetables */
@@ -330,6 +379,7 @@ function gen(n){ // Polish genitive of a first name: Kacper→Kacpra, Hania→Ha
   if(/[yi]$/.test(l))return s+'ego';
   return s+'a';
 }
+const dat=n=>fem(n)?gen(n):gen(n).replace(/ego$/,'emu').replace(/a$/,'owi'); // Polish dative: Joli, Hani, Kacprowi, Patrykowi
 let toastT;
 function toast(t,ms=2600){const el=$('#toast');el.textContent=t;el.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.add('hide'),ms)}
 const IC={
@@ -356,6 +406,8 @@ const IC={
   trash:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   chat:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
   users:'<svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.7.8 2.9 2.6 3.5 5.2"/></svg>',
+  plan:'<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 9v11M15 9v11M3 14.5h18"/></svg>',
+  check:'<svg class="ic" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   share:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>',
 };
 
@@ -457,7 +509,8 @@ function route(){
   const h=decodeURIComponent(location.hash.slice(1));
   if(h.startsWith('s/'))return{v:'case',id:h.slice(2)};
   if(h.startsWith('e/'))return{v:'event',id:h.slice(2)};
-  if(h==='kalendarz'||h==='ja')return{v:h};
+  if(h.startsWith('o/'))return{v:'person',id:+h.slice(2)};
+  if(h==='kalendarz'||h==='ja'||h==='szukaj')return{v:h==='szukaj'?'search':h};
   return{v:'sprawy'};
 }
 let lastView='',navInApp=false;
@@ -470,13 +523,14 @@ function render(){
     return;
   }
   const app=$('#app');
-  const key=r.v==='case'?'case:'+r.id:r.v;
+  const key=r.v==='case'?'case:'+r.id:r.v==='person'?'person:'+r.id:r.v;
   const sameView=key===lastView;const y=scrollY;const ae=document.activeElement,qf=ae&&ae.id==='q'?ae.selectionStart:-1;
   if(r.v==='case'){renderCase(r.id,sameView);lastView=key;return}
-  app.innerHTML=({sprawy:vSprawy,kalendarz:vCal,ja:vMe})[r.v]();
+  app.innerHTML=({sprawy:vSprawy,kalendarz:vCal,ja:vMe,person:()=>vPerson(r.id),search:vSearch})[r.v]();
   lastView=key;
   if(sameView)scrollTo(0,y);else scrollTo(0,0);
   if(qf>=0){const q=$('#q');if(q){q.focus();q.setSelectionRange(qf,qf)}}
+  else if(r.v==='search'&&!sameView){const q=$('#q');q&&q.focus()}
 }
 addEventListener('hashchange',()=>{navInApp=true;render()});
 function goCase(id){navInApp=true;closeAllSheets();location.hash='s/'+id}
@@ -485,9 +539,10 @@ function back(){if(navInApp&&history.length>1)history.back();else location.hash=
 /* ================= shared pieces ================= */
 function bottomNav(v,plus){ // plus: [act, label, extra attributes]
   const b=S.badge||0;
-  return `<nav class="bbar"><div class="in"><a href="#ja" class="meb${v==='ja'?' on':''}" aria-label="Ja i ustawienia">${av(ME(),40)}</a>
+  return `<nav class="bbar"><div class="in"><a href="#ja" class="meb${v==='ja'?' on':''}" aria-label="Ja i ustawienia">${av(ME(),36)}</a>
   <div class="sw2"><a href="#" ${v==='sprawy'?'aria-current="page"':''}>Sprawy<span class="bdg" id="bdg" ${b?'':'hidden'}>${b>99?'99+':b}</span></a>
   <a href="#kalendarz" ${v==='kalendarz'?'aria-current="page"':''}>Kalendarz</a></div>
+  ${planUsers().length?`<button class="planb" data-act="plans" aria-label="Plany zajęć" title="Plany zajęć">${IC.plan}</button>`:''}
   <button class="plusb" data-act="${plus[0]}" aria-label="${plus[1]}" title="${plus[1]}" ${plus[2]||''}>${IC.plus}</button></div></nav>`;
 }
 const pl=(n,one,few,many)=>n===1?one:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?few:many;
@@ -503,7 +558,7 @@ function personChips(k,users){
 function banners(){
   let h='';
   if(OFFLINE)h+=`<p class="offline">Brak połączenia z NAS-em. Widzisz ostatnio pobrane dane. Włącz Tailscale.</p>`;
-  if(DEMO)h+=`<p class="demo">To jest <b>pokaz</b> z przykładowymi danymi. Prawdziwa aplikacja działa na Waszym NAS-ie (instrukcja w README). Zmiany tutaj znikną po odświeżeniu.</p>`;
+  if(DEMO)h+=`<p class="demo"><b>Pokaz</b> z przykładowymi danymi – zmiany znikają po odświeżeniu.</p>`;
   const st=pushStatus();
   if(!DEMO&&!OFFLINE&&st!=='on'&&st!=='denied'&&!sessionStorage.getItem('rd-nopush')){
     if(st==='install')h+=`<div class="banner">${IC.bell}<div class="grow"><b>Dodaj Rodzinę do ekranu początkowego</b>Na iPhonie powiadomienia działają tylko z ikony: Safari → Udostępnij → „Do ekranu początkowego”.</div><button class="iconbtn" data-act="nobanner" aria-label="Zamknij">${IC.x}</button></div>`;
@@ -512,15 +567,21 @@ function banners(){
   return h;
 }
 
-/* ================= cases ================= */
+/* ================= cases: home ("Mój dzień"), one person's list, search ================= */
 function planUsers(){const ids=new Set(kids());S.files.forEach(f=>{if(f.purpose==='plan')ids.add(f.owner)});return active().filter(u=>ids.has(u.id)).map(u=>u.id)}
 const planFiles=uid=>S.files.filter(f=>f.purpose==='plan'&&f.owner===uid);
 function planTile(uid){
   const fs=planFiles(uid),f=fs[0];
   return `<button class="card plan" style="--c:${color(uid)}" data-act="plan" data-uid="${uid}"><span class="pth">${f&&f.thumb?`<img src="${fileUrl(f.id,1)}" alt="" loading="lazy">`:IC.file}</span><span class="grow"><b class="ell">Plan ${esc(gen(name(uid)))}</b><span class="small mute">${fs.length?(fs.length===1?'plan zajęć':fs.length+' '+pl(fs.length,'strona','strony','stron')):'brak, dodaj zdjęcie'}</span></span></button>`;
 }
+function plansMenu(){
+  const pu=planUsers();
+  if(!pu.length)return toast('Nikt nie ma jeszcze planu zajęć.');
+  if(pu.length===1)return openPlan(pu[0]);
+  sheet('Plany zajęć',`<div class="plans" style="margin-top:0">${pu.map(planTile).join('')}</div>`);
+}
 function caseColor(c){const me=ME();if(c.from!==me)return color(c.from);const o=c.to.filter(u=>u!==me);return o.length===1?color(o[0]):'var(--fam)'}
-function caseDir(c){ // who the case is about, as large as the title
+function caseDir(c){ // who the case is about
   const me=ME(),others=c.to.filter(u=>u!==me);
   if(c.from===me){
     if(!others.length)return `<span class="pp solo">Dla siebie</span>`;
@@ -530,49 +591,81 @@ function caseDir(c){ // who the case is about, as large as the title
   const tgt=c.to.includes(me)?`<span class="dim">${esc(c.toLabel||(c.to.length>1?c.to.map(meOr).join(', '):'Ty'))}</span>`:(c.toLabel?ppGroup(c.toLabel):c.to.map(pp).join(''));
   return `${pp(c.from)}<span class="ar">→</span>${tgt}`;
 }
-function caseCard(c){
-  const files=S.files.filter(f=>f.case===c.id&&f.note!=null).length;
-  const ev=S.events.filter(e=>e.case===c.id&&e.d2>=today()).sort((a,b)=>a.d1.localeCompare(b.d1))[0];
-  const last=[...S.notes].reverse().find(n=>n.case===c.id&&n.kind==='note'&&n.text);
-  const meta=[`<span class="st-${c.status}">${{new:'Nowa',doing:'W toku',done:'Załatwione'}[c.status]}</span>`,ago(c.updated)];
-  if(ev)meta.push('termin: '+esc(evWhen(ev,1)));
-  if(files)meta.push(files+' '+pl(files,'załącznik','załączniki','załączników'));
-  return `<button class="card case${c.unread?' unread':''}${c.status==='done'?' done':''}" style="--c:${caseColor(c)}" data-act="case" data-id="${c.id}">
-  <span class="grow"><span class="dir">${caseDir(c)}</span><b class="ti">${esc(c.title)}</b>
-  ${last?`<span class="meta ell">${esc(meOr(last.uid))}: ${esc(last.text)}</span>`:''}
-  <span class="meta">${meta.join(' · ')}</span></span>
-  ${c.unread?'<span class="dot" aria-label="Coś nowego"></span>':''}</button>`;
+function dueOf(c){ // the case's date: its next calendar entry (or the last one, if all are past)
+  const evs=S.events.filter(e=>e.case===c.id).sort((a,b)=>a.d1.localeCompare(b.d1));
+  return evs.find(e=>e.d2>=today())||evs[evs.length-1]||null;
+}
+const urgent=(a,b)=>{const x=dueOf(a),y=dueOf(b);return (x?x.d1:'9999').localeCompare(y?y.d1:'9999')||(b.unread-a.unread)||(b.updated-a.updated)};
+const openFor=uid=>S.cases.filter(c=>c.status!=='done'&&c.to.includes(uid)).sort(urgent);
+function fromTxt(c,uid){ // "od Joli" / "ode mnie" – who asked for it
+  if(c.from===uid)return'';
+  return c.from===ME()?'ode mnie':'od '+gen(name(c.from));
+}
+function taskRow(c,uid,opt={}){
+  const e=dueOf(c),late=e&&e.d2<today()&&c.status!=='done',done=c.status==='done';
+  const notes=S.notes.filter(n=>n.case===c.id&&n.kind==='note').length;
+  const m=[];
+  if(e)m.push(`<span class="due${late?' late':''}">${esc(late?'po terminie: '+relDay(e.d1):evWhen(e,1))}</span>`);
+  if(opt.who)m.push(c.to.length>2?esc(c.toLabel||c.to.map(meOr).join(', ')):c.to.map(u=>`<span class="pp sm" style="--c:${color(u)}"><i>${ini(u)}</i>${esc(meOr(u))}</span>`).join(''));
+  const f=fromTxt(c,uid);if(f)m.push(esc(f));
+  if(c.to.length>1&&!opt.who&&c.toLabel)m.push('do: '+esc(c.toLabel));
+  if(c.status==='doing')m.push('w toku');
+  if(notes)m.push(notes+' '+pl(notes,'notatka','notatki','notatek'));
+  if(done&&c.doneAt)m.push('załatwione '+esc(ago(c.doneAt)));
+  return `<div class="it${done?' done':''}${c.unread?' unread':''}" data-act="case" data-id="${c.id}" role="button" tabindex="0">
+  <button class="ck" data-act="${done?'undone':'done'}" data-id="${c.id}" aria-label="${done?'Przywróć':'Załatwione'}">${done?IC.check:''}</button>
+  <div class="g"><b>${esc(c.title)}</b>${m.length?`<div class="m">${m.join('<span class="sep">·</span>')}</div>`:''}</div>${c.unread?'<span class="new" aria-label="Coś nowego"></span>':''}</div>`;
+}
+const whoMini=ids=>isAll(ids)?ppGroup('Wszyscy'):ids.length===1?pp(ids[0]):`<span class="avs">${ids.slice(0,4).map(u=>av(u,22)).join('')}</span>`;
+function evLine(e){
+  return `<div class="evl" data-act="event" data-id="${e.id}" role="button" tabindex="0"><span class="t">${e.t1||'cały dzień'}</span><span class="who">${whoMini(e.who)}</span><span class="tt">${esc(e.title)}</span></div>`;
 }
 function vSprawy(){
-  const me=ME(),q=R.q.trim().toLowerCase();
-  const inv=(c,p)=>c.from===p||c.to.includes(p);
-  const srt=(a,b)=>(b.unread-a.unread)||(b.updated-a.updated);
-  const base=R.who?S.cases.filter(c=>inv(c,R.who)):S.cases;
-  const open=base.filter(c=>c.status!=='done');
-  const self=c=>c.from===me&&c.to.length===1&&c.to[0]===me;
-  const toMe=open.filter(c=>c.to.includes(me)&&(c.from!==me||self(c))).sort(srt);
-  const byMe=open.filter(c=>c.from===me&&!self(c)).sort(srt);
-  const other=open.filter(c=>!inv(c,me)).sort(srt);
-  const done=base.filter(c=>c.status==='done').sort((a,b)=>(b.doneAt||b.updated)-(a.doneAt||a.updated));
-  const wn=R.who?esc(name(R.who)):'';
-  const list=l=>`<div class="list">${l.map(caseCard).join('')}</div>`;
-  const empty=t=>`<p class="empty">${t}</p>`;
-  const fold=(k,t,l)=>l.length?`<button class="fold" data-act="fold" data-k="${k}" aria-expanded="${R[k]}">${t} <span class="n">${l.length}</span>${IC.down}</button>${R[k]?list(l.slice(0,50)):''}`:'';
-  let body;
-  if(q){
-    const l=base.filter(c=>(c.title+' '+c.body+' '+S.notes.filter(n=>n.case===c.id).map(n=>n.text).join(' ')).toLowerCase().includes(q)).sort(srt);
-    body=`<h2>Wyniki <span class="n">${l.length}</span></h2>${l.length?list(l):empty('Nic nie pasuje.')}`;
-  }else body=`<h2>Do mnie${toMe.length?` <span class="n">${toMe.length}</span>`:''}</h2>
-  ${toMe.length?list(toMe):empty(R.who?`${wn} niczego teraz od Ciebie nie potrzebuje.`:'Nikt niczego od Ciebie nie potrzebuje. Na razie.')}
-  <h2>${vb(me,'Zleciłem','Zleciłam')}${byMe.length?` <span class="n">${byMe.length}</span>`:''}</h2>
-  ${byMe.length?list(byMe):empty(R.who?`Nie masz otwartych spraw dla: ${wn}.`:'Gdy poprosisz kogoś o coś, sprawa pojawi się tutaj.')}
-  ${fold('showOther','Inne sprawy rodziny',other)}${fold('showDone','Załatwione',done)}`;
-  const pu=planUsers();
-  return `<div class="wrap"><div class="toprow"><h1>Sprawy</h1><span class="sub">${DLONG[new Date().getDay()]}, ${new Date().getDate()} ${MGEN[new Date().getMonth()]}</span></div>${banners()}
-  ${pu.length&&!q?`<div class="plans">${pu.map(planTile).join('')}</div>`:''}
-  <div class="filt"><div class="chips scroll">${personChips('who',active().filter(u=>u.id!==me))}</div><button class="iconbtn" data-act="search" aria-label="Szukaj" aria-pressed="${R.search||!!q}">${IC.search}</button></div>
-  ${R.search||q?`<input class="inp" id="q" type="search" placeholder="Szukaj w sprawach i notatkach…" value="${esc(R.q)}" style="margin-top:10px">`:''}
-  ${body}</div>${bottomNav('sprawy',['new-case','Nowa sprawa'])}`;
+  const me=ME(),d=new Date(),t=today();
+  const mine=openFor(me);
+  const evs=S.events.filter(e=>e.d1<=t&&e.d2>=t).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
+  const tm=iso(addD(d,1)),evT=S.events.filter(e=>e.d1===tm).length;
+  const hour=d.getHours(),hi=hour<5?'Dobranoc':hour<12?'Dzień dobry':hour<18?'Cześć':'Dobry wieczór';
+  const fam=active().filter(u=>u.id!==me).map(u=>{
+    const l=openFor(u.id),top=l[0],e=top&&dueOf(top),un=l.some(c=>c.unread);
+    return `<div class="fr" data-act="person" data-id="${u.id}" role="button" tabindex="0">${av(u.id,40)}<div class="g"><b>${esc(u.name)}${l.length?` · ${l.length} ${pl(l.length,'sprawa','sprawy','spraw')}`:''}</b><small class="ell">${top?esc(top.title)+(e?' ('+esc(evWhen(e,1))+')':''):'nic do załatwienia'}</small></div>${un?'<span class="new"></span>':''}<span class="chev">${IC.right}</span></div>`;
+  }).join('');
+  return `<div class="home">
+  <div class="hh"><div class="grow"><h1>${hi}, ${esc(name(me))}</h1><p class="sub">${DLONG[d.getDay()]}, ${d.getDate()} ${MGEN[d.getMonth()]}${DEMO?' · <span class="demot" title="Przykładowe dane – zmiany znikają po odświeżeniu">pokaz</span>':''}</p></div><a class="iconbtn" href="#szukaj" aria-label="Szukaj w sprawach">${IC.search}</a></div>
+  ${banners().replace(/<p class="demo">[\s\S]*?<\/p>/,'')}
+  <section class="box b-me"><div class="bh"><b>Ty masz do załatwienia</b>${mine.length?`<span class="n">${mine.length}</span>`:''}<a href="#o/${me}">wszystkie ›</a></div>
+  <div class="bs">${mine.length?mine.map(c=>taskRow(c,me)).join(''):`<p class="none">Nic na głowie. Nikt niczego od Ciebie nie potrzebuje.</p>`}</div></section>
+  <section class="box b-cal"><div class="bh"><b>Dziś w kalendarzu</b>${evs.length?`<span class="n">${evs.length}</span>`:''}<a href="#kalendarz">kalendarz ›</a></div>
+  <div class="bs">${evs.length?evs.map(evLine).join(''):`<p class="none">Dziś nic${evT?`. Jutro: ${evT} ${pl(evT,'wpis','wpisy','wpisów')}`:''}.</p>`}</div></section>
+  <section class="box b-fam"><div class="bh"><b>Reszta rodziny</b></div>${fam}</section>
+  </div>${bottomNav('sprawy',['new-case','Nowa sprawa'])}`;
+}
+function vPerson(uid){ // all cases of one person (or mine), with what I asked of others
+  const me=ME(),u=U[uid];if(!u)return vSprawy();
+  const open=openFor(uid),isMe=uid===me;
+  const asked=isMe?S.cases.filter(c=>c.status!=='done'&&c.from===me&&!c.to.includes(me)).sort(urgent):S.cases.filter(c=>c.status!=='done'&&c.from===uid&&c.to.includes(me)&&!c.to.includes(uid)).sort(urgent);
+  const done=S.cases.filter(c=>c.status==='done'&&c.to.includes(uid)).sort((a,b)=>(b.doneAt||b.updated)-(a.doneAt||a.updated)).slice(0,30);
+  const n=esc(u.name),g=esc(gen(u.name));
+  return `<div class="topbar"><button class="iconbtn" data-act="back" aria-label="Wstecz">${IC.back}</button><span class="t">${isMe?'Moje sprawy':'Sprawy '+g}</span><span style="width:42px"></span></div>
+  <div class="wrap"><div class="row" style="margin:4px 0 6px">${av(uid,46)}<div class="grow"><b style="font-size:1.1rem">${isMe?'Ty':n}</b><p class="sub">${open.length?`${open.length} ${pl(open.length,'sprawa','sprawy','spraw')} do załatwienia`:'nic do załatwienia'}</p></div>
+  ${isMe?'':`<button class="btn sm" data-act="new-case" data-to="${uid}">${IC.plus}Zleć ${esc(dat(u.name))}</button>`}</div>
+  <h3 class="lh">Do załatwienia</h3>${open.length?`<div class="lst">${open.map(c=>taskRow(c,uid)).join('')}</div>`:`<p class="empty">Brak.</p>`}
+  ${asked.length?`<h3 class="lh">${isMe?vb(me,'Zleciłem innym','Zleciłam innym'):n+' prosi Ciebie'}</h3><div class="lst">${asked.map(c=>taskRow(c,uid,{who:isMe})).join('')}</div>`:''}
+  ${done.length?`<button class="fold" data-act="fold" data-k="showDone" aria-expanded="${R.showDone}">Załatwione <span class="n">${done.length}</span>${IC.down}</button>${R.showDone?`<div class="lst">${done.map(c=>taskRow(c,uid)).join('')}</div>`:''}`:''}
+  </div>${bottomNav('osoba',['new-case','Nowa sprawa',isMe?'':`data-to="${uid}"`])}`;
+}
+function vSearch(){
+  const q=R.q.trim().toLowerCase();
+  const l=q?S.cases.filter(c=>(c.title+' '+c.body+' '+S.notes.filter(n=>n.case===c.id).map(n=>n.text).join(' ')).toLowerCase().includes(q)).sort((a,b)=>(a.status==='done')-(b.status==='done')||b.updated-a.updated):[];
+  return `<div class="topbar"><button class="iconbtn" data-act="back" aria-label="Wstecz">${IC.back}</button><span class="t">Szukaj</span><span style="width:42px"></span></div>
+  <div class="wrap"><input class="inp" id="q" type="search" placeholder="Szukaj w sprawach i notatkach…" value="${esc(R.q)}">
+  ${q?(l.length?`<div class="lst" style="margin-top:12px">${l.map(c=>taskRow(c,0,{who:1})).join('')}</div>`:`<p class="empty" style="margin-top:12px">Nic nie pasuje.</p>`):''}</div>${bottomNav('osoba',['new-case','Nowa sprawa'])}`;
+}
+async function caseStatus(id,s){
+  const c=CS[id];if(!c||c.status===s)return;
+  try{await act(()=>api('case_status',{id,status:s}),s==='done'?'Załatwione: '+c.title:'Sprawa wróciła na listę')}catch(e){return}
+  if(s==='done')confetti();
+  refresh(1);
 }
 
 /* ================= calendar ================= */
@@ -1281,13 +1374,16 @@ document.addEventListener('click',async e=>{
   switch(a){
     case'case':if(sheets.length){closeAllSheets()}goCase(id);break;
     case'event':showEvent(id);break;
-    case'plan':openPlan(+b.dataset.uid);break;
+    case'plan':closeAllSheets();openPlan(+b.dataset.uid);break;
     case'file':openFile(id);break;
     case'back':back();break;
     case'filter':{const v=b.dataset.v;R[b.dataset.k]=/^\d+$/.test(v)?+v:v;render();break}
     case'fold':R[b.dataset.k]=!R[b.dataset.k];render();break;
-    case'search':R.search=!(R.search||R.q);R.q='';render();if(R.search){const q=$('#q');q&&q.focus()}break;
-    case'new-case':caseForm(null,R.who?{to:[R.who]}:{});break;
+    case'new-case':caseForm(null,b.dataset.to?{to:[+b.dataset.to]}:{});break;
+    case'person':location.hash='o/'+id;break;
+    case'plans':plansMenu();break;
+    case'done':caseStatus(id,'done');break;
+    case'undone':caseStatus(id,'new');break;
     case'day':pickDay(b.dataset.d);break;
     case'cal-prev':calShift(-1);break;case'cal-next':calShift(1);break;case'cal-today':R.calM=today().slice(0,7);R.calDay=today();render();break;
     case'ev-new':closeAllSheets();eventForm(null,{d1:b.dataset.d,who:route().v==='kalendarz'&&R.calWho?[R.calWho]:undefined});break;
