@@ -1096,9 +1096,9 @@ function genFields(){return `
   <div class="fld" id="g-prefix-f"><label for="g-prefix">Oznaczenie</label><input class="inp" id="g-prefix" value="M" maxlength="6"></div></div>
   <label class="checkline"><input type="checkbox" id="g-common" checked>Klatka schodowa na każdej kondygnacji</label>
   <div class="sec" id="g-under" hidden>
-    <div class="grid2"><div class="fld"><label for="g-gar">Garaż pod budynkiem</label><select class="inp" id="g-gar"><option value="hall">Jedna hala garażowa</option><option value="indiv">Garaże indywidualne</option><option value="none">Bez garażu</option></select></div>
+    <div class="grid2" id="g-gar-row"><div class="fld"><label for="g-gar">Garaż pod budynkiem</label><select class="inp" id="g-gar"><option value="hall">Jedna hala garażowa</option><option value="indiv">Garaże indywidualne</option><option value="none">Bez garażu</option></select></div>
     <div class="fld" id="g-garn-f" hidden><label for="g-garn">Garaży na poziomie</label><input class="inp" id="g-garn" type="number" inputmode="numeric" min="1" max="300" value="20"></div></div>
-    <div class="fld"><label for="g-ku">Komórki lokatorskie na −1 (szt. w każdej klatce)</label><input class="inp" id="g-ku" type="number" inputmode="numeric" min="0" max="200" value="0"></div>
+    <div class="fld"><span class="lbl" id="g-ku-l">Piwnice (komórki lokatorskie) na −1</span><div class="perk" id="g-kuk"></div></div>
   </div>
   <label class="checkline"><input type="checkbox" id="g-kf">Komórki lokatorskie na piętrach</label>
   <div class="fld" id="g-kfn-f" hidden><label for="g-kfn">Komórek na kondygnacji w każdej klatce</label><input class="inp" id="g-kfn" type="number" inputmode="numeric" min="1" max="50" value="2"></div>
@@ -1107,33 +1107,38 @@ const genLabels=(K,style)=>(style==='N'?'12345678':'ABCDEFGH').slice(0,K).split(
 const clampN=(v,min,max,d)=>{const x=parseInt(v,10);return isNaN(x)?d:Math.max(min,Math.min(max,x))};
 /* flats per staircase, and optionally per floor and staircase; kept in el._g so values survive re-drawing the inputs */
 function genSync(el){
-  const q=x=>el.querySelector(x),g=el._g||(el._g={perK:[4],grid:{},edited:new Set(),sig:''});
+  const q=x=>el.querySelector(x),g=el._g||(el._g={perK:[4],kuK:[0],grid:{},edited:new Set(),sig:''});
   const K=clampN(q('#g-kl').value,1,8,1),above=clampN(q('#g-above').value,1,40,4),style=q('#g-kls').value,labels=genLabels(K,style);
   while(g.perK.length<K)g.perK.push(g.perK[g.perK.length-1]??4);
+  while(g.kuK.length<K)g.kuK.push(g.kuK[g.kuK.length-1]??0);
   const sig=K+'|'+above+'|'+style;
   if(sig!==g.sig){
     g.sig=sig;
     q('#g-perk').innerHTML=K===1?`<label>Na każdym piętrze<input class="inp" type="number" inputmode="numeric" min="0" max="40" data-perk="0" value="${g.perK[0]}"></label>`
       :labels.map((k,i)=>`<label>Klatka ${k}<input class="inp" type="number" inputmode="numeric" min="0" max="40" data-perk="${i}" value="${g.perK[i]}"></label>`).join('');
+    q('#g-kuk').innerHTML=K===1?`<label>Sztuk<input class="inp" type="number" inputmode="numeric" min="0" max="200" data-kuk="0" value="${g.kuK[0]}"></label>`
+      :labels.map((k,i)=>`<label>Klatka ${k}<input class="inp" type="number" inputmode="numeric" min="0" max="200" data-kuk="${i}" value="${g.kuK[i]}"></label>`).join('');
     let t=`<thead><tr><th>Kondygnacja</th>${labels.map(k=>`<th>${K>1?'Kl. '+k:'Mieszkań'}</th>`).join('')}</tr></thead><tbody>`;
     for(let l=above-1;l>=0;l--)t+=`<tr><td><b>${lvlCode(l)}</b>${esc(floorAutoName(l))}</td>${labels.map((k,i)=>{const key=i+'|'+l;return `<td><input class="inp" type="number" inputmode="numeric" min="0" max="40" data-g="${key}" value="${g.edited.has(key)?g.grid[key]:g.perK[i]}" aria-label="${esc(floorAutoName(l))}, klatka ${k}"></td>`}).join('')}</tr>`;
     q('#g-grid').innerHTML=t+'</tbody>';
   }
   q('#g-per-l').textContent=K>1?'Mieszkań na piętrze w każdej klatce':'Mieszkań na piętrze';
+  q('#g-ku-l').textContent=K>1?'Piwnice (komórki lokatorskie) na −1 w każdej klatce':'Piwnice (komórki lokatorskie) na −1';
   q('#g-kls-f').hidden=K===1&&q('#g-num').value!=='kl';
   q('#g-grid-f').hidden=!q('#g-vary').checked;
   q('#g-prefix-f').hidden=q('#g-num').value==='kl';q('#g-num-row').style.gridTemplateColumns=q('#g-num').value==='kl'?'1fr':'';
 }
 function genInput(el,t){
   const g=el._g;if(!g||!t||!t.dataset)return;
-  if(t.dataset.perk!=null){const i=+t.dataset.perk;g.perK[i]=clampN(t.value,0,40,0);el.querySelectorAll(`[data-g^="${i}|"]`).forEach(inp=>{if(!g.edited.has(inp.dataset.g))inp.value=g.perK[i]})}
+  if(t.dataset.kuk!=null){g.kuK[+t.dataset.kuk]=clampN(t.value,0,200,0)}
+  else if(t.dataset.perk!=null){const i=+t.dataset.perk;g.perK[i]=clampN(t.value,0,40,0);el.querySelectorAll(`[data-g^="${i}|"]`).forEach(inp=>{if(!g.edited.has(inp.dataset.g))inp.value=g.perK[i]})}
   else if(t.dataset.g!=null){g.grid[t.dataset.g]=clampN(t.value,0,40,0);g.edited.add(t.dataset.g)}
 }
-function genRead(el){const q=x=>el.querySelector(x),n=(x,min,max,d)=>clampN(q(x).value,min,max,d),g=el._g||{perK:[4],grid:{},edited:new Set()};
+function genRead(el){const q=x=>el.querySelector(x),n=(x,min,max,d)=>clampN(q(x).value,min,max,d),g=el._g||{perK:[4],kuK:[0],grid:{},edited:new Set()};
   const K=n('#g-kl',1,8,1),above=n('#g-above',1,40,4),vary=q('#g-vary').checked,perK=[],grid={};
   for(let i=0;i<K;i++){perK.push(g.perK[i]??4);for(let l=0;l<above;l++){const key=i+'|'+l;grid[key]=vary&&g.edited.has(key)?g.grid[key]:perK[i]}}
   return {below:n('#g-below',0,5,0),above,kl:K,kls:q('#g-kls').value,perK,grid,prefix:q('#g-prefix').value.trim(),num:q('#g-num').value,common:q('#g-common').checked,
-    gar:q('#g-gar').value,garn:n('#g-garn',1,300,20),ku:n('#g-ku',0,200,0),kf:q('#g-kf').checked,kfn:n('#g-kfn',1,50,2)}}
+    gar:q('#g-gar').value,garn:n('#g-garn',1,300,20),kuK:Array.from({length:K},(_,i)=>g.kuK[i]??0),kf:q('#g-kf').checked,kfn:n('#g-kfn',1,50,2)}}
 function genBuild(pid,o){
   const items=[],now=Date.now(),K=o.kl||1,labels=genLabels(K,o.kls),kls=K>1?labels:[''];
   let n=1,gn=1,kn=1,flats=0;const fids={},ord={},ranges=[];
@@ -1144,7 +1149,10 @@ function genBuild(pid,o){
     else if(o.gar==='indiv')for(let i=0;i<o.garn;i++)addU(l,'G'+(gn++),'garage','');
     if(o.common&&K===1)addU(l,'Klatka schodowa','common','');
   }
-  if(o.below>0)for(const k of kls)for(let i=0;i<o.ku;i++)addU(-1,'K'+(kn++),'storage',k);
+  const sm=kls.map(()=>1),storageRanges=kls.map(()=>({first:'',last:'',cnt:0}));
+  const storName=i=>{if(o.num!=='kl')return 'K'+(kn++);const lab=kls[i]||labels[0];kn++;return /^\d+$/.test(lab)?`K${lab}.${sm[i]++}`:`K${lab}${sm[i]++}`};
+  const addS=(l,i)=>{const nm=storName(i),r=storageRanges[i];if(!r.first)r.first=nm;r.last=nm;r.cnt++;addU(l,nm,'storage',kls[i])};
+  if(o.below>0)kls.forEach((k,i)=>{for(let x=0;x<(o.kuK[i]??0);x++)addS(-1,i)});
   // flats go klatka by klatka, floor by floor; "od klatki" restarts in every klatka: A1, A2… / 1.1, 1.2…
   kls.forEach((k,i)=>{
     const lab=k||labels[0],numeric=/^\d+$/.test(lab);let m=1,first='',last='',cnt=0;
@@ -1152,21 +1160,21 @@ function genBuild(pid,o){
       const per=o.grid[i+'|'+l]??o.perK[i]??0;
       for(let j=1;j<=per;j++){const nm=o.num==='kl'?(numeric?`${lab}.${m++}`:`${lab}${m++}`):o.num==='floor'?`${o.prefix}${l}.${j}`:`${o.prefix}${n++}`;if(!first)first=nm;last=nm;cnt++;flats++;addU(l,nm,'flat',k)}
       if(o.common)addU(l,'Klatka schodowa','common',k);
-      if(o.kf)for(let x=0;x<o.kfn;x++)addU(l,'K'+(kn++),'storage',k);
+      if(o.kf)for(let x=0;x<o.kfn;x++)addS(l,i);
     }
     ranges.push({k:lab,first,last,cnt});
   });
-  return {items,ranges,first:ranges.length?ranges[0].first:'',last:ranges.length?ranges[ranges.length-1].last:'',flats,garages:gn-1,storages:kn-1,floors:o.below+o.above,klatki:K>1?labels:[]};
+  return {items,ranges,first:ranges.length?ranges[0].first:'',last:ranges.length?ranges[ranges.length-1].last:'',flats,garages:gn-1,storages:kn-1,storageRanges,floors:o.below+o.above,klatki:K>1?labels:[]};
 }
 function genPreview(el){
   genSync(el);
   const o=genRead(el),g=genBuild('x',o),q=x=>el.querySelector(x);
-  q('#g-under').hidden=o.below===0;q('#g-garn-f').hidden=o.gar!=='indiv';q('#g-kfn-f').hidden=!o.kf;
+  q('#g-under').hidden=o.below===0;q('#g-garn-f').hidden=o.gar!=='indiv';q('#g-gar-row').style.gridTemplateColumns=o.gar==='indiv'?'':'1fr';q('#g-kfn-f').hidden=!o.kf;
   const fl=(c)=>`${c} ${plural(c,'mieszkanie','mieszkania','mieszkań')}`;
   const parts=g.klatki.length?[g.ranges.map(r=>`klatka ${r.k}: ${fl(r.cnt)}${r.cnt?` (${r.first} – ${r.last})`:''}`).join('; ')]:[`${fl(g.flats)}${g.flats?` (${g.first} – ${g.last})`:''}`];
   if(o.below&&o.gar==='hall')parts.push('hala garażowa');
   if(g.garages)parts.push(`${g.garages} ${plural(g.garages,'garaż','garaże','garaży')} (G1 – G${g.garages})`);
-  if(g.storages)parts.push(`${g.storages} ${plural(g.storages,'komórka','komórki','komórek')} (K1 – K${g.storages})`);
+  if(g.storages)parts.push(o.num==='kl'||g.klatki.length?`piwnice i komórki: ${g.storageRanges.map((r,i)=>r.cnt?`${g.klatki.length?'kl. '+g.klatki[i]+' ':''}${r.cnt} (${r.first} – ${r.last})`:'').filter(Boolean).join(', ')}`:`${g.storages} ${plural(g.storages,'komórka','komórki','komórek')} (K1 – K${g.storages})`);
   q('#g-prev').textContent=`Powstanie ${g.floors} ${plural(g.floors,'kondygnacja','kondygnacje','kondygnacji')}${g.klatki.length?`, ${g.klatki.length} ${plural(g.klatki.length,'klatka','klatki','klatek')} i razem ${fl(g.flats)}`:''}: ${parts.join(', ')}.`;
 }
 function genWire(el){genPreview(el);el.addEventListener('input',e=>{genInput(el,e.target);genPreview(el)});el.addEventListener('change',e=>{genInput(el,e.target);genPreview(el)})}
