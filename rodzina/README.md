@@ -6,12 +6,16 @@ Pod adresem GitHub Pages (https://kokos2194.github.io/smieci/rodzina/) działa *
 
 ## Co robi
 
-Na dole jest pasek do obsługi jednym kciukiem: z lewej Twoje kółko z ustawieniami, w środku przełącznik **Sprawy / Kalendarz** (z liczbą nowych spraw), z prawej **+** (nowa sprawa albo nowy wpis w kalendarzu). Kolory oznaczają tylko osoby: każda osoba ma swój kolor i inicjał, więc od razu widać, kogo dotyczy sprawa albo wpis.
+Na dole jest pasek do obsługi jednym kciukiem: z lewej Twoje kółko z ustawieniami, w środku przełącznik **Sprawy / Kalendarz** (z liczbą nowych spraw), potem ikonka **planów zajęć** dzieci i **+** (nowa sprawa albo nowy wpis w kalendarzu). Kolory oznaczają tylko osoby: każda osoba ma swój kolor i inicjał, więc od razu widać, kogo dotyczy sprawa albo wpis.
 
+Ekran główny mieści się na jednym ekranie telefonu i ma trzy pola:
+- **Ty masz do załatwienia:** Twoje otwarte sprawy, najpilniejsze na górze (termin, potem nowe). Kółko z lewej odhacza sprawę jako załatwioną, a niebieska kropka oznacza sprawę jeszcze nieprzeczytaną.
+- **Dziś w kalendarzu:** dzisiejsze wpisy z godziną i osobą.
+- **Reszta rodziny:** stałe pole z każdą osobą, liczbą jej spraw i najpilniejszą z nich. Dotknięcie osoby otwiera jej sprawy: co ma do załatwienia, o co prosi Ciebie (albo, na Twojej stronie, co zleciłeś innym) i zwinięte załatwione. Jest tam też przycisk „Zleć Joli”/„Zleć Kacprowi”.
+
+Dwa górne pola przewijają się, gdy wpisów jest więcej. Lupa u góry szuka w sprawach i notatkach.
 
 - **Sprawy:** „Mamo, umów mnie do dentysty”, „Kończą się szczepienia Prota”.
-  - Lista pokazuje dwie grupy: **Do mnie** (ktoś czegoś ode mnie chce) i **Zleciłem/Zleciłam** (ja poprosiłem kogoś). Na każdej karcie jest na górze osoba, np. „Kacper → Rodzice” albo „Ty → Jola”, a z lewej pasek w jej kolorze.
-  - Filtr osób („Wszyscy / Jola / Kacper…”) zostawia tylko sprawy z tą osobą. Pod listą są zwinięte **Inne sprawy rodziny** (widoczne dla wszystkich) i **Załatwione**. Lupa otwiera wyszukiwanie w sprawach i notatkach.
   - Adresatem może być jedna osoba, kilka osób albo grupa: **Rodzice**, **Dzieci**, **Wszyscy**. Można też zapisać sprawę „dla siebie”.
   - Pod sprawą jest wątek notatek ze zdjęciami, plikami i skanami.
   - Status to *Nowa → W toku → Załatwione* (z konfetti). Gdy adresat odpisze, sprawa sama przechodzi na „W toku”.
@@ -19,7 +23,7 @@ Na dole jest pasek do obsługi jednym kciukiem: z lewej Twoje kółko z ustawien
   - Ikonka **łańcuszka** u góry sprawy kopiuje link do sprawy, który można wkleić w maila albo SMS.
 - **Przypomnienia:** każdy ustawia je sobie i, jeśli chce, także innym osobom. Mają szybkie terminy: za godzinę, jutro 9:00, dzień przed wizytą i inne. Przycisk **Szturchnij** wysyła powiadomienie jeszcze raz.
 - **Kalendarz:** widok miesiąca w prostokątach. Każdy wpis zaczyna się kółkiem z inicjałem osoby (K, H, JP…), a wyjazd jest paskiem w jej kolorze przez kilka dni. Wpisy całej rodziny są szare, polskie święta na czerwono. Filtr osób pokazuje tylko wpisy danej osoby i całej rodziny. Pod miesiącem jest lista wybranego dnia (z przyciskiem „Dodaj”) i **Najbliższe** wpisy pogrupowane po dniach, z osobami przy każdym wpisie. Przesunięcie palcem zmienia miesiąc. Wpis może być powiązany ze sprawą.
-- **Plany zajęć:** dwa kafelki na górze listy spraw. Plan to zdjęcie albo skan, przybliżany palcami. Może mieć kilka stron.
+- **Plany zajęć:** ikonka obok **+** na dolnym pasku (przy jednym planie otwiera go od razu, przy kilku pokazuje wybór). Plan to zdjęcie albo skan, przybliżany palcami. Może mieć kilka stron.
 - **Skaner:** zdjęcie kartki → aplikacja sama znajduje rogi (można je poprawić palcem z lupą) → prostuje → filtr „Dokument” (czarno-biały i ostry), „Kolor” albo „Oryginał” → kilka stron → jeden PDF.
 - **Powiadomienia push i plakietka:** przy nowej sprawie, notatce, zmianie statusu, nowym terminie, szturchnięciu i o godzinie przypomnienia. Liczba na ikonie to liczba spraw z czymś nowym.
   - **iPhone:** liczba pojawia się na ikonie, gdy Rodzina jest otwierana z ekranu początkowego i powiadomienia są włączone.
