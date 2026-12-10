@@ -28,7 +28,7 @@
   --sky-top:#CFE6FF; --sky-mid:#E6F1FE; --earth-dark:#7A5A3A; --earth-light:#CDAE84; --under:#F1ECE4;
   --st-open-a:#FFF3F3; --st-open-b:#FCE1E2; --st-done-a:#EEFBF3; --st-done-b:#D9F2E5; --st-info-a:#F0F5FF; --st-info-b:#E0E9FE;
   --seg-bg:#E8EDF5; --tag-bg:#FFF1DE; --tag-ink:#B45309;
-  --todo:#E8891C; --todo-ink:#B4610B; --st-todo-a:#FFF6EA; --st-todo-b:#FDE9CF; --todo-soft:#FFF1DF;
+  --todo:#E8891C; --todo-ink:#B4610B; --st-todo-a:#FFF6EA; --st-todo-b:#FDE9CF; --todo-soft:#FFF1DF; --vline:rgba(22,32,43,.28);
   --f-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:light;
@@ -43,7 +43,7 @@
   --sky-top:#1B2B44; --sky-mid:#131C29; --earth-dark:#5A4430; --earth-light:#8B7154; --under:#1D1A16;
   --st-open-a:#33191C; --st-open-b:#2A1518; --st-done-a:#15301F; --st-done-b:#11261A; --st-info-a:#1A2540; --st-info-b:#151E33;
   --seg-bg:#1F2833; --tag-bg:#3A2A12; --tag-ink:#F5B65A;
-  --todo:#F29A3A; --todo-ink:#F7B46A; --st-todo-a:#33240F; --st-todo-b:#2A1E0D; --todo-soft:#33240F; color-scheme:dark}}
+  --todo:#F29A3A; --todo-ink:#F7B46A; --st-todo-a:#33240F; --st-todo-b:#2A1E0D; --todo-soft:#33240F; --vline:rgba(231,236,242,.3); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0F141A; --surface:#18202A; --surface-2:#1F2833; --ink:#E7ECF2; --ink-2:#9AA8B8; --line:#2C3744;
   --accent:#6E9BFF; --accent-ink:#0A1226; --accent-soft:#1C2A48;
@@ -54,7 +54,7 @@
   --sky-top:#1B2B44; --sky-mid:#131C29; --earth-dark:#5A4430; --earth-light:#8B7154; --under:#1D1A16;
   --st-open-a:#33191C; --st-open-b:#2A1518; --st-done-a:#15301F; --st-done-b:#11261A; --st-info-a:#1A2540; --st-info-b:#151E33;
   --seg-bg:#1F2833; --tag-bg:#3A2A12; --tag-ink:#F5B65A;
-  --todo:#F29A3A; --todo-ink:#F7B46A; --st-todo-a:#33240F; --st-todo-b:#2A1E0D; --todo-soft:#33240F; color-scheme:dark}
+  --todo:#F29A3A; --todo-ink:#F7B46A; --st-todo-a:#33240F; --st-todo-b:#2A1E0D; --todo-soft:#33240F; --vline:rgba(231,236,242,.3); color-scheme:dark}
 /* one colour per trade: icons in the form, chips, the defect list and the report table */
 [data-cat=okna]{--c:#3B82F6}[data-cat=drzwi]{--c:#A16207}[data-cat=elektryka]{--c:#E5A50A}[data-cat=hydraulika]{--c:#0891B2}
 [data-cat=ogrzewanie]{--c:#EF4444}[data-cat=wentylacja]{--c:#14B8A6}[data-cat=tynki]{--c:#78716C}[data-cat=malowanie]{--c:#A855F7}
@@ -347,9 +347,12 @@ table.gen input{width:58px;min-height:40px;padding:6px 4px;text-align:center;fon
 .stat.todo b{color:var(--todo-ink)}
 .u.st-todo{background-color:var(--todo-soft)}
 .u.raw{padding-bottom:30px}
+/* raw mode: a thin line drawn inside each cell's right edge, so a tinted neighbour cannot paint over it */
+.u.raw,.u.na{box-shadow:inset -1px 0 0 var(--vline),0 1px 0 var(--line)}
+.u.raw.kst,.u.na.kst{box-shadow:inset 4px 0 0 var(--ink),inset -1px 0 0 var(--vline),0 1px 0 var(--line)}
 .u.na{cursor:default;opacity:.55}
 .u.na:hover .u-n{color:inherit}
-.dots{position:absolute;left:5px;bottom:7px;display:flex;gap:3px}
+.dots{position:absolute;left:6px;bottom:7px;display:flex;gap:3px}
 .dots i{width:18px;height:18px;border-radius:9px;display:grid;place-items:center;font:700 11px/1 var(--f-display);font-style:normal;color:#fff;background:var(--c)}
 .dots i.z{background:transparent;box-shadow:inset 0 0 0 2px var(--c);color:transparent;opacity:.45}
 .dots .g,.pl.g,.legend .l-g,.rl-i.s-ok{--c:var(--done)} .dots .r,.pl.r,.legend .l-r,.rl-i.s-fix{--c:var(--open)} .dots .o,.pl.o,.legend .l-o,.rl-i.s-todo{--c:var(--todo)}
@@ -979,7 +982,7 @@ function buildingHtml(p,fl){
   for(const b of blocks)if(!b.wr&&!b.wg){b.wf=1;b.wr=1}
   let T=blocks.reduce((a,b)=>a+b.wr+b.wg,0);if(T<need){const lb=blocks[blocks.length-1];lb.wf+=need-T;lb.wr+=need-T;T=need}
   // storage columns are narrow: they only mark that the floor has storage rooms
-  const cw=S.mode==='raw'?66:56;
+  const cw=S.mode==='raw'?72:56;
   const cols=blocks.map(b=>[b.wr?`repeat(${b.wr},minmax(${cw}px,1fr))`:'',b.wg?`repeat(${b.wg},minmax(36px,.6fr))`:''].join(' ')).join(' ');
   const minw=54+blocks.reduce((a,b)=>a+b.wr*cw+b.wg*36,0);
   const head=kl.length?`<div class="kl-head"><span></span>${blocks.map((b,i)=>b.k?`<button class="${i?'kst':''}" style="grid-column:span ${b.wr+b.wg}" data-act="kl" data-k="${esc(sel===b.k?'all':b.k)}">${esc(kLabel(b.k))}</button>`:`<span class="${i?'kst':''}" style="grid-column:span ${b.wr+b.wg}"></span>`).join('')}</div>`:'';
