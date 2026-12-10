@@ -11,7 +11,9 @@ header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 
-const KINDS = ['projects', 'floors', 'units', 'defects'];
+const KINDS = ['projects', 'floors', 'units', 'defects', 'checks'];
+// what every signed-in person may change: defects (final inspection) and checklist points (raw-state inspection)
+const WORK_KINDS = ['defects', 'checks'];
 const TOKEN_DAYS = 120;
 const MAX_DOC = 65536;
 const MAX_PHOTO = 12 * 1024 * 1024;
@@ -82,6 +84,7 @@ $db->exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
 $db->exec('CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, login TEXT NOT NULL UNIQUE COLLATE NOCASE, name TEXT NOT NULL, pass TEXT NOT NULL, role TEXT NOT NULL DEFAULT \'user\', active INTEGER NOT NULL DEFAULT 1, created_at INTEGER)');
 $db->exec('CREATE TABLE IF NOT EXISTS tokens (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL, created_at INTEGER)');
 $db->exec('CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, user_id INTEGER, kind TEXT, doc_id TEXT, action TEXT, info TEXT)');
+$db->exec('CREATE INDEX IF NOT EXISTS audit_doc ON audit (doc_id)');
 $db->exec('CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, ext TEXT NOT NULL, size INTEGER, user_id INTEGER, at INTEGER)');
 $db->exec("INSERT OR IGNORE INTO meta (k, v) VALUES ('seq', '0')");
 
@@ -243,14 +246,15 @@ try {
             $seq = (int) $db->query("SELECT v FROM meta WHERE k = 'seq'")->fetchColumn();
             $get = $db->prepare('SELECT data, deleted FROM docs WHERE kind = ? AND id = ?');
             $put = $db->prepare('INSERT OR REPLACE INTO docs (kind, id, data, deleted, seq, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?)');
+            $lastEdit = $db->prepare("SELECT id, at FROM audit WHERE doc_id = ? AND kind = 'checks' AND user_id = ? AND action = 'edit' ORDER BY id DESC LIMIT 1");
             $applied = 0;
             $denied = [];
             foreach ($ops as $op) {
                 $kind = $op['kind'] ?? '';
                 $id = $op['id'] ?? '';
                 if (!in_array($kind, KINDS, true) || !validId($id)) continue;
-                // the building (projects, floors, units) is changed only by administrators; inspectors work on defects
-                if ($kind !== 'defects' && !$isAdmin) {
+                // the building (projects, floors, units) is changed only by administrators; inspectors work on defects and checklists
+                if (!in_array($kind, WORK_KINDS, true) && !$isAdmin) {
                     $denied[] = ['kind' => $kind, 'id' => $id];
                     continue;
                 }
@@ -291,6 +295,20 @@ try {
                     }
                     $data['updatedBy'] = $me['name'];
                 }
+                // a checklist point: who set its current status (OK / do poprawy) and when it was first touched
+                $prevSt = is_array($prev) ? (string) ($prev['status'] ?? '') : '';
+                $st = (string) ($data['status'] ?? '');
+                if ($kind === 'checks') {
+                    $data['createdBy'] = is_array($prev) ? ($prev['createdBy'] ?? $me['name']) : $me['name'];
+                    if ($st !== $prevSt || !is_array($prev)) {
+                        $data['by'] = $st !== '' ? $me['name'] : null;
+                        $data['byId'] = $st !== '' ? $me['id'] : null;
+                    } else {
+                        $data['by'] = $prev['by'] ?? null;
+                        $data['byId'] = $prev['byId'] ?? null;
+                    }
+                    $data['updatedBy'] = $me['name'];
+                }
                 $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 if ($json === false || strlen($json) > MAX_DOC) continue;
                 $put->execute([$kind, $id, $json, 0, $seq, now_ms(), $me['id']]);
@@ -298,7 +316,25 @@ try {
                 if ($kind === 'defects' && is_array($prev) && empty($prev['done']) !== empty($data['done'])) {
                     $action = empty($data['done']) ? 'reopen' : 'done';
                 }
-                audit($db, $me['id'], $kind, $id, $action, (string) ($data['title'] ?? $data['name'] ?? ''));
+                $info = (string) ($data['title'] ?? $data['name'] ?? '');
+                if ($kind === 'checks') {
+                    if ($st !== $prevSt) $action = $st === '' ? 'clear' : ($st === 'fix' ? 'fix' : 'ok');
+                    $get->execute(['units', (string) ($data['unitId'] ?? '')]);
+                    $u = $get->fetch();
+                    $un = $u && !(int) $u['deleted'] ? (json_decode((string) $u['data'], true)['name'] ?? '') : '';
+                    if ($un !== '') $info = $un . ': ' . $info;
+                }
+                // notes are saved while typing: one person's edits of one point within 10 minutes make one history entry
+                $merged = false;
+                if ($kind === 'checks' && $action === 'edit') {
+                    $lastEdit->execute([$id, $me['id']]);
+                    $l = $lastEdit->fetch();
+                    if ($l && now_ms() - (int) $l['at'] < 600000) {
+                        $db->prepare('UPDATE audit SET at = ?, info = ? WHERE id = ?')->execute([now_ms(), u_cut($info, 300), $l['id']]);
+                        $merged = true;
+                    }
+                }
+                if (!$merged) audit($db, $me['id'], $kind, $id, $action, $info);
                 $applied++;
             }
             $db->prepare("UPDATE meta SET v = ? WHERE k = 'seq'")->execute([(string) $seq]);
