@@ -28,6 +28,7 @@
   --sky-top:#CFE6FF; --sky-mid:#E6F1FE; --earth-dark:#7A5A3A; --earth-light:#CDAE84; --under:#F1ECE4;
   --st-open-a:#FFF3F3; --st-open-b:#FCE1E2; --st-done-a:#EEFBF3; --st-done-b:#D9F2E5; --st-info-a:#F0F5FF; --st-info-b:#E0E9FE;
   --seg-bg:#E8EDF5; --tag-bg:#FFF1DE; --tag-ink:#B45309;
+  --todo:#E8891C; --todo-ink:#B4610B; --st-todo-a:#FFF6EA; --st-todo-b:#FDE9CF; --todo-soft:#FFF1DF;
   --f-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:light;
@@ -41,7 +42,8 @@
   --card-shadow:0 1px 2px rgba(0,0,0,.45),0 8px 22px rgba(0,0,0,.35); --tile-shadow:0 1px 2px rgba(0,0,0,.45),0 4px 12px rgba(0,0,0,.3);
   --sky-top:#1B2B44; --sky-mid:#131C29; --earth-dark:#5A4430; --earth-light:#8B7154; --under:#1D1A16;
   --st-open-a:#33191C; --st-open-b:#2A1518; --st-done-a:#15301F; --st-done-b:#11261A; --st-info-a:#1A2540; --st-info-b:#151E33;
-  --seg-bg:#1F2833; --tag-bg:#3A2A12; --tag-ink:#F5B65A; color-scheme:dark}}
+  --seg-bg:#1F2833; --tag-bg:#3A2A12; --tag-ink:#F5B65A;
+  --todo:#F29A3A; --todo-ink:#F7B46A; --st-todo-a:#33240F; --st-todo-b:#2A1E0D; --todo-soft:#33240F; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0F141A; --surface:#18202A; --surface-2:#1F2833; --ink:#E7ECF2; --ink-2:#9AA8B8; --line:#2C3744;
   --accent:#6E9BFF; --accent-ink:#0A1226; --accent-soft:#1C2A48;
@@ -51,7 +53,8 @@
   --card-shadow:0 1px 2px rgba(0,0,0,.45),0 8px 22px rgba(0,0,0,.35); --tile-shadow:0 1px 2px rgba(0,0,0,.45),0 4px 12px rgba(0,0,0,.3);
   --sky-top:#1B2B44; --sky-mid:#131C29; --earth-dark:#5A4430; --earth-light:#8B7154; --under:#1D1A16;
   --st-open-a:#33191C; --st-open-b:#2A1518; --st-done-a:#15301F; --st-done-b:#11261A; --st-info-a:#1A2540; --st-info-b:#151E33;
-  --seg-bg:#1F2833; --tag-bg:#3A2A12; --tag-ink:#F5B65A; color-scheme:dark}
+  --seg-bg:#1F2833; --tag-bg:#3A2A12; --tag-ink:#F5B65A;
+  --todo:#F29A3A; --todo-ink:#F7B46A; --st-todo-a:#33240F; --st-todo-b:#2A1E0D; --todo-soft:#33240F; color-scheme:dark}
 /* one colour per trade: icons in the form, chips, the defect list and the report table */
 [data-cat=okna]{--c:#3B82F6}[data-cat=drzwi]{--c:#A16207}[data-cat=elektryka]{--c:#E5A50A}[data-cat=hydraulika]{--c:#0891B2}
 [data-cat=ogrzewanie]{--c:#EF4444}[data-cat=wentylacja]{--c:#14B8A6}[data-cat=tynki]{--c:#78716C}[data-cat=malowanie]{--c:#A855F7}
@@ -326,6 +329,71 @@ table.gen input{width:58px;min-height:40px;padding:6px 4px;text-align:center;fon
 .preview{margin:0;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:14.5px}
 .txtout{width:100%;min-height:240px;font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
 
+/* raw-state check (stan surowy): mode chooser, three count circles per flat, the checklist */
+.modes{display:flex;flex-direction:column;gap:12px}
+.mode-c{display:flex;align-items:center;gap:14px;width:100%;padding:18px 12px 18px 16px;border:0;border-radius:18px;background:var(--surface);box-shadow:var(--card-shadow);text-align:left}
+.mode-c:hover{box-shadow:var(--card-shadow),0 0 0 2px var(--accent-soft)}
+.mode-c>.ic:first-child{width:52px;height:52px;padding:11px;border-radius:15px;color:#fff;background:var(--c)}
+.mode-c.raw{--c:#6B7785} .mode-c.fin{--c:var(--accent)}
+.mode-c>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mode-c b{font:600 21px/1.15 var(--f-display)}
+.mode-c small{font-size:14px;line-height:1.35;color:var(--ink-2)}
+.mode-c em{font-style:normal;font-size:13.5px;font-weight:600;margin-top:3px}
+.mode-c>.ic:last-child{color:var(--ink-2)}
+.seg.mode{background:var(--seg-bg)}
+.seg.mode button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.seg.mode .ic{width:19px;height:19px}
+.stat.todo{background:linear-gradient(160deg,var(--st-todo-a),var(--st-todo-b))}
+.stat.todo b{color:var(--todo-ink)}
+.u.st-todo{background-color:var(--todo-soft)}
+.u.raw{padding-bottom:30px}
+.u.na{cursor:default;opacity:.55}
+.u.na:hover .u-n{color:inherit}
+.dots{position:absolute;left:5px;bottom:7px;display:flex;gap:3px}
+.dots i{width:18px;height:18px;border-radius:9px;display:grid;place-items:center;font:700 11px/1 var(--f-display);font-style:normal;color:#fff;background:var(--c)}
+.dots i.z{background:transparent;box-shadow:inset 0 0 0 2px var(--c);color:transparent;opacity:.45}
+.dots .g,.pl.g,.legend .l-g,.rl-i.s-ok{--c:var(--done)} .dots .r,.pl.r,.legend .l-r,.rl-i.s-fix{--c:var(--open)} .dots .o,.pl.o,.legend .l-o,.rl-i.s-todo{--c:var(--todo)}
+.legend .l-g,.legend .l-r,.legend .l-o{border-radius:50%;border:0;background:var(--c)}
+.legend .l-todo{background:var(--todo-soft);border-color:var(--todo)}
+.rsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:7px;row-gap:1px;padding:9px 12px 10px;border-radius:14px;background:var(--surface);box-shadow:var(--tile-shadow)}
+.pl i{width:14px;height:14px;border-radius:7px;background:var(--c)}
+.pl b{font:600 24px/1.1 var(--f-display)}
+.pl span{grid-column:1/-1;font-size:13px;line-height:1.2;color:var(--ink-2)}
+.chk{display:flex;flex-direction:column;gap:10px}
+.ck-i{background:var(--surface);border-radius:18px;box-shadow:var(--card-shadow);overflow:hidden;scroll-margin:80px 0 100px}
+.ck-i.s-ok{box-shadow:inset 5px 0 0 var(--done),var(--card-shadow)}
+.ck-i.s-fix{box-shadow:inset 5px 0 0 var(--open),var(--card-shadow)}
+.ck-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:8px;padding:10px 8px 10px 14px}
+.ck-n,.ck-x{padding-top:10px}
+.ck-n{min-width:22px;font:700 17px/1.3 var(--f-display);color:var(--ink-2)}
+.ck-t{font-weight:600;font-size:16.5px;line-height:1.3;overflow-wrap:anywhere}
+.ck-m{margin-top:2px;font-size:12.5px;color:var(--ink-2)}
+.s-ok .ck-m{color:var(--done-ink)} .s-fix .ck-m{color:var(--open-ink)}
+.ck-bs{display:flex;gap:2px}
+.ck-b{display:flex;flex-direction:column;align-items:center;gap:4px;width:58px;padding:2px 0;border:0;background:none;font:600 11.5px/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.03em;color:var(--ink-2);text-align:center}
+.ck-b i{width:40px;height:40px;border-radius:11px;border:2.5px solid var(--c);display:grid;place-items:center;background:color-mix(in srgb,var(--c) 7%,var(--surface));color:#fff}
+.ck-b i .ic{width:24px;height:24px;stroke-width:3}
+.ck-b.ok{--c:var(--done)} .ck-b.fix{--c:var(--open)}
+.ck-b[aria-pressed="true"] i{background:var(--c)}
+.ck-b[aria-pressed="true"]{color:var(--c)}
+.ck-more{display:flex;flex-direction:column;gap:10px;padding:12px 14px 14px;border-top:1px dashed color-mix(in srgb,var(--open) 40%,var(--line));background:color-mix(in srgb,var(--open-soft) 55%,var(--surface))}
+.ck-more.drop{animation:drop .24s ease-out}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}}
+.ck-more .ph{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
+.ph-o{display:block;width:100%;height:100%;padding:0;border:0;background:none}
+.ph-x.armed{width:auto;padding:0 10px;background:var(--open);font-weight:600;font-size:13px}
+.rl{display:flex;flex-direction:column;background:var(--surface);border-radius:18px;box-shadow:var(--card-shadow);overflow:hidden}
+.rl-i{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.rl-i:last-child{border-bottom:0}
+.rl-i>i{width:14px;height:14px;margin-top:4px;border-radius:7px;background:var(--c)}
+.rl-i b{font-weight:600}
+.rl-i .thumbs{grid-column:auto}
+.rl-i .d-m.ok{color:var(--done-ink)} .rl-i .d-m.fix{color:var(--open-ink)}
+.seg.st4 button{flex:auto;white-space:nowrap;padding:0 8px}
+.mx.raw td:first-child{display:table-cell;white-space:normal;min-width:150px;max-width:200px;line-height:1.25}
+@media (prefers-reduced-motion:reduce){.ck-more.drop{animation:none}}
+
 /* lightbox, toast */
 .lb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:calc(56px + env(safe-area-inset-top,0px)) 8px calc(56px + env(safe-area-inset-bottom,0px))}
 .lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px}
@@ -386,6 +454,8 @@ const UI={
   share:'<path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12"/>',
   down:'<path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M4 19.5h16"/>',
   upload:'<path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M4 19.5h16"/>',
+  square:'<path d="M4 3h4.5v12.5H21V20H4z"/><path d="M8.5 6.5H6.5M8.5 10H6.5M8.5 13.5H7M12 15.5v-2M15.5 15.5v-2M19 15.5v-2"/>',
+  clip:'<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M9 6h6"/><path d="m8.5 12 2 2 4-4M8.5 17h7"/>',
 };
 const ART_BUILDING='<svg class="art" viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 82V18h72v64"/><path d="M18 18h84M24 34h72M24 50h72M24 66h72M60 18v64"/><path d="M4 82h112" stroke-width="3"/><path d="M8 88l6-6M20 88l6-6M32 88l6-6M44 88l6-6M56 88l6-6M68 88l6-6M80 88l6-6M92 88l6-6M104 88l6-6" stroke-width="1.2"/></svg>';
 
@@ -419,23 +489,32 @@ const CATS=[
 const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
 const ROOMS=['Salon','Pokój','Pokój 2','Pokój 3','Kuchnia','Łazienka','WC','Przedpokój','Garderoba','Balkon','Taras','Komórka','Klatka schodowa','Korytarz','Garaż','Elewacja'];
 const STATUS={open:'do poprawy',done:'poprawione',all:'wszystkie'};
+/* raw-state checklist (kontrola stanu surowego): one doc per flat and point, id = unitId_key */
+const RAW=[['sciany','Wymiary ścianek działowych'],['drzwi_sz','Szerokość otworów drzwiowych'],['drzwi_wys','Wysokość otworów drzwiowych'],['laz_katy','Kąty w łazience'],['laz_pion','Pion ścian w łazience'],['laz_sufit','Równoległość sufitu i podłogi w łazience'],['kuch_katy','Kąty w aneksie kuchennym'],['kuch_pion','Piony w aneksie kuchennym'],['katy','Pozostałe kąty i płaszczyzny ścian'],['cokoly','Płaszczyzny na wysokości cokołów'],['posadzka','Poziom posadzki'],['narozniki','Brak zaokrąglonych narożników w posadzce'],['inne','Inne']].map(([k,t],i)=>({k,t,n:i+1}));
+const RAWK=new Map(RAW.map(x=>[x.k,x]));
+const RSTAT={fix:'do poprawy',ok:'OK',todo:'nie sprawdzono',all:'wszystkie'};
+const MODES={raw:'Kontrola stanu surowego',final:'Odbiór końcowy'};
 
 /* ---------- environment & prefs ---------- */
 const Env={artifact:!!(window.claude&&typeof window.claude.use==='function'),downloads:null,assets:false};
 const Prefs={get(k,d){try{const v=localStorage.getItem('pu.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pu.'+k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- store ---------- */
-const KINDS=['projects','floors','units','defects'];
-const Store={mode:'loading',ready:false,note:'',readOnly:false,user:null,setup:false,users:null,data:{projects:new Map(),floors:new Map(),units:new Map(),defects:new Map()},urls:new Map()};
+const KINDS=['projects','floors','units','defects','checks'];
+/* kinds every signed-in person may change; the building itself is the administrator's */
+const WORK=new Set(['defects','checks']);
+const Store={mode:'loading',ready:false,note:'',readOnly:false,user:null,setup:false,users:null,data:{projects:new Map(),floors:new Map(),units:new Map(),defects:new Map(),checks:new Map()},urls:new Map()};
 let B=null;
 
+function idbBlocked(){toast('Zamknij inne otwarte karty z aplikacją, żeby dokończyć aktualizację.')}
 function idbReq(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 const LocalBackend={
   name:'local',
   async init(){
-    const open=indexedDB.open('protokol-usterek',1);
+    const open=indexedDB.open('protokol-usterek',2);
     open.onupgradeneeded=()=>{const d=open.result;[...KINDS,'photos','meta'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})})};
-    this.db=await idbReq(open);
+    open.onblocked=idbBlocked;
+    this.db=await idbReq(open);this.db.onversionchange=()=>{this.db.close();location.reload()};
     for(const k of KINDS){const rows=await idbReq(this.db.transaction(k).objectStore(k).getAll());Store.data[k]=new Map(rows.map(r=>[r.id,r]))}
     const seeded=await idbReq(this.db.transaction('meta').objectStore('meta').get('seeded'));
     return {firstRun:!seeded};
@@ -502,11 +581,11 @@ function outboxAll(){return new Promise((res,rej)=>{const out=[];const rq=Server
 const ServerBackend={
   name:'server',
   async init(){
-    const open=indexedDB.open('protokol-usterek-nas',1);
-    open.onupgradeneeded=()=>{const d=open.result;[...KINDS,'photos','meta'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});if(!d.objectStoreNames.contains('outbox'))d.createObjectStore('outbox',{autoIncrement:true})};
-    this.db=await idbReq(open);
+    const open=indexedDB.open('protokol-usterek-nas',2);let repull=false;open.onblocked=idbBlocked;
+    open.onupgradeneeded=e=>{const d=open.result;if(e.oldVersion>0&&e.oldVersion<2)repull=true;[...KINDS,'photos','meta'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});if(!d.objectStoreNames.contains('outbox'))d.createObjectStore('outbox',{autoIncrement:true})};
+    this.db=await idbReq(open);this.db.onversionchange=()=>{this.db.close();location.reload()};
     for(const k of KINDS){const rows=await idbReq(this.db.transaction(k).objectStore(k).getAll());Store.data[k]=new Map(rows.map(r=>[r.id,r]))}
-    const c=await this.tx('meta','readonly',x=>x.get('cursor'));Sync.cursor=c?c.v:0;
+    const c=await this.tx('meta','readonly',x=>x.get('cursor'));Sync.cursor=c&&!repull?c.v:0;
     await Sync.countPending();
   },
   tx(store,mode,fn){return idbReq(fn(this.db.transaction(store,mode).objectStore(store)))},
@@ -577,21 +656,45 @@ let IDX=null;
 function bump(){IDX=null}
 function idx(){
   if(IDX)return IDX;
-  const D=Store.data,floorsBy=new Map(),unitsBy=new Map(),defBy=new Map(),defByP=new Map();
+  const D=Store.data,floorsBy=new Map(),unitsBy=new Map(),defBy=new Map(),defByP=new Map(),chkBy=new Map(),chkByP=new Map();
   const push=(m,k,v)=>{let a=m.get(k);if(!a){a=[];m.set(k,a)}a.push(v)};
   for(const f of D.floors.values())push(floorsBy,f.projectId,f);
   for(const u of D.units.values())if(D.floors.has(u.floorId))push(unitsBy,u.floorId,u);
   for(const d of D.defects.values())if(D.units.has(d.unitId)){push(defBy,d.unitId,d);push(defByP,d.projectId,d)}
+  for(const c of D.checks.values()){const u=D.units.get(c.unitId);if(!u)continue;let m=chkBy.get(c.unitId);if(!m){m=new Map();chkBy.set(c.unitId,m)}m.set(c.item,c);push(chkByP,u.projectId,c)}
   for(const a of floorsBy.values())a.sort((x,y)=>(x.level-y.level)||cmp(x.name,y.name));
   for(const a of unitsBy.values())a.sort((x,y)=>((x.order||0)-(y.order||0))||cmp(x.name,y.name));
   for(const a of defBy.values())a.sort((x,y)=>(x.done-y.done)||((y.createdAt||0)-(x.createdAt||0)));
-  return IDX={floorsBy,unitsBy,defBy,defByP};
+  return IDX={floorsBy,unitsBy,defBy,defByP,chkBy,chkByP};
 }
 const floorsOf=pid=>idx().floorsBy.get(pid)||[];
 const unitsOf=fid=>idx().unitsBy.get(fid)||[];
 const defectsOfUnit=id=>idx().defBy.get(id)||[];
 const defectsOfProject=pid=>idx().defByP.get(pid)||[];
+const NOCHK=new Map();
+const checksOfUnit=id=>idx().chkBy.get(id)||NOCHK;
+const checksOfProject=pid=>idx().chkByP.get(pid)||[];
 const unitsOfProject=pid=>floorsOf(pid).flatMap(f=>unitsOf(f.id));
+const rawStatus=(u,k)=>{const c=checksOfUnit(u.id).get(k);return c&&c.status||''};
+/* counts over flats: points OK / to fix / not checked, flats fully checked, flats with no answer yet */
+function rawCounts(us){const o={ok:0,fix:0,todo:0,flats:us.length,full:0,none:0};for(const u of us){const m=checksOfUnit(u.id);let ok=0,fix=0;for(const it of RAW){const s=(m.get(it.k)||{}).status;if(s==='ok')ok++;else if(s==='fix')fix++}o.ok+=ok;o.fix+=fix;o.todo+=RAW.length-ok-fix;if(ok+fix===RAW.length)o.full++;else if(!ok&&!fix)o.none++}return o}
+function makeCheck(u,k,patch){
+  const prev=checksOfUnit(u.id).get(k),now=Date.now(),it=RAWK.get(k),who=Store.user?Store.user.name:'';
+  const c=Object.assign({id:u.id+'_'+k,projectId:u.projectId,floorId:u.floorId,unitId:u.id,item:k,title:it?it.t:k,status:'',note:'',photos:[],createdAt:now},prev||{},patch,{projectId:u.projectId,floorId:u.floorId,updatedAt:now});
+  if(!prev||('status' in patch&&patch.status!==prev.status)){c.at=now;if(who)c.by=who}
+  if(who){if(!prev)c.createdBy=who;c.updatedBy=who}
+  return c;
+}
+function saveCheck(u,k,patch){return persist('checks',makeCheck(u,k,patch))}
+/* notes are typed straight into the list: memory updates at once, the write waits until typing pauses */
+const notePut=new Map();
+function noteInput(t,flush){
+  const u=Store.data.units.get(S.unitId),k=t.dataset.note;if(!u||!k)return;const id=u.id+'_'+k,cur=Store.data.checks.get(id);
+  if(!cur||(cur.note||'')!==t.value){Store.data.checks.set(id,makeCheck(u,k,{note:t.value}));bump();if(!notePut.has(id))notePut.set(id,0)}
+  if(!notePut.has(id))return;clearTimeout(notePut.get(id));
+  const put=()=>{notePut.delete(id);const c=Store.data.checks.get(id);if(c)Promise.resolve().then(()=>B.put('checks',c)).catch(writeErr)};
+  if(flush)put();else notePut.set(id,setTimeout(put,700));
+}
 function counts(list){let o=0,d=0;for(const x of list)x.done?d++:o++;return {open:o,done:d,total:o+d}}
 /* klatki (staircases): project.klatki lists them in order, unit.klatka assigns a unit; '' = whole building */
 const AUX=new Set(['garage','storage']);
@@ -627,24 +730,26 @@ function writeErr(e){
   else if(c==='quota_exceeded')toast('Baza jest pełna. Usuń niepotrzebną budowę.');
   else toast('Nie udało się zapisać. Sprawdź połączenie.');
 }
-function persist(kind,obj){if(kind!=='defects'&&buildingLocked())return Promise.resolve();Store.data[kind].set(obj.id,obj);bump();scheduleRender();return Promise.resolve().then(()=>B.put(kind,obj)).catch(writeErr)}
+function persist(kind,obj){if(!WORK.has(kind)&&buildingLocked())return Promise.resolve();Store.data[kind].set(obj.id,obj);bump();scheduleRender();return Promise.resolve().then(()=>B.put(kind,obj)).catch(writeErr)}
 async function pool(tasks,n=4){let i=0;const run=async()=>{while(i<tasks.length){const t=tasks[i++];try{await t()}catch(e){console.warn(e)}}};await Promise.all(Array.from({length:Math.min(n,tasks.length)},run))}
 async function persistMany(items){
-  if(items.some(([k])=>k!=='defects')&&buildingLocked())return;
+  if(items.some(([k])=>!WORK.has(k))&&buildingLocked())return;
   for(const [k,o] of items)Store.data[k].set(o.id,o);bump();scheduleRender();
   let failed=null;await pool(items.map(([k,o])=>()=>Promise.resolve(B.put(k,o)).catch(e=>{failed=e})),4);if(failed)writeErr(failed);
 }
 async function removeMany(items,photos=[]){
-  if(items.some(([k])=>k!=='defects')&&buildingLocked())return;
+  if(items.some(([k])=>!WORK.has(k))&&buildingLocked())return;
   for(const [k,id] of items)Store.data[k].delete(id);bump();scheduleRender();
   let failed=null;await pool([...items.map(([k,id])=>()=>Promise.resolve(B.del(k,id)).catch(e=>{failed=e})),...photos.map(r=>()=>B.delPhoto(r))],4);if(failed)writeErr(failed);
 }
 function deleteDefects(ds){return removeMany(ds.map(d=>['defects',d.id]),ds.flatMap(d=>d.photos||[]))}
-function deleteUnit(u){const ds=defectsOfUnit(u.id);return removeMany([...ds.map(d=>['defects',d.id]),['units',u.id]],ds.flatMap(d=>d.photos||[]))}
-function deleteFloor(f){const us=unitsOf(f.id);const ds=us.flatMap(u=>defectsOfUnit(u.id));return removeMany([...ds.map(d=>['defects',d.id]),...us.map(u=>['units',u.id]),['floors',f.id]],ds.flatMap(d=>d.photos||[]))}
+// a unit goes with its defects and raw-state checks, and their photos
+const workOf=us=>{const ds=us.flatMap(u=>defectsOfUnit(u.id)),cs=us.flatMap(u=>[...checksOfUnit(u.id).values()]);return {items:[...ds.map(d=>['defects',d.id]),...cs.map(c=>['checks',c.id])],photos:[...ds,...cs].flatMap(x=>x.photos||[])}};
+function deleteUnit(u){const w=workOf([u]);return removeMany([...w.items,['units',u.id]],w.photos)}
+function deleteFloor(f){const us=unitsOf(f.id),w=workOf(us);return removeMany([...w.items,...us.map(u=>['units',u.id]),['floors',f.id]],w.photos)}
 function deleteProject(p){
-  const D=Store.data;const ds=[...D.defects.values()].filter(d=>d.projectId===p.id);const us=[...D.units.values()].filter(u=>u.projectId===p.id);const fs=[...D.floors.values()].filter(f=>f.projectId===p.id);
-  return removeMany([...ds.map(d=>['defects',d.id]),...us.map(u=>['units',u.id]),...fs.map(f=>['floors',f.id]),['projects',p.id]],ds.flatMap(d=>d.photos||[]));
+  const D=Store.data;const ds=[...D.defects.values()].filter(d=>d.projectId===p.id),cs=[...D.checks.values()].filter(c=>c.projectId===p.id);const us=[...D.units.values()].filter(u=>u.projectId===p.id);const fs=[...D.floors.values()].filter(f=>f.projectId===p.id);
+  return removeMany([...ds.map(d=>['defects',d.id]),...cs.map(c=>['checks',c.id]),...us.map(u=>['units',u.id]),...fs.map(f=>['floors',f.id]),['projects',p.id]],[...ds,...cs].flatMap(x=>x.photos||[]));
 }
 
 /* ---------- photos ---------- */
@@ -678,18 +783,18 @@ function blobToDataUrl(b){return new Promise((res,rej)=>{const r=new FileReader(
 async function dataUrlToBlob(u){const r=await fetch(u);return r.blob()}
 
 /* ---------- navigation ---------- */
-const S={view:'home',projectId:null,unitId:null,unitFilter:'all',kl:new Map(),report:{cat:'all',status:'open',floor:'all',klatka:'all',q:'',who:'',fixer:'',dateField:'created',from:'',to:'',more:false,photos:Prefs.get('pdfPhotos',true)}};
+const S={view:'home',projectId:null,unitId:null,unitFilter:'all',kl:new Map(),mode:'final',armed:null,chkJust:null,chkDel:null,chkPhoto:null,chkBusy:new Map(),raw:{item:'all',status:'fix',floor:'all',klatka:'all'},report:{cat:'all',status:'open',floor:'all',klatka:'all',q:'',who:'',fixer:'',dateField:'created',from:'',to:'',more:false,photos:Prefs.get('pdfPhotos',true)}};
 const stack=[];let ignorePop=false;
 function go(view,params={}){
-  stack.push({view:S.view,projectId:S.projectId,unitId:S.unitId,y:window.scrollY});
-  Object.assign(S,{view},params);
+  stack.push({view:S.view,projectId:S.projectId,unitId:S.unitId,mode:S.mode,y:window.scrollY});
+  Object.assign(S,{view,armed:null,chkDel:null},params);
   if(!Env.artifact)try{history.pushState({d:stack.length},'')}catch(e){}
   render();window.scrollTo(0,0);
 }
 function back(fromPop){
   const prev=stack.pop();
   if(!prev){S.view='home';render();return}
-  Object.assign(S,{view:prev.view,projectId:prev.projectId,unitId:prev.unitId});
+  Object.assign(S,{view:prev.view,projectId:prev.projectId,unitId:prev.unitId,mode:prev.mode||S.mode,armed:null,chkDel:null});
   if(!fromPop&&!Env.artifact){ignorePop=true;try{history.back()}catch(e){ignorePop=false}}
   render();window.scrollTo(0,prev.y||0);
 }
@@ -706,12 +811,15 @@ function render(){
   else if(Store.srvError)html=viewSrvError();
   else if(Store.mode==='server'&&!Store.user)html=viewLogin();
   else if(S.view==='project')html=viewProject();
-  else if(S.view==='unit')html=viewUnit();
-  else if(S.view==='report')html=viewReport();
+  else if(S.view==='unit')html=S.mode==='raw'?viewRawUnit():viewUnit();
+  else if(S.view==='report')html=S.mode==='raw'?viewRawReport():viewReport();
   else if(S.view==='settings')html=viewSettings();
   else html=viewHome();
   const sc=$('.bld-scroll',app);if(sc)bldScroll.set(sc.dataset.pid,sc.scrollLeft);
-  app.innerHTML=html;hydrate(app);
+  // a re-render (sync, a photo landing) must not throw away what is being typed
+  const ae=document.activeElement,keep=ae&&ae.id&&app.contains(ae)&&/^(TEXTAREA|INPUT)$/.test(ae.tagName)&&ae.type!=='file'?{id:ae.id,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}:null;
+  app.innerHTML=html;hydrate(app);S.chkJust=null;
+  if(keep){const n=document.getElementById(keep.id);if(n&&app.contains(n)){if(n.value!==keep.v)n.value=keep.v;n.focus({preventScroll:true});try{n.setSelectionRange(keep.a,keep.b)}catch(e){}}}
   const sc2=$('.bld-scroll',app);if(sc2){sc2.scrollLeft=bldScroll.get(sc2.dataset.pid)||0;bldHint()}
   if(S.view==='settings'&&isAdmin()&&Store.mode==='server')loadUsers();
 }
@@ -762,10 +870,12 @@ function viewHome(){
   const cards=ps.map(p=>{
     const c=counts(defectsOfProject(p.id));const nU=unitsOfProject(p.id).filter(isFlat).length;
     const pd=c.total?c.done/c.total*100:0,po=c.total?c.open/c.total*100:0;
+    const rc=checksOfProject(p.id).some(x=>x.status)?rawCounts(unitsOfProject(p.id).filter(isFlat)):null;
     return `<button class="pcard" data-act="open-project" data-id="${p.id}">${p.demo?'<span class="tag">Przykład</span>':''}
       <h3>${esc(p.name)}</h3>${p.address?`<div class="addr">${esc(p.address)}</div>`:''}
       <div class="pmeta"><span><b class="c-open">${c.open}</b> do poprawy</span><span><b class="c-done">${c.done}</b> poprawione</span><span><b>${nU}</b> ${plural(nU,'mieszkanie','mieszkania','mieszkań')}</span></div>
-      <div class="prog" aria-hidden="true"><i class="p-done" style="width:${pd}%"></i><i class="p-open" style="width:${po}%"></i></div></button>`;
+      <div class="prog" aria-hidden="true"><i class="p-done" style="width:${pd}%"></i><i class="p-open" style="width:${po}%"></i></div>
+      ${rc?`<div class="pmeta"><span>Stan surowy:</span><span><b class="c-open">${rc.fix}</b> do poprawy</span><span><b>${rc.full}/${rc.flats}</b> mieszkań sprawdzonych</span></div>`:''}</button>`;
   }).join('');
   return `${top({title:'Protokół usterek',sub:modeLine(),back:false,brand:true,actions:`<button class="ib" data-act="settings" aria-label="Ustawienia i kopia zapasowa">${ic(UI.gear)}</button>`})}
   <main class="main gut">
@@ -779,14 +889,16 @@ function viewHome(){
 
 function viewProject(){
   const p=Store.data.projects.get(S.projectId);if(!p){S.view='home';return viewHome()}
+  if(S.mode==='raw')return viewRawProject(p);
   const fl=floorsOf(p.id),ds=defectsOfProject(p.id),c=counts(ds);
   const flats=unitsOfProject(p.id).filter(isFlat);const cleanFlats=flats.filter(u=>!counts(defectsOfUnit(u.id)).open).length;
   const byCat=new Map();for(const d of ds)if(!d.done)byCat.set(d.cat,(byCat.get(d.cat)||0)+1);
   const chips=CATS.filter(k=>byCat.get(k.id)).map(k=>`<button class="chip" data-act="report-cat" data-cat="${k.id}">${ic(k.ic)}${k.name}<span class="n">${byCat.get(k.id)}</span></button>`).join('');
   const kl=klatkiOf(p.id),sel=selKlatka(p.id);
   const klTabs=kl.length>1?`<div class="chips" role="group" aria-label="Klatka"><button class="chip" data-act="kl" data-k="all" aria-pressed="${sel==='all'}">Cały budynek</button>${kl.map(k=>{const n=ds.filter(d=>!d.done&&unitKl(d.unitId)===k).length;return `<button class="chip" data-act="kl" data-k="${esc(k)}" aria-pressed="${sel===k}">${esc(kLabel(k))}<span class="n ${n?'':'z'}">${n}</span></button>`}).join('')}</div>`:'';
-  return `${top({title:p.name,sub:esc(p.address||''),actions:canEditBuilding()?`<button class="ib" data-act="edit-project" data-id="${p.id}" aria-label="Edytuj budowę">${ic(UI.more)}</button>`:''})}
+  return `${projectTop(p)}
   <main class="main gut">
+    ${modeSeg()}
     ${p.demo?`<div class="note">${ic(UI.info)}<p>To przykładowa budowa do wypróbowania. Odhaczaj, dopisuj, generuj zestawienia. Usuniesz ją w menu ⋯ u góry.</p></div>`:''}
     <div class="stats"><div class="stat open"><b>${c.open}</b><span>do poprawy</span></div><div class="stat done"><b>${c.done}</b><span>poprawione</span></div><div class="stat"><b>${cleanFlats}/${flats.length}</b><span>mieszkań bez usterek</span></div></div>
     <section class="sec"><div class="sh"><h2>Do poprawy wg rodzaju</h2><button class="btn sm" data-act="report">${ic(UI.list)}Zestawienia</button></div>
@@ -800,6 +912,48 @@ function viewProject(){
     </section>
   </main>
   <div class="bar gut"><div class="bar-in"><button class="btn pri grow" data-act="report">${ic(UI.list)}Zestawienie usterek</button></div></div>`;
+}
+function projectTop(p){return top({title:p.name,sub:esc([S.mode==='raw'?'Stan surowy':'Odbiór końcowy',p.address].filter(Boolean).join(' · ')),actions:canEditBuilding()?`<button class="ib" data-act="edit-project" data-id="${p.id}" aria-label="Edytuj budowę">${ic(UI.more)}</button>`:''})}
+function modeSeg(){return `<div class="seg mode" role="group" aria-label="Rodzaj kontroli"><button data-act="mode" data-m="raw" aria-pressed="${S.mode==='raw'}">${ic(UI.square)}Stan surowy</button><button data-act="mode" data-m="final" aria-pressed="${S.mode!=='raw'}">${ic(UI.clip)}Odbiór końcowy</button></div>`}
+/* tapping a building first asks which inspection to open */
+function openModeChooser(pid){
+  const p=Store.data.projects.get(pid);if(!p)return;
+  const r=rawCounts(unitsOfProject(pid).filter(isFlat)),c=counts(defectsOfProject(pid));
+  const rawLine=r.ok+r.fix?`${r.fix} do poprawy · ${r.full}/${r.flats} ${plural(r.flats,'mieszkanie','mieszkania','mieszkań')} sprawdzone`:'Jeszcze nic nie sprawdzono';
+  const finLine=c.total?`${c.open} do poprawy · ${c.done} poprawione`:'Brak wpisanych usterek';
+  const html=`${sheetHead(p.name)}<div class="sh-b gut"><div class="modes">
+    <button class="mode-c raw" data-m="raw">${ic(UI.square)}<span><b>Kontrola stanu surowego</b><small>Lista ${RAW.length} punktów w każdym mieszkaniu: OK albo do poprawy, z uwagami i zdjęciem</small><em>${rawLine}</em></span>${ic(UI.chev)}</button>
+    <button class="mode-c fin" data-m="final">${ic(UI.clip)}<span><b>Odbiór końcowy</b><small>Usterki według branż, zdjęcia, odhaczanie poprawionych</small><em>${finLine}</em></span>${ic(UI.chev)}</button>
+  </div></div>`;
+  openSheet(html,{onMount:el=>el.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;closeSheet();if(S.view==='project'&&S.projectId===pid){S.mode=m;render()}else go('project',{projectId:pid,mode:m})})});
+}
+function rawCell(u,cls='',style=''){
+  const nm=esc(u.kind==='common'&&/^klatka schodowa$/i.test(u.name)?'Klatka':u.name);
+  if(!isFlat(u))return `<button class="u na ${u.kind==='common'?'common':''} ${AUX.has(u.kind)?'aux':''} ${cls}" ${style?`style="${style}"`:''} data-act="raw-na" title="${esc(u.name)}" aria-label="${esc(u.name)} – poza kontrolą stanu surowego"><span class="u-n">${nm}</span></button>`;
+  const r=rawCounts([u]),st=r.fix?'st-open':!r.todo?'st-done':r.none?'st-todo':'';
+  return `<button class="u raw ${st} ${cls}" ${style?`style="${style}"`:''} data-act="open-unit" data-id="${u.id}" title="${esc(u.name)}" aria-label="${esc((u.klatka?kLabel(u.klatka)+', ':'')+u.name)}: ${r.ok} OK, ${r.fix} do poprawy, ${r.todo} nie sprawdzono"><span class="u-n">${nm}</span><span class="dots" aria-hidden="true"><i class="g ${r.ok?'':'z'}">${r.ok}</i><i class="r ${r.fix?'':'z'}">${r.fix}</i><i class="o ${r.todo?'':'z'}">${r.todo}</i></span></button>`;
+}
+function viewRawProject(p){
+  const fl=floorsOf(p.id),flats=unitsOfProject(p.id).filter(isFlat),r=rawCounts(flats);
+  const fixBy=new Map();for(const c of checksOfProject(p.id))if(c.status==='fix'&&RAWK.has(c.item)&&isFlat(Store.data.units.get(c.unitId)))fixBy.set(c.item,(fixBy.get(c.item)||0)+1);
+  const chips=RAW.filter(it=>fixBy.get(it.k)).map(it=>`<button class="chip" data-act="raw-item" data-k="${it.k}">${it.n}. ${esc(it.t)}<span class="n">${fixBy.get(it.k)}</span></button>`).join('');
+  const kl=klatkiOf(p.id),sel=selKlatka(p.id);
+  const klTabs=kl.length>1?`<div class="chips" role="group" aria-label="Klatka"><button class="chip" data-act="kl" data-k="all" aria-pressed="${sel==='all'}">Cały budynek</button>${kl.map(k=>{const n=rawCounts(flats.filter(u=>(u.klatka||'')===k)).fix;return `<button class="chip" data-act="kl" data-k="${esc(k)}" aria-pressed="${sel===k}">${esc(kLabel(k))}<span class="n ${n?'':'z'}">${n}</span></button>`}).join('')}</div>`:'';
+  return `${projectTop(p)}
+  <main class="main gut">
+    ${modeSeg()}
+    <div class="stats"><div class="stat open"><b>${r.fix}</b><span>${plural(r.fix,'punkt','punkty','punktów')} do poprawy</span></div><div class="stat done"><b>${r.full}/${r.flats}</b><span>mieszkań sprawdzonych</span></div><div class="stat todo"><b>${r.none}</b><span>${plural(r.none,'mieszkanie','mieszkania','mieszkań')} bez kontroli</span></div></div>
+    <section class="sec"><div class="sh"><h2>Do poprawy wg punktu</h2><button class="btn sm" data-act="report">${ic(UI.list)}Zestawienia</button></div>
+      ${chips?`<div class="chips">${chips}</div>`:`<p class="hint">${r.ok?'Nic nie jest oznaczone do poprawy.':'Nic jeszcze nie sprawdzono. Wybierz mieszkanie na przekroju poniżej.'}</p>`}
+    </section>
+    <section class="sec"><div class="sh"><h2>Budynek</h2></div>
+      ${klTabs}
+      ${buildingHtml(p,fl)}
+      ${fl.length?`<div class="legend"><span><i class="l-g"></i>OK</span><span><i class="l-r"></i>do poprawy</span><span><i class="l-o"></i>nie sprawdzono</span><span><i class="l-open"></i>jest coś do poprawy</span><span><i class="l-done"></i>całe sprawdzone</span><span><i class="l-todo"></i>bez kontroli</span>${kl.length>1?'<span><i class="l-kl"></i>granica klatki</span>':''}</div>
+      <p class="hint">Liczby w kółkach to punkty listy kontrolnej (${RAW.length} w każdym mieszkaniu). Dotknij mieszkania, żeby je sprawdzić. Stan surowy dotyczy tylko mieszkań.</p>`:''}
+    </section>
+  </main>
+  <div class="bar gut"><div class="bar-in"><button class="btn pri grow" data-act="report">${ic(UI.list)}Zestawienie – stan surowy</button></div></div>`;
 }
 function buildingHtml(p,fl){
   if(!fl.length)return `<div class="empty">${ART_BUILDING}<h3>Budynek jest pusty</h3>${canEditBuilding()?'<p>Generator utworzy kondygnacje, klatki, mieszkania, garaże i komórki z numeracją. Potem możesz je dowolnie zmieniać.</p><button class="btn pri" data-act="generator">Generator kondygnacji</button>':'<p>Kondygnacje i lokale rozpisze administrator.</p>'}</div>`;
@@ -825,8 +979,9 @@ function buildingHtml(p,fl){
   for(const b of blocks)if(!b.wr&&!b.wg){b.wf=1;b.wr=1}
   let T=blocks.reduce((a,b)=>a+b.wr+b.wg,0);if(T<need){const lb=blocks[blocks.length-1];lb.wf+=need-T;lb.wr+=need-T;T=need}
   // storage columns are narrow: they only mark that the floor has storage rooms
-  const cols=blocks.map(b=>[b.wr?`repeat(${b.wr},minmax(56px,1fr))`:'',b.wg?`repeat(${b.wg},minmax(36px,.6fr))`:''].join(' ')).join(' ');
-  const minw=54+blocks.reduce((a,b)=>a+b.wr*56+b.wg*36,0);
+  const cw=S.mode==='raw'?66:56;
+  const cols=blocks.map(b=>[b.wr?`repeat(${b.wr},minmax(${cw}px,1fr))`:'',b.wg?`repeat(${b.wg},minmax(36px,.6fr))`:''].join(' ')).join(' ');
+  const minw=54+blocks.reduce((a,b)=>a+b.wr*cw+b.wg*36,0);
   const head=kl.length?`<div class="kl-head"><span></span>${blocks.map((b,i)=>b.k?`<button class="${i?'kst':''}" style="grid-column:span ${b.wr+b.wg}" data-act="kl" data-k="${esc(sel===b.k?'all':b.k)}">${esc(kLabel(b.k))}</button>`:`<span class="${i?'kst':''}" style="grid-column:span ${b.wr+b.wg}"></span>`).join('')}</div>`:'';
   const desc=[...fl].sort((a,b)=>b.level-a.level);const hasAbove=desc.some(f=>f.level>=0);
   let out=`<p class="hint" id="bld-hint" hidden>Przesuń przekrój palcem w bok, żeby zobaczyć pozostałe lokale →</p><div class="bld-scroll" data-pid="${p.id}" style="--cols:${cols};--minw:${minw}px">${head}<div class="bld"><div class="roof"></div>`,ground=false;
@@ -836,10 +991,12 @@ function buildingHtml(p,fl){
 }
 function statusBits(ds){const c=counts(ds);const pc=c.total?Math.round(c.done/c.total*100):0;return {c,st:c.open?'st-open':c.done?'st-done':'',marks:`${c.open?`<span class="u-c">${c.open}</span>`:c.done?`<span class="u-ok">${ic(UI.check)}</span>`:''}${c.total?`<i class="u-bar" style="--p:${pc}%"></i>`:''}`}}
 function unitCell(u,cls='',style=''){
+  if(S.mode==='raw'&&S.view==='project')return rawCell(u,cls,style);
   const {c,st,marks}=statusBits(defectsOfUnit(u.id));
   return `<button class="u ${u.kind==='common'?'common':''} ${AUX.has(u.kind)?'aux':''} ${st} ${cls}" ${style?`style="${style}"`:''} data-act="open-unit" data-id="${u.id}" title="${esc(u.name)}" aria-label="${esc((u.klatka?kLabel(u.klatka)+', ':'')+u.name)}: ${c.open} do poprawy, ${c.done} poprawione"><span class="u-n">${esc(u.kind==='common'&&/^klatka schodowa$/i.test(u.name)?'Klatka':u.name)}</span>${marks}</button>`;
 }
 function groupCell(g,cls='',style=''){
+  if(S.mode==='raw'&&S.view==='project'){const label=g.kind==='garage'?'Garaże':'Komórki',slim=/\bslim\b/.test(cls);return `<button class="u aux na ${cls}" ${style?`style="${style}"`:''} data-act="raw-na" title="${label}" aria-label="${label} – poza kontrolą stanu surowego"><span class="u-n">${slim?(g.kind==='garage'?'G':'K'):label}</span>${slim?`<span class="u-sub">×${g.us.length}</span>`:''}</button>`}
   const {c,st,marks}=statusBits(g.us.flatMap(u=>defectsOfUnit(u.id)));
   const label=g.kind==='garage'?'Garaże':'Komórki',range=g.us.length>1?`${g.us[0].name}–${g.us[g.us.length-1].name}`:g.us[0].name,slim=/\bslim\b/.test(cls);
   return `<button class="u aux ${st} ${cls}" ${style?`style="${style}"`:''} data-act="open-group" data-floor="${g.f.id}" data-kind="${g.kind}" data-k="${esc(g.k)}" title="${esc(label+' '+range)}" aria-label="${esc(label+' '+range)}, ${g.us.length} szt.: ${c.open} do poprawy"><span class="u-n">${slim?(g.kind==='garage'?'G':'K'):label}</span><span class="u-sub">${slim?'×'+g.us.length:esc(range)}</span>${marks}</button>`;
@@ -899,6 +1056,58 @@ function viewUnit(){
   </div></div>`;
 }
 const short=s=>s.length>7?s.slice(0,6)+'…':s;
+
+const canPhoto=()=>!(Store.mode==='cloud'&&!CloudBackend.assets);
+function chkMore(u,it,c){
+  const ph=(c&&c.photos)||[],busy=S.chkBusy.get(u.id+'_'+it.k)||0;
+  return `<div class="ck-more ${S.chkJust===it.k?'drop':''}">
+    <label class="lbl" for="note-${it.k}">Uwagi – co jest do poprawy</label>
+    <textarea class="inp" id="note-${it.k}" data-note="${it.k}" rows="2" placeholder="np. odchyłka 6 mm na 2 m, ściana przy wannie">${esc(c&&c.note||'')}</textarea>
+    ${ph.length||busy?`<div class="ph">${ph.map((r,i)=>`<div class="ph-i"><button class="ph-o" data-act="chk-photo" data-id="${c.id}" data-i="${i}" aria-label="Pokaż zdjęcie ${i+1}">${imgTag(r)}</button><button class="ph-x ${S.chkDel===r?'armed':''}" data-act="chk-phdel" data-id="${c.id}" data-ref="${esc(r)}" aria-label="Usuń zdjęcie">${S.chkDel===r?'Usuń?':ic(UI.x)}</button></div>`).join('')}${'<div class="ph-i"><span class="spin"></span></div>'.repeat(busy)}</div>`:''}
+    ${canPhoto()?`<div class="row"><button class="btn sm" data-act="chk-cam" data-k="${it.k}">${ic(UI.camera)}Zrób zdjęcie</button><button class="btn sm" data-act="chk-gal" data-k="${it.k}">${ic(UI.image)}Z galerii</button></div>`:'<p class="hint">Dodawanie zdjęć jest tu dostępne tylko dla właściciela i edytorów.</p>'}
+  </div>`;
+}
+function viewRawUnit(){
+  const u=Store.data.units.get(S.unitId);
+  if(!u||!isFlat(u)){S.view=Store.data.projects.has(S.projectId)?'project':'home';return S.view==='project'?viewProject():viewHome()}
+  const f=Store.data.floors.get(u.floorId),p=Store.data.projects.get(u.projectId),m=checksOfUnit(u.id),r=rawCounts([u]);
+  const seq=unitSeq(u.projectId).filter(isFlat),i=seq.findIndex(x=>x.id===u.id),prev=seq[i-1],next=seq[i+1];
+  const list=RAW.map(it=>{
+    const c=m.get(it.k),s=c&&c.status||'';
+    const meta=s?`${s==='ok'?'OK':'Do poprawy'}${c.by?' · '+esc(c.by):''} · ${fmtDate(c.at||c.updatedAt)}${s==='ok'&&(c.photos||[]).length?` · ${c.photos.length} ${plural(c.photos.length,'zdjęcie','zdjęcia','zdjęć')}`:''}`:'';
+    return `<article class="ck-i ${s?'s-'+s:''}" id="ck-${it.k}"><div class="ck-r"><span class="ck-n">${it.n}.</span><div class="ck-x"><div class="ck-t">${esc(it.t)}</div>${meta?`<div class="ck-m">${meta}</div>`:''}</div>
+      <div class="ck-bs"><button class="ck-b ok" data-act="chk" data-k="${it.k}" data-s="ok" aria-pressed="${s==='ok'}" aria-label="OK – ${esc(it.t)}"><i>${s==='ok'?ic(UI.check):''}</i>OK</button><button class="ck-b fix" data-act="chk" data-k="${it.k}" data-s="fix" aria-pressed="${s==='fix'}" aria-label="Do poprawy – ${esc(it.t)}"><i>${s==='fix'?ic(UI.x):''}</i>Do poprawy</button></div></div>
+      ${s==='fix'?chkMore(u,it,c):''}</article>`;
+  }).join('');
+  const mid=r.todo?`<button class="btn grow ${S.armed==='rest'?'armed':''}" data-act="chk-rest">${ic(UI.check)}${S.armed==='rest'?`Dotknij ponownie – ${r.todo} × OK`:`Pozostałe OK (${r.todo})`}</button>`
+    :next?`<button class="btn pri grow" data-act="goto-unit" data-id="${next.id}">Następne: ${esc(short(next.name))}${ic(UI.chev)}</button>`:`<button class="btn pri grow" data-act="back">${ic(UI.check)}Gotowe</button>`;
+  return `${top({title:u.name,sub:esc(['Stan surowy',u.klatka&&kLabel(u.klatka),f&&f.name,p&&p.name].filter(Boolean).join(' · ')),actions:canEditBuilding()?`<button class="ib" data-act="edit-unit" data-id="${u.id}" aria-label="Edytuj lokal">${ic(UI.more)}</button>`:''})}
+  <main class="main gut">
+    <div class="rsum"><div class="pl g"><i></i><b>${r.ok}</b><span>OK</span></div><div class="pl r"><i></i><b>${r.fix}</b><span>do poprawy</span></div><div class="pl o"><i></i><b>${r.todo}</b><span>nie sprawdzono</span></div></div>
+    <div class="chk">${list}</div>
+    <p class="hint">Zaznacz OK albo Do poprawy przy każdym punkcie. Ponowne dotknięcie zaznaczonego pola cofa ocenę. Przy „Do poprawy” wpisz uwagi i zrób zdjęcie.</p>
+  </main>
+  <div class="bar gut"><div class="bar-in">
+    <button class="nav-u" data-act="goto-unit" data-id="${prev?prev.id:''}" ${prev?'':'disabled'} aria-label="Poprzednie mieszkanie">${ic(UI.chevl)}${prev?esc(short(prev.name)):''}</button>
+    ${mid}
+    <button class="nav-u" data-act="goto-unit" data-id="${next?next.id:''}" ${next?'':'disabled'} aria-label="Następne mieszkanie">${next?esc(short(next.name)):''}${ic(UI.chev)}</button>
+  </div></div>`;
+}
+async function onChkFiles(inp){
+  const files=[...inp.files];inp.value='';const tg=S.chkPhoto;if(!tg)return;
+  const key=tg.u+'_'+tg.k;
+  for(const file of files){
+    S.chkBusy.set(key,(S.chkBusy.get(key)||0)+1);scheduleRender();
+    try{
+      const blob=await compressPhoto(file),ref=await B.addPhoto(blob);if(ref.startsWith('l:'))Store.urls.set(ref,URL.createObjectURL(blob));
+      const u=Store.data.units.get(tg.u);if(!u){B.delPhoto(ref);return}
+      const cur=checksOfUnit(u.id).get(tg.k);await saveCheck(u,tg.k,{photos:[...((cur&&cur.photos)||[]),ref]});
+    }catch(e){console.warn(e);toast(e&&e.code==='too_large'?'Zdjęcie jest za duże.':'Nie udało się dodać zdjęcia.')}
+    finally{const n=(S.chkBusy.get(key)||1)-1;if(n)S.chkBusy.set(key,n);else S.chkBusy.delete(key);scheduleRender()}
+  }
+}
+/* file inputs live outside #app, so a re-render while the camera is open cannot drop the photo */
+function chkInputs(){if(!$('#chk-cam'))document.body.insertAdjacentHTML('beforeend','<input type="file" accept="image/*" capture="environment" class="vh" id="chk-cam" tabindex="-1"><input type="file" accept="image/*" multiple class="vh" id="chk-gal" tabindex="-1">')}
 
 function reportData(p){
   const R=S.report,fl=floorsOf(p.id),kl=klatkiOf(p.id);
@@ -985,14 +1194,83 @@ function viewReport(){
   </div></div>`;
 }
 
+/* raw-state report: every flat × checklist point, filtered by status, point, klatka and floor */
+function rawData(p){
+  const R=S.raw,fl=floorsOf(p.id),kl=klatkiOf(p.id);
+  if(R.floor!=='all'&&!fl.some(f=>f.id===R.floor))R.floor='all';
+  if(R.klatka!=='all'&&!kl.includes(R.klatka))R.klatka='all';
+  if(R.item!=='all'&&!RAWK.has(R.item))R.item='all';
+  const st=x=>R.status==='all'||x.s===R.status;
+  let us=fl.flatMap(f=>unitsOf(f.id).filter(isFlat).sort((a,b)=>(kl.indexOf(a.klatka||'')-kl.indexOf(b.klatka||''))||((a.order||0)-(b.order||0))||cmp(a.name,b.name)));
+  if(R.klatka!=='all')us=us.filter(u=>(u.klatka||'')===R.klatka);
+  let all=us.flatMap(u=>{const m=checksOfUnit(u.id);return RAW.map(it=>{const c=m.get(it.k)||null;return {u,it,c,s:c&&c.status||'todo'}})});
+  const byStatus=all.filter(st);
+  if(R.floor!=='all')all=all.filter(x=>x.u.floorId===R.floor);
+  const forChips=all.filter(st),summary=R.item==='all'?all:all.filter(x=>x.it.k===R.item);
+  const rows=summary.filter(st);
+  return {fl,kl,rows,byStatus,forChips,summary};
+}
+function rawDesc(){
+  const R=S.raw,it=RAWK.get(R.item);
+  return {item:it?it.n+'. '+it.t:'wszystkie punkty',status:RSTAT[R.status],floor:R.floor==='all'?'wszystkie kondygnacje':((Store.data.floors.get(R.floor)||{}).name||''),klatka:R.klatka==='all'?'':kLabel(R.klatka)};
+}
+const rawLine=fd=>[fd.item,fd.status,fd.klatka,fd.floor].filter(Boolean).join(' · ');
+const nPos=n=>`${n} ${plural(n,'pozycja','pozycje','pozycji')}`;
+function rawRow(x){
+  const c=x.c,ph=(c&&c.photos)||[];
+  const who=c&&x.s!=='todo'?`${x.s==='ok'?'OK':'Do poprawy'}${c.by?' · '+esc(c.by):''} · ${fmtDate(c.at||c.updatedAt)}`:'Nie sprawdzono';
+  return `<div class="rl-i s-${x.s}"><i></i><div><b>${x.it.n}. ${esc(x.it.t)}</b>${x.s==='fix'&&c.note?`<div class="d-note">${esc(c.note)}</div>`:''}<div class="d-m ${x.s}">${who}</div>${x.s==='fix'&&ph.length?`<div class="thumbs">${ph.map((r,i)=>`<button class="th" data-act="chk-photo" data-id="${c.id}" data-i="${i}" aria-label="Pokaż zdjęcie ${i+1}">${imgTag(r)}</button>`).join('')}</div>`:''}</div></div>`;
+}
+function viewRawReport(){
+  const p=Store.data.projects.get(S.projectId);if(!p){S.view='home';return viewHome()}
+  const R=S.raw,{fl,kl,rows,byStatus,forChips}=rawData(p);
+  const chipN=k=>forChips.filter(x=>k==='all'||x.it.k===k).length;
+  const chips=`<button class="chip" data-act="rawi" data-k="all" aria-pressed="${R.item==='all'}">Wszystkie<span class="n ${chipN('all')?'':'z'}">${chipN('all')}</span></button>`+RAW.filter(it=>chipN(it.k)||R.item===it.k).map(it=>{const n=chipN(it.k);return `<button class="chip" data-act="rawi" data-k="${it.k}" aria-pressed="${R.item===it.k}">${it.n}. ${esc(it.t)}<span class="n ${n?'':'z'}">${n}</span></button>`}).join('');
+  const seg=[['fix','Do poprawy'],['ok','OK'],['todo','Nie spr.'],['all','Wszystkie']].map(([k,l])=>`<button data-act="raws" data-s="${k}" aria-pressed="${R.status===k}">${l}</button>`).join('');
+  let mx='';
+  if(R.status!=='all'&&byStatus.length){
+    const fs=fl.filter(f=>unitsOf(f.id).some(isFlat)),its=RAW.filter(it=>byStatus.some(x=>x.it.k===it.k)),cell=(k,fid)=>byStatus.filter(x=>x.it.k===k&&(fid==null||x.u.floorId===fid)).length;
+    mx=`<div class="tw"><table class="mx raw ${R.status==='ok'?'done':''}"><thead><tr><th>Punkt</th>${fs.map(f=>`<th title="${esc(f.name)}">${lvlCode(f.level)}</th>`).join('')}<th class="t">Σ</th></tr></thead><tbody>${its.map(it=>`<tr data-act="rawi-toggle" data-k="${it.k}" class="${R.item===it.k?'sel':''}"><td>${it.n}. ${esc(it.t)}</td>${fs.map(f=>{const n=cell(it.k,f.id);return `<td class="${n?'h':'z'}">${n||'·'}</td>`}).join('')}<td class="t">${cell(it.k,null)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Razem</td>${fs.map(f=>`<td>${byStatus.filter(x=>x.u.floorId===f.id).length}</td>`).join('')}<td>${byStatus.length}</td></tr></tfoot></table></div>`;
+  }
+  let list='',cf=null,cu=null,open=false;
+  const perFloor=new Map();for(const x of rows)perFloor.set(x.u.floorId,(perFloor.get(x.u.floorId)||0)+1);
+  for(const x of rows){
+    if(x.u.floorId!==cf){if(open){list+='</div>';open=false}cf=x.u.floorId;cu=null;const f=Store.data.floors.get(cf);list+=`<div class="rg-f">${esc(f?f.name:'')}<span>${nPos(perFloor.get(cf))}</span></div>`}
+    if(x.u.id!==cu){if(open)list+='</div>';cu=x.u.id;list+=`<div class="rg-u"><button data-act="open-unit" data-id="${cu}">${esc(x.u.name)}</button>${x.u.klatka?`<span>${esc(kLabel(x.u.klatka))}</span>`:''}</div><div class="rl">`;open=true}
+    list+=rawRow(x);
+  }
+  if(open)list+='</div>';
+  const fd=rawDesc();
+  const flOpts=`<option value="all">Wszystkie kondygnacje</option>`+fl.map(f=>`<option value="${f.id}" ${R.floor===f.id?'selected':''}>${esc(lvlCode(f.level)+'  '+f.name)}</option>`).join('');
+  const sub=R.status==='fix'?'Do poprawy':R.status==='ok'?'OK':R.status==='todo'?'Nie sprawdzono':'';
+  return `${top({title:'Zestawienie – stan surowy',sub:esc(p.name)})}
+  <main class="main gut">
+    ${mx?`<section class="sec"><div class="sh"><h2>${sub} – punkt × kondygnacja</h2></div>${mx}<p class="hint">Dotknij wiersza, żeby zawęzić zestawienie do jednego punktu.</p></section>`:''}
+    <section class="sec"><div class="sh"><h2>Filtr</h2></div>
+      <div class="seg st4" role="group" aria-label="Status">${seg}</div>
+      <div class="chips sm">${chips}</div>
+      <div class="${kl.length?'grid2':''}">${kl.length?`<div><label class="vh" for="rr-kl">Klatka</label><select class="inp" id="rr-kl"><option value="all">Wszystkie klatki</option>${kl.map(k=>`<option value="${esc(k)}" ${R.klatka===k?'selected':''}>${esc(kLabel(k))}</option>`).join('')}</select></div>`:''}<div><label class="vh" for="rr-floor">Kondygnacja</label><select class="inp" id="rr-floor">${flOpts}</select></div></div>
+    </section>
+    <section class="sec"><div class="sh"><h2>${nPos(rows.length)} · ${esc(fd.status)}${fd.klatka?' · '+esc(fd.klatka):''}</h2></div>
+      ${rows.length?`<div class="dl">${list}</div>`:`<p class="hint">Brak pozycji dla wybranego filtra.</p>`}
+      <label class="checkline"><input type="checkbox" id="r-photos" data-act="rphotos" ${S.report.photos?'checked':''}>Dołącz zdjęcia do PDF</label>
+    </section>
+  </main>
+  <div class="bar gut"><div class="bar-in">
+    <button class="btn pri grow" data-act="exp-pdf" ${rows.length?'':'disabled'}>${ic(UI.pdf)}PDF</button>
+    <button class="btn grow" data-act="exp-csv" ${rows.length?'':'disabled'}>${ic(UI.table)}Excel</button>
+    <button class="btn grow" data-act="exp-txt" ${rows.length?'':'disabled'}>${ic(UI.copy)}Tekst</button>
+  </div></div>`;
+}
+
 function viewSettings(){
-  const D=Store.data;const nPh=[...D.defects.values()].reduce((a,d)=>a+(d.photos||[]).length,0);
+  const D=Store.data;const nPh=[...D.defects.values(),...D.checks.values()].reduce((a,d)=>a+(d.photos||[]).length,0);
   const where=Store.mode==='server'?'Dane są na serwerze firmy (NAS). Zmiany trafiają do wszystkich zalogowanych w ciągu kilkunastu sekund. Bez zasięgu wpisujesz normalnie – zmiany czekają w telefonie i wyślą się same.':Store.mode==='cloud'?'Dane są zapisane w chmurze, przy tej stronie na Twoim koncie claude.ai. Widzisz je na telefonie i na komputerze. Zdjęcia też są w chmurze.':Store.mode==='local'?'Dane są zapisane tylko w tej przeglądarce na tym urządzeniu. Raz na jakiś czas zrób kopię zapasową, zwłaszcza przed zmianą telefonu.':'Ta przeglądarka nie zapisuje danych – po zamknięciu znikną.';
   const install=!Env.artifact&&!matchMedia('(display-mode: standalone)').matches;
   return `${top({title:'Ustawienia'})}
   <main class="main gut">
     <section class="sec"><div class="sh"><h2>Gdzie są dane</h2></div><div class="note">${ic(UI.info)}<p>${where}</p></div>
-      <dl class="kv"><dt>Budowy</dt><dd>${D.projects.size}</dd><dt>Lokale</dt><dd>${D.units.size}</dd><dt>Usterki</dt><dd>${D.defects.size}</dd><dt>Zdjęcia</dt><dd>${nPh}</dd></dl></section>
+      <dl class="kv"><dt>Budowy</dt><dd>${D.projects.size}</dd><dt>Lokale</dt><dd>${D.units.size}</dd><dt>Usterki</dt><dd>${D.defects.size}</dd><dt>Punkty stanu surowego</dt><dd>${[...D.checks.values()].filter(c=>c.status).length}</dd><dt>Zdjęcia</dt><dd>${nPh}</dd></dl></section>
     ${Store.mode==='server'&&Store.user?`<section class="sec"><div class="sh"><h2>Konto</h2></div>
       <p class="hint">Zalogowany(a): <b>${esc(Store.user.name)}</b> (${esc(Store.user.login)}, ${isAdmin()?'administrator':'kontroler'})</p>
       <div class="row"><button class="btn" data-act="sync-now">Synchronizuj teraz</button><button class="btn" data-act="change-pass">Zmień hasło</button><button class="btn" data-act="logout">Wyloguj</button></div></section>
@@ -1255,7 +1533,7 @@ function openProjectForm(pid){
       if(p){persist('projects',Object.assign({},p,{name,address,klatki:parseKlatki(q('#p-kl').value),updatedAt:Date.now()}));closeSheet();toast('Zapisano');return}
       const id=uid();const proj={id,name,address,klatki:[],createdAt:Date.now()};const items=[['projects',proj]];
       if(q('#p-gen').checked){const g=genBuild(id,genRead(el));proj.klatki=g.klatki;items.push(...g.items)}
-      persistMany(items);closeSheet();go('project',{projectId:id});
+      persistMany(items);closeSheet();openModeChooser(id);
     });
     if(p){q('#p-addfloor').addEventListener('click',()=>{closeSheet();openFloorForm(p.id,null)});const g2=q('#p-gen2');if(g2)g2.addEventListener('click',()=>{closeSheet();openGenerator(p.id)});
       if(q('#p-num'))wireRenumber(el,p.id);
@@ -1338,7 +1616,7 @@ function projectLink(p){return location.origin+location.pathname+'#b-'+slug(p.na
 function openFromHash(){
   const h=decodeURIComponent((location.hash||'').slice(1));if(!h.startsWith('b-'))return;
   const want=h.slice(2).toLowerCase(),p=[...Store.data.projects.values()].find(x=>slug(x.name).toLowerCase()===want);
-  if(p){stack.length=0;S.view='home';go('project',{projectId:p.id})}else toast('Tej budowy nie ma jeszcze na tym urządzeniu. Załóż ją przyciskiem „Nowa budowa”.');
+  if(p){stack.length=0;S.view='home';render();openModeChooser(p.id)}else toast('Tej budowy nie ma jeszcze na tym urządzeniu. Załóż ją przyciskiem „Nowa budowa”.');
 }
 window.addEventListener('hashchange',()=>{if(Store.ready)openFromHash()});
 function openUnitForm(uid_,floorId){
@@ -1411,8 +1689,8 @@ function openPasswordForm(){
 async function openAudit(){
   try{
     const j=await api('audit');
-    const A={create:'dodał(a)',edit:'zmienił(a)',done:'oznaczył(a) jako poprawione',reopen:'przywrócił(a) do poprawy',delete:'usunął(ęła)',login:'zalogował(a) się',setup:'utworzył(a) konto administratora',password:'zmienił(a) hasło'};
-    const K={defects:'usterkę',projects:'budowę',floors:'kondygnację',units:'lokal',users:'konto'};
+    const A={ok:'oznaczył(a) jako OK',fix:'oznaczył(a) do poprawy',clear:'wyczyścił(a) ocenę',create:'dodał(a)',edit:'zmienił(a)',done:'oznaczył(a) jako poprawione',reopen:'przywrócił(a) do poprawy',delete:'usunął(ęła)',login:'zalogował(a) się',setup:'utworzył(a) konto administratora',password:'zmienił(a) hasło'};
+    const K={checks:'punkt',defects:'usterkę',projects:'budowę',floors:'kondygnację',units:'lokal',users:'konto'};
     const rows=j.entries.map(x=>`<div class="alog"><time>${new Date(x.at).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}</time><span><b>${esc(x.user||'?')}</b> ${A[x.action]||esc(x.action)} ${x.action==='login'||x.action==='password'?'':(K[x.kind]||'')}${x.info&&x.action!=='login'&&x.action!=='password'?` „${esc(x.info)}”`:''}</span></div>`).join('');
     openSheet(`${sheetHead('Historia zmian','ostatnie 300')}<div class="sh-b gut">${rows||'<p class="hint">Brak wpisów.</p>'}</div>`,{full:true});
   }catch(e){toast(e.status?e.message:'Historia jest dostępna tylko z połączeniem z NAS.')}
@@ -1526,11 +1804,69 @@ async function makePdf(p,rows,summary,withPhotos){
     footer:(cur,cnt)=>({columns:[{text:`${fdLine(fd)} · ${fmtDate(Date.now())}`,fontSize:7.5,color:gray},{text:`Strona ${cur} z ${cnt}`,alignment:'right',fontSize:7.5,color:gray}],margin:[36,14,36,0]})};
   return await new Promise((res,rej)=>{try{pdfMake.createPdf(dd).getBlob(b=>res(b))}catch(e){rej(e)}});
 }
+const RMARK={ok:'✓',fix:'✗',todo:'○'};
+function rawText(p,rows){
+  const L=[`KONTROLA STANU SUROWEGO – ${p.name}`,rawLine(rawDesc()),`Stan na ${fmtDate(Date.now())}: ${nPos(rows.length)}`];
+  let cf=null,cu=null;
+  for(const x of rows){
+    if(x.u.floorId!==cf){cf=x.u.floorId;cu=null;L.push('',((Store.data.floors.get(cf)||{}).name||'').toUpperCase())}
+    if(x.u.id!==cu){cu=x.u.id;L.push(x.u.name+(x.u.klatka?` (kl. ${x.u.klatka})`:'')+':')}
+    L.push(`${RMARK[x.s]} ${x.it.n}. ${x.it.t}${x.s==='fix'&&x.c.note?' – '+x.c.note:''}${S.raw.status==='all'?' ['+RSTAT[x.s]+']':''}`);
+  }
+  return L.join('\n');
+}
+function rawCsv(rows){
+  const q=v=>{const s=String(v??'');return /[";\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const H=['Lp.','Kondygnacja','Klatka','Mieszkanie','Nr punktu','Punkt','Status','Uwagi','Sprawdził(a)','Data','Zdjęcia'];
+  const R=rows.map((x,i)=>{const c=x.c||{},on=x.s!=='todo';return [i+1,(Store.data.floors.get(x.u.floorId)||{}).name||'',x.u.klatka||'',x.u.name,x.it.n,x.it.t,RSTAT[x.s],x.s==='fix'?c.note||'':'',on?c.by||'':'',on?fmtDate(c.at||c.updatedAt):'',on?(c.photos||[]).length:0]});
+  return '﻿'+[H,...R].map(r=>r.map(q).join(';')).join('\r\n');
+}
+async function makeRawPdf(p,rows,summary,withPhotos){
+  await ensurePdf();
+  const fd=rawDesc(),gray='#5B6670',hair='#C9D0D6',green='#1D7A42',red='#B83A15',orange='#B4610B';
+  const imgs=new Map();
+  if(withPhotos){const refs=[...new Set(rows.filter(x=>x.s==='fix').flatMap(x=>(x.c.photos||[]).slice(0,3)))];await pool(refs.map(r=>async()=>{const u=await photoDataUrl(r,720);if(u)imgs.set(r,u)}),3)}
+  const box=s=>({canvas:[{type:'rect',x:0,y:0,w:9,h:9,r:1,lineWidth:.8,lineColor:'#333333'}].concat(s==='ok'?[{type:'polyline',points:[{x:1.8,y:4.6},{x:3.9,y:7},{x:7.6,y:1.9}],lineWidth:1.4,lineColor:green}]:s==='fix'?[{type:'line',x1:2,y1:2,x2:7,y2:7,lineWidth:1.4,lineColor:red},{type:'line',x1:7,y1:2,x2:2,y2:7,lineWidth:1.4,lineColor:red}]:[]),margin:[0,1.5,0,0]});
+  const content=[{text:'KONTROLA STANU SUROWEGO',style:'h1'},{text:p.name,style:'h2'}];
+  if(p.address)content.push({text:p.address,color:gray,margin:[0,0,0,6]});
+  const nU=new Set(rows.map(x=>x.u.id)).size;
+  const meta=[['Data zestawienia',fmtDate(Date.now())],['Punkt',fd.item],['Status',fd.status]];if(klatkiOf(p.id).length)meta.push(['Klatka',fd.klatka||'wszystkie klatki']);meta.push(['Kondygnacje',fd.floor],['Mieszkania',String(nU)],['Liczba pozycji',String(rows.length)]);
+  content.push({table:{widths:[95,'*'],body:meta.map(r=>[{text:r[0],color:gray},{text:r[1],bold:true}])},layout:'noBorders',margin:[0,6,0,10]});
+  const sc=RAW.map(it=>{const a=summary.filter(x=>x.it.k===it.k);return [it.n+'. '+it.t,a.filter(x=>x.s==='ok').length,a.filter(x=>x.s==='fix').length,a.filter(x=>x.s==='todo').length,a.length]}).filter(r=>r[4]);
+  if(sc.length){
+    const tot=sc.reduce((t,r)=>[t[0],t[1]+r[1],t[2]+r[2],t[3]+r[3]],['Razem',0,0,0]);
+    const n=(v,c)=>({text:String(v),alignment:'right',color:v?c:gray});
+    content.push({table:{headerRows:1,widths:['*',40,58,66],body:[[{text:'Punkt',style:'th'},{text:'OK',style:'th',alignment:'right'},{text:'Do poprawy',style:'th',alignment:'right'},{text:'Nie sprawdzono',style:'th',alignment:'right'}],...sc.map(r=>[r[0],n(r[1],green),n(r[2],red),n(r[3],orange)]),[{text:tot[0],bold:true},{text:String(tot[1]),bold:true,alignment:'right'},{text:String(tot[2]),bold:true,alignment:'right'},{text:String(tot[3]),bold:true,alignment:'right'}]]},
+      layout:{hLineWidth:(i,nd)=>i===0||i===1||i===nd.table.body.length-1||i===nd.table.body.length?.8:.3,vLineWidth:()=>0,hLineColor:()=>hair,paddingTop:()=>3,paddingBottom:()=>3},margin:[0,0,0,14]});
+  }
+  const tl={hLineWidth:(i,nd)=>i===0||i===nd.table.body.length?.8:.35,vLineWidth:()=>0,hLineColor:()=>hair,paddingLeft:()=>3,paddingRight:()=>3,paddingTop:()=>4,paddingBottom:()=>4};
+  let cf=null,cu=null,body=null;
+  const flush=()=>{if(body&&body.length>1)content.push({table:{headerRows:1,dontBreakRows:true,widths:[10,16,'*',62],body},layout:tl,margin:[0,0,0,8]});body=null};
+  for(const x of rows){
+    if(x.u.floorId!==cf){flush();cf=x.u.floorId;cu=null;content.push({text:((Store.data.floors.get(cf)||{}).name||'').toUpperCase(),style:'floor',headlineLevel:1})}
+    if(x.u.id!==cu){flush();cu=x.u.id;content.push({text:[x.u.name,x.u.klatka?{text:'   klatka '+x.u.klatka,fontSize:9,bold:false,color:gray}:''],style:'unit',headlineLevel:1});body=[['','Nr','Punkt kontroli / uwagi','Status'].map(t=>({text:t,style:'th'}))]}
+    const c=x.c||{},desc=[{text:x.it.t,bold:x.s==='fix',color:x.s==='todo'?gray:'#111111'}];
+    if(x.s==='fix'&&c.note)desc.push({text:c.note,color:'#333333',margin:[0,1,0,0]});
+    if(x.s!=='todo')desc.push({text:(c.by?c.by+', ':'')+fmtDate(c.at||c.updatedAt),fontSize:7.5,color:gray,margin:[0,1,0,0]});
+    if(x.s==='fix'){const ph=(c.photos||[]).slice(0,3).map(r=>imgs.get(r)).filter(Boolean);if(ph.length)desc.push({columns:ph.map(src=>({image:src,fit:[100,75],width:104})),columnGap:4,margin:[0,4,0,0]});if(withPhotos&&(c.photos||[]).length>3)desc.push({text:`+ ${c.photos.length-3} kolejne zdjęcia w aplikacji`,fontSize:7.5,color:gray})}
+    body.push([box(x.s),{text:x.it.n+'.',color:gray},{stack:desc},{text:RSTAT[x.s],color:x.s==='ok'?green:x.s==='fix'?red:orange,bold:x.s==='fix'}]);
+  }
+  flush();
+  const sig=t=>({stack:[{canvas:[{type:'line',x1:0,y1:0,x2:150,y2:0,lineWidth:.6,lineColor:'#333333',dash:{length:1.5,space:1.5}}]},{text:t,fontSize:8,margin:[0,3,0,0]},{text:'data i podpis',fontSize:7,color:gray}]});
+  content.push({unbreakable:true,margin:[0,24,0,0],stack:[{text:'Uwagi:',color:gray},{canvas:[0,1,2].map(i=>({type:'line',x1:0,y1:20+i*20,x2:523,y2:20+i*20,lineWidth:.4,lineColor:hair}))},{columns:[sig('Kierownik budowy'),sig('Przedstawiciel wykonawcy'),sig('Inspektor nadzoru / inwestor')],columnGap:20,margin:[0,40,0,0]}]});
+  const dd={pageSize:'A4',pageMargins:[36,40,36,44],info:{title:'Kontrola stanu surowego – '+p.name},content,
+    defaultStyle:{font:'Roboto',fontSize:9.5,lineHeight:1.15},
+    styles:{h1:{fontSize:17,bold:true,characterSpacing:1},h2:{fontSize:12.5,bold:true,margin:[0,2,0,1]},th:{fontSize:7.5,color:gray,bold:true},floor:{fontSize:10.5,bold:true,characterSpacing:1,margin:[0,10,0,2]},unit:{fontSize:11.5,bold:true,margin:[0,4,0,3]}},
+    pageBreakBefore:(cur,next)=>cur.headlineLevel===1&&next.length===0,
+    header:cur=>cur>1?{text:'Kontrola stanu surowego · '+p.name,fontSize:7.5,color:gray,margin:[36,18,36,0]}:null,
+    footer:(cur,cnt)=>({columns:[{text:`${rawLine(fd)} · ${fmtDate(Date.now())}`,fontSize:7.5,color:gray},{text:`Strona ${cur} z ${cnt}`,alignment:'right',fontSize:7.5,color:gray}],margin:[36,14,36,0]})};
+  return await new Promise((res,rej)=>{try{pdfMake.createPdf(dd).getBlob(b=>res(b))}catch(e){rej(e)}});
+}
 async function exportBackup(){
   toast('Przygotowuję kopię…');
   const D=Store.data,photos={};
-  await pool([...D.defects.values()].flatMap(d=>(d.photos||[]).map(r=>async()=>{try{const b=await B.photoBlob(r);if(b)photos[r]=await blobToDataUrl(b)}catch(e){}})),3);
-  const json={app:'protokol-usterek',version:1,exportedAt:new Date().toISOString(),projects:[...D.projects.values()],floors:[...D.floors.values()],units:[...D.units.values()],defects:[...D.defects.values()],photos};
+  await pool([...D.defects.values(),...D.checks.values()].flatMap(d=>(d.photos||[]).map(r=>async()=>{try{const b=await B.photoBlob(r);if(b)photos[r]=await blobToDataUrl(b)}catch(e){}})),3);
+  const json={app:'protokol-usterek',version:1,exportedAt:new Date().toISOString(),projects:[...D.projects.values()],floors:[...D.floors.values()],units:[...D.units.values()],defects:[...D.defects.values()],checks:[...D.checks.values()],photos};
   offerFile(`protokol-usterek-kopia-${ymd()}.json`,new Blob([JSON.stringify(json)],{type:'application/json'}));
 }
 async function importBackup(file){
@@ -1538,7 +1874,7 @@ async function importBackup(file){
     const j=JSON.parse(await file.text());if(!j||j.app!=='protokol-usterek')throw new Error('format');
     toast('Wczytuję kopię…');const map={};
     for(const [ref,u] of Object.entries(j.photos||{})){try{map[ref]=await B.addPhoto(await dataUrlToBlob(u))}catch(e){}}
-    const items=[];for(const k of KINDS)for(const o of (j[k]||[]))if(o&&o.id)items.push([k,k==='defects'?Object.assign({},o,{photos:(o.photos||[]).map(r=>map[r]).filter(Boolean)}):o]);
+    const items=[];for(const k of KINDS)for(const o of (j[k]||[]))if(o&&o.id)items.push([k,WORK.has(k)?Object.assign({},o,{photos:(o.photos||[]).map(r=>map[r]).filter(Boolean)}):o]);
     await persistMany(items);toast(`Wczytano: ${(j.projects||[]).length} ${plural((j.projects||[]).length,'budowa','budowy','budów')}, ${(j.defects||[]).length} usterek`);
   }catch(e){console.warn(e);toast('To nie jest plik kopii tej aplikacji.')}
 }
@@ -1570,6 +1906,12 @@ function buildDemo(){
     [3,'M16','drzwi','Zamek nie działa','Przedpokój','drzwi wejściowe',0],[3,'M16','malowanie','Nierówna linia styku kolorów','Pokój','',1],
   ];
   D.forEach(([lvl,un,cat,title,room,note,done],i)=>{const u=U[lvl+'|'+un];const created=base+Math.floor(i/6)*day+(i%6)*1800e3;items.push(['defects',{id:uid(),projectId:pid,floorId:u.fid,unitId:u.id,cat,title,room,note,photos:[],done:!!done,createdAt:created,doneAt:done?created+(3+i%5)*day:null,updatedAt:created}])});
+  // raw-state check, weeks earlier: how many points were looked at, and which ones need fixing
+  const RS=[[0,'M1',13,{laz_katy:'odchyłka 6 mm na 2 m przy wannie',posadzka:'spadek 8 mm w przedpokoju'}],[0,'M2',13,{}],[0,'M3',6,{}],
+    [1,'M5',13,{drzwi_sz:'otwór do łazienki 86 cm zamiast 90 cm',posadzka:''}],[1,'M6',13,{}],[1,'M7',13,{kuch_pion:'odchyłka 5 mm na wysokości 2,5 m'}],[1,'M8',12,{narozniki:'zaokrąglony narożnik w salonie'}],
+    [2,'M9',4,{}],[2,'M10',13,{}],[3,'M13',13,{inne:'brak bruzdy pod instalację w salonie',sciany:'ścianka między pokojami 12 cm zamiast 10 cm'}]];
+  const t0=base-40*day;
+  RS.forEach(([lvl,un,n,fix],j)=>{const u=U[lvl+'|'+un];RAW.slice(0,n).forEach((it,i)=>{const at=t0+j*day+i*300e3,bad=it.k in fix;items.push(['checks',{id:u.id+'_'+it.k,projectId:pid,floorId:u.fid,unitId:u.id,item:it.k,title:it.t,status:bad?'fix':'ok',note:bad?fix[it.k]:'',photos:[],createdAt:at,updatedAt:at,at}])})});
   return items;
 }
 window.__protokolDemo=()=>buildDemo().map(([k,o])=>({kind:k,doc:o}));
@@ -1582,7 +1924,9 @@ document.addEventListener('click',async e=>{
   switch(a){
     case 'back':back();break;
     case 'settings':go('settings');break;
-    case 'open-project':go('project',{projectId:id});break;
+    case 'open-project':openModeChooser(id);break;
+    case 'mode':S.mode=t.dataset.m;render();break;
+    case 'raw-na':toast('Kontrola stanu surowego dotyczy mieszkań.');break;
     case 'new-project':if(buildingLocked())break;openProjectForm(null);break;
     case 'edit-project':if(buildingLocked())break;openProjectForm(id);break;
     case 'load-demo':if(buildingLocked())break;await loadDemo();toast('Wczytano przykładową budowę');if(S.view!=='home'){stack.length=0;S.view='home';render()}break;
@@ -1592,14 +1936,23 @@ document.addEventListener('click',async e=>{
     case 'add-unit':if(buildingLocked())break;openUnitForm(null,t.dataset.floor);break;
     case 'edit-unit':if(buildingLocked())break;openUnitForm(id);break;
     case 'open-group':openGroupSheet(t.dataset.floor,t.dataset.kind,t.dataset.k||'');break;
-    case 'open-unit':{const u=Store.data.units.get(id);if(u){S.unitFilter='all';go('unit',{unitId:id,projectId:u.projectId})}break}
-    case 'goto-unit':if(id){S.unitId=id;S.unitFilter='all';render();window.scrollTo(0,0)}break;
+    case 'open-unit':{const u=Store.data.units.get(id);if(!u)break;if(S.mode==='raw'&&!isFlat(u)){toast('Kontrola stanu surowego dotyczy mieszkań.');break}S.unitFilter='all';go('unit',{unitId:id,projectId:u.projectId});break}
+    case 'goto-unit':if(id){S.unitId=id;S.unitFilter='all';S.armed=null;S.chkDel=null;render();window.scrollTo(0,0)}break;
     case 'ufilter':S.unitFilter=t.dataset.f;render();break;
     case 'add-defect':openDefectForm(S.unitId,null);break;
     case 'edit-defect':{const d=Store.data.defects.get(id);if(d)openDefectForm(d.unitId,id);break}
     case 'toggle':{const d=Store.data.defects.get(id);if(!d)break;const done=!d.done;persist('defects',stamp(Object.assign({},d,{done,doneAt:done?Date.now():null,updatedAt:Date.now()}),d));toast(done?'Poprawione ✓':'Wróciło do poprawy');break}
     case 'photo':{const d=Store.data.defects.get(id);if(d)openLightbox(d.photos||[],+t.dataset.i);break}
-    case 'report':S.report.klatka=selKlatka(S.projectId);go('report');break;
+    case 'report':if(S.mode==='raw')S.raw.klatka=selKlatka(S.projectId);else S.report.klatka=selKlatka(S.projectId);go('report');break;
+    case 'raw-item':Object.assign(S.raw,{item:t.dataset.k,status:'fix',floor:'all',klatka:selKlatka(S.projectId)});go('report');break;
+    case 'raws':S.raw.status=t.dataset.s;render();break;
+    case 'rawi':S.raw.item=t.dataset.k;render();break;
+    case 'rawi-toggle':S.raw.item=S.raw.item===t.dataset.k?'all':t.dataset.k;render();break;
+    case 'chk':{const u=Store.data.units.get(S.unitId);if(!u)break;const k=t.dataset.k,ns=rawStatus(u,k)===t.dataset.s?'':t.dataset.s;S.chkJust=ns==='fix'?k:null;S.armed=null;saveCheck(u,k,{status:ns});break}
+    case 'chk-rest':{const u=Store.data.units.get(S.unitId);if(!u)break;if(S.armed!=='rest'){S.armed='rest';render();setTimeout(()=>{if(S.armed==='rest'){S.armed=null;render()}},5000);break}S.armed=null;const todo=RAW.filter(it=>!rawStatus(u,it.k));persistMany(todo.map(it=>['checks',makeCheck(u,it.k,{status:'ok'})]));toast(`Oznaczono jako OK: ${todo.length} ${plural(todo.length,'punkt','punkty','punktów')}`);break}
+    case 'chk-cam':case 'chk-gal':chkInputs();S.chkPhoto={u:S.unitId,k:t.dataset.k};$('#'+a).click();break;
+    case 'chk-photo':{const c=Store.data.checks.get(id);if(c)openLightbox(c.photos||[],+t.dataset.i);break}
+    case 'chk-phdel':{const c=Store.data.checks.get(id),ref=t.dataset.ref;if(!c)break;if(S.chkDel!==ref){S.chkDel=ref;render();setTimeout(()=>{if(S.chkDel===ref){S.chkDel=null;render()}},4000);break}S.chkDel=null;const u=Store.data.units.get(c.unitId);if(!u)break;saveCheck(u,c.item,{photos:(c.photos||[]).filter(r=>r!==ref)});B.delPhoto(ref);break}
     case 'kl':S.kl.set(S.projectId,t.dataset.k);render();break;
     case 'report-cat':S.report.cat=t.dataset.cat;S.report.status='open';S.report.floor='all';S.report.klatka=selKlatka(S.projectId);go('report');break;
     case 'rcat':S.report.cat=t.dataset.cat;render();break;
@@ -1609,10 +1962,10 @@ document.addEventListener('click',async e=>{
     case 'rrange':{const d=t.dataset.d;if(d==='all'){S.report.from='';S.report.to=''}else{S.report.to=isoDay(Date.now());S.report.from=isoDay(Date.now()-(+d)*864e5)}if(S.report.dateField==='done'&&S.report.status==='open'&&S.report.from)S.report.status='done';render();break}
     case 'rclear':Object.assign(S.report,{q:'',who:'',fixer:'',from:'',to:''});render();break;
     case 'rphotos':S.report.photos=t.checked;Prefs.set('pdfPhotos',t.checked);break;
-    case 'exp-txt':{const p=Store.data.projects.get(S.projectId);const txt=reportText(p,reportData(p).rows);try{await navigator.clipboard.writeText(txt);toast('Skopiowano. Wklej w SMS, WhatsApp albo e-mail.')}catch(err){openSheet(`${sheetHead('Tekst zestawienia')}<div class="sh-b gut"><p class="hint">Zaznacz i skopiuj tekst:</p><textarea class="inp txtout" readonly id="txt-out"></textarea></div>`,{full:true,onMount:el=>{const ta=el.querySelector('#txt-out');ta.value=txt;setTimeout(()=>{ta.focus();ta.select()},300)}})}break}
-    case 'exp-csv':{const p=Store.data.projects.get(S.projectId);const {rows}=reportData(p);offerFile(`Usterki_${slug(p.name)}_${S.report.cat==='all'?'wszystkie':S.report.cat}_${ymd()}.csv`,new Blob([reportCsv(rows)],{type:'text/csv'}));break}
-    case 'exp-pdf':{const p=Store.data.projects.get(S.projectId);const {rows,summary}=reportData(p);t.disabled=true;const old=t.innerHTML;t.innerHTML='<span class="spin" style="width:20px;height:20px;border-width:2.5px"></span>Tworzę PDF…';
-      try{const b=await makePdf(p,rows,summary,S.report.photos);await offerFile(`Usterki_${slug(p.name)}_${S.report.cat==='all'?'wszystkie':S.report.cat}_${ymd()}.pdf`,b)}catch(err){console.warn(err);toast('Nie udało się utworzyć PDF.')}finally{if(t.isConnected){t.disabled=false;t.innerHTML=old}}break}
+    case 'exp-txt':{const p=Store.data.projects.get(S.projectId);const txt=S.mode==='raw'?rawText(p,rawData(p).rows):reportText(p,reportData(p).rows);try{await navigator.clipboard.writeText(txt);toast('Skopiowano. Wklej w SMS, WhatsApp albo e-mail.')}catch(err){openSheet(`${sheetHead('Tekst zestawienia')}<div class="sh-b gut"><p class="hint">Zaznacz i skopiuj tekst:</p><textarea class="inp txtout" readonly id="txt-out"></textarea></div>`,{full:true,onMount:el=>{const ta=el.querySelector('#txt-out');ta.value=txt;setTimeout(()=>{ta.focus();ta.select()},300)}})}break}
+    case 'exp-csv':{const p=Store.data.projects.get(S.projectId);if(S.mode==='raw'){offerFile(`StanSurowy_${slug(p.name)}_${S.raw.item==='all'?'wszystkie':S.raw.item}_${ymd()}.csv`,new Blob([rawCsv(rawData(p).rows)],{type:'text/csv'}));break}const {rows}=reportData(p);offerFile(`Usterki_${slug(p.name)}_${S.report.cat==='all'?'wszystkie':S.report.cat}_${ymd()}.csv`,new Blob([reportCsv(rows)],{type:'text/csv'}));break}
+    case 'exp-pdf':{const p=Store.data.projects.get(S.projectId),raw=S.mode==='raw';const {rows,summary}=raw?rawData(p):reportData(p);t.disabled=true;const old=t.innerHTML;t.innerHTML='<span class="spin" style="width:20px;height:20px;border-width:2.5px"></span>Tworzę PDF…';
+      try{const b=raw?await makeRawPdf(p,rows,summary,S.report.photos):await makePdf(p,rows,summary,S.report.photos);await offerFile(raw?`StanSurowy_${slug(p.name)}_${S.raw.item==='all'?'wszystkie':S.raw.item}_${ymd()}.pdf`:`Usterki_${slug(p.name)}_${S.report.cat==='all'?'wszystkie':S.report.cat}_${ymd()}.pdf`,b)}catch(err){console.warn(err);toast('Nie udało się utworzyć PDF.')}finally{if(t.isConnected){t.disabled=false;t.innerHTML=old}}break}
     case 'reload':location.reload();break;
     case 'backup':exportBackup();break;
     case 'sync-now':await Sync.run();toast(Sync.err?(Sync.err==='offline'?'Brak połączenia z NAS':Sync.err):'Zsynchronizowano');if(S.view==='settings')render();break;
@@ -1624,6 +1977,7 @@ document.addEventListener('click',async e=>{
     case 'restore':if(buildingLocked())break;$('#restore-file').click();break;
   }
 });
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.note)noteInput(t,false)});
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='r-more')S.report.more=e.target.open},true);
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -1633,6 +1987,10 @@ document.addEventListener('change',e=>{
   else if(t.id==='r-fixer'){S.report.fixer=t.value;if(t.value&&S.report.status==='open')S.report.status='done';render()}
   else if(t.id==='r-from'||t.id==='r-to'){S.report[t.id==='r-from'?'from':'to']=t.value;if(S.report.dateField==='done'&&S.report.status==='open'&&t.value)S.report.status='done';render()}
   else if(t.id==='r-kl'){S.report.klatka=t.value;render()}
+  else if(t.id==='rr-kl'){S.raw.klatka=t.value;render()}
+  else if(t.id==='rr-floor'){S.raw.floor=t.value;render()}
+  else if(t.dataset&&t.dataset.note)noteInput(t,true);
+  else if((t.id==='chk-cam'||t.id==='chk-gal')&&t.files&&t.files.length)onChkFiles(t);
   else if(t.id==='restore-file'&&t.files&&t.files[0]){importBackup(t.files[0]);t.value=''}
 });
 
