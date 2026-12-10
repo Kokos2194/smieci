@@ -11,7 +11,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 
-const KINDS = ['projects', 'floors', 'units', 'defects', 'checks'];
+const KINDS = ['projects', 'floors', 'units', 'defects', 'checks', 'config'];
 // what every signed-in person may change: defects (final inspection) and checklist points (raw-state inspection)
 const WORK_KINDS = ['defects', 'checks'];
 const TOKEN_DAYS = 120;
@@ -317,6 +317,7 @@ try {
                     $action = empty($data['done']) ? 'reopen' : 'done';
                 }
                 $info = (string) ($data['title'] ?? $data['name'] ?? '');
+                if ($kind === 'config') $info = 'rodzaje usterek i pomieszczenia';
                 if ($kind === 'checks') {
                     if ($st !== $prevSt) $action = $st === '' ? 'clear' : ($st === 'fix' ? 'fix' : 'ok');
                     $get->execute(['units', (string) ($data['unitId'] ?? '')]);

@@ -397,6 +397,34 @@ table.gen input{width:58px;min-height:40px;padding:6px 4px;text-align:center;fon
 .mx.raw td:first-child{display:table-cell;white-space:normal;min-width:150px;max-width:200px;line-height:1.25}
 @media (prefers-reduced-motion:reduce){.ck-more.drop{animation:none}}
 
+/* list editors (Settings → Odbiór końcowy – listy) */
+.llist{display:flex;flex-direction:column;background:var(--surface);border-radius:18px;box-shadow:var(--card-shadow);overflow:hidden}
+.lrow{display:flex;align-items:center;gap:4px;padding-right:8px;border-bottom:1px solid var(--line)}
+.lrow:last-child{border-bottom:0}
+.lr-b{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 4px 10px 12px;border:0;background:none;text-align:left}
+.lr-b>.ic{width:18px;height:18px;color:var(--ink-2)}
+.lr-ic{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:11px;background:var(--c);color:#fff}
+.lr-ic .ic{width:22px;height:22px}
+.lr-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.lr-t b{font-weight:600;font-size:16.5px;overflow-wrap:anywhere}
+.lr-t small{font-size:13px;color:var(--ink-2)}
+.lrow.off .lr-ic{filter:grayscale(1);opacity:.45}
+.lrow.off .lr-t b{color:var(--ink-2)}
+.sw{position:relative;flex:none;width:58px;height:44px;border:0;background:none;padding:0}
+.sw::before{content:"";position:absolute;left:4px;right:4px;top:7px;bottom:7px;border-radius:15px;background:var(--line);transition:background .15s}
+.sw::after{content:"";position:absolute;left:7px;top:10px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.sw[aria-checked="true"]::before{background:var(--done)}
+.sw[aria-checked="true"]::after{transform:translateX(20px)}
+.sw-ph{width:58px;flex:none}
+.elist{display:flex;flex-direction:column;gap:8px}
+.elist:empty{display:none}
+.erow{display:flex;align-items:center;gap:4px}
+.erow .inp{flex:1;min-width:0;min-height:46px}
+.erow .ck{align-self:center}
+.erow.off .inp{color:var(--ink-2);background:var(--surface-2)}
+.erow .ib{color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){.sw::before,.sw::after{transition:none}}
+
 /* lightbox, toast */
 .lb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:calc(56px + env(safe-area-inset-top,0px)) 8px calc(56px + env(safe-area-inset-bottom,0px))}
 .lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px}
@@ -457,13 +485,16 @@ const UI={
   share:'<path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12"/>',
   down:'<path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M4 19.5h16"/>',
   upload:'<path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M4 19.5h16"/>',
+  tag:'<path d="M3 11.5V4.5A1.5 1.5 0 0 1 4.5 3h7l9.5 9.5-8.5 8.5z"/><circle cx="8" cy="8" r="1.6"/>',
+  room:'<path d="M3 21V9l9-6 9 6v12z"/><path d="M9.5 21v-6.5h5V21"/>',
+  pen:'<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m14.5 7.5 3 3"/>',
   square:'<path d="M4 3h4.5v12.5H21V20H4z"/><path d="M8.5 6.5H6.5M8.5 10H6.5M8.5 13.5H7M12 15.5v-2M15.5 15.5v-2M19 15.5v-2"/>',
   clip:'<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M9 6h6"/><path d="m8.5 12 2 2 4-4M8.5 17h7"/>',
 };
 const ART_BUILDING='<svg class="art" viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 82V18h72v64"/><path d="M18 18h84M24 34h72M24 50h72M24 66h72M60 18v64"/><path d="M4 82h112" stroke-width="3"/><path d="M8 88l6-6M20 88l6-6M32 88l6-6M44 88l6-6M56 88l6-6M68 88l6-6M80 88l6-6M92 88l6-6M104 88l6-6" stroke-width="1.2"/></svg>';
 
 /* ---------- categories & typical defects ---------- */
-const CATS=[
+const CATS0=[
  {id:'okna',name:'Okna',ic:'<rect x="5" y="3" width="14" height="16" rx="1"/><path d="M12 3v16M5 11h14M3 21h18"/>',
   items:['Rysa na szybie','Okno źle wyregulowane – ociera','Nieszczelność – przewiew','Uszkodzona rama / skrzydło','Brak lub uszkodzona klamka','Brak obróbki / silikonu','Uszkodzony parapet','Zabrudzenia na profilu','Brak nawiewnika','Uszczelka do wymiany']},
  {id:'drzwi',name:'Drzwi',ic:'<path d="M6 21V3h12v18M3 21h18"/><path d="M15 11.5v1.2"/>',
@@ -489,8 +520,29 @@ const CATS=[
  {id:'inne',name:'Inne',ic:'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
   items:['Brak elementu','Uszkodzenie mechaniczne','Brak sprzątnięcia','Brak numeracji / oznakowania','Do sprawdzenia']},
 ];
-const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
-const ROOMS=['Salon','Pokój','Pokój 2','Pokój 3','Kuchnia','Łazienka','WC','Przedpokój','Garderoba','Balkon','Taras','Komórka','Klatka schodowa','Korytarz','Garaż','Elewacja'];
+const ROOMS0=['Salon','Pokój','Pokój 2','Pokój 3','Kuchnia','Łazienka','WC','Przedpokój','Garderoba','Balkon','Taras','Komórka','Klatka schodowa','Korytarz','Garaż','Elewacja'];
+const COMMON0=['Klatka schodowa','Korytarz','Garaż','Komórka','Brama / drzwi','Elewacja','Dach','Wejście'];
+/* the lists the defect form offers can be changed in Settings (one 'config' doc, id 'lists', shared by the team);
+   CATS holds every category, hidden ones too, so old defects keep their names; the form shows only those switched on */
+const CPAL=['#0EA5E9','#D946EF','#84CC16','#F43F5E','#8B5CF6','#F59E0B','#10B981','#E11D48','#0D9488','#7C3AED'];
+let CATS=[],CAT={},ROOMS=[],COMMON=[],LSRC;
+const okId=v=>typeof v==='string'&&/^[A-Za-z0-9_]{1,40}$/.test(v);
+const cleanTxt=(v,max)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,max);
+function applyLists(force){
+  const c=(Store.data.config&&Store.data.config.get('lists'))||null;if(!force&&c===LSRC&&CATS.length)return;LSRC=c;
+  const B0=Object.fromEntries(CATS0.map(k=>[k.id,k])),cs=[];
+  if(c&&Array.isArray(c.cats))for(const x of c.cats){
+    if(!x||!okId(x.id)||cs.some(y=>y.id===x.id))continue;const b=B0[x.id];
+    cs.push({id:x.id,name:cleanTxt(x.name,30)||(b?b.name:'Rodzaj'),ic:b?b.ic:UI.tag,items:Array.isArray(x.items)?x.items.map(t=>cleanTxt(t,80)).filter(Boolean):(b?[...b.items]:[]),off:!!x.off&&x.id!=='inne',custom:!b,color:/^#[0-9a-fA-F]{6}$/.test(x.color||'')?x.color:'#64748B'});
+  }
+  for(const b of CATS0)if(!cs.some(y=>y.id===b.id))cs.push(Object.assign({},b,{items:[...b.items],off:false}));
+  CATS=cs;CAT=Object.fromEntries(cs.map(k=>[k.id,k]));
+  const rl=(v,d)=>{const out=[];if(Array.isArray(v)){for(const x of v){const n=cleanTxt(x&&x.n,40);if(n&&!out.some(y=>y.n.toLowerCase()===n.toLowerCase()))out.push({n,off:!!x.off})}return out}return d.map(n=>({n,off:false}))};
+  ROOMS=rl(c&&c.rooms,ROOMS0);COMMON=rl(c&&c.common,COMMON0);
+  let st=document.getElementById('cat-css');if(!st){st=document.createElement('style');st.id='cat-css';document.head.appendChild(st)}
+  st.textContent=cs.filter(k=>k.custom).map(k=>`[data-cat="${k.id}"]{--c:${k.color}}`).join('');
+}
+const catOf=id=>CAT[id]||CAT.inne;
 const STATUS={open:'do poprawy',done:'poprawione',all:'wszystkie'};
 /* raw-state checklist (kontrola stanu surowego): one doc per flat and point, id = unitId_key */
 const RAW=[['sciany','Wymiary ścianek działowych'],['drzwi_sz','Szerokość otworów drzwiowych'],['drzwi_wys','Wysokość otworów drzwiowych'],['laz_katy','Kąty w łazience'],['laz_pion','Pion ścian w łazience'],['laz_sufit','Równoległość sufitu i podłogi w łazience'],['kuch_katy','Kąty w aneksie kuchennym'],['kuch_pion','Piony w aneksie kuchennym'],['katy','Pozostałe kąty i płaszczyzny ścian'],['cokoly','Płaszczyzny na wysokości cokołów'],['posadzka','Poziom posadzki'],['narozniki','Brak zaokrąglonych narożników w posadzce'],['inne','Inne']].map(([k,t],i)=>({k,t,n:i+1}));
@@ -503,10 +555,10 @@ const Env={artifact:!!(window.claude&&typeof window.claude.use==='function'),dow
 const Prefs={get(k,d){try{const v=localStorage.getItem('pu.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pu.'+k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- store ---------- */
-const KINDS=['projects','floors','units','defects','checks'];
+const KINDS=['projects','floors','units','defects','checks','config'];
 /* kinds every signed-in person may change; the building itself is the administrator's */
 const WORK=new Set(['defects','checks']);
-const Store={mode:'loading',ready:false,note:'',readOnly:false,user:null,setup:false,users:null,data:{projects:new Map(),floors:new Map(),units:new Map(),defects:new Map(),checks:new Map()},urls:new Map()};
+const Store={mode:'loading',ready:false,note:'',readOnly:false,user:null,setup:false,users:null,data:{projects:new Map(),floors:new Map(),units:new Map(),defects:new Map(),checks:new Map(),config:new Map()},urls:new Map()};
 let B=null;
 
 function idbBlocked(){toast('Zamknij inne otwarte karty z aplikacją, żeby dokończyć aktualizację.')}
@@ -514,7 +566,7 @@ function idbReq(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);
 const LocalBackend={
   name:'local',
   async init(){
-    const open=indexedDB.open('protokol-usterek',2);
+    const open=indexedDB.open('protokol-usterek',3);
     open.onupgradeneeded=()=>{const d=open.result;[...KINDS,'photos','meta'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})})};
     open.onblocked=idbBlocked;
     this.db=await idbReq(open);this.db.onversionchange=()=>{this.db.close();location.reload()};
@@ -584,8 +636,9 @@ function outboxAll(){return new Promise((res,rej)=>{const out=[];const rq=Server
 const ServerBackend={
   name:'server',
   async init(){
-    const open=indexedDB.open('protokol-usterek-nas',2);let repull=false;open.onblocked=idbBlocked;
-    open.onupgradeneeded=e=>{const d=open.result;if(e.oldVersion>0&&e.oldVersion<2)repull=true;[...KINDS,'photos','meta'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});if(!d.objectStoreNames.contains('outbox'))d.createObjectStore('outbox',{autoIncrement:true})};
+    const open=indexedDB.open('protokol-usterek-nas',3);let repull=false;open.onblocked=idbBlocked;
+    // older versions skipped kinds they did not know (checks, config): pull everything once more
+    open.onupgradeneeded=e=>{const d=open.result;if(e.oldVersion>0&&e.oldVersion<3)repull=true;[...KINDS,'photos','meta'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});if(!d.objectStoreNames.contains('outbox'))d.createObjectStore('outbox',{autoIncrement:true})};
     this.db=await idbReq(open);this.db.onversionchange=()=>{this.db.close();location.reload()};
     for(const k of KINDS){const rows=await idbReq(this.db.transaction(k).objectStore(k).getAll());Store.data[k]=new Map(rows.map(r=>[r.id,r]))}
     const c=await this.tx('meta','readonly',x=>x.get('cursor'));Sync.cursor=c&&!repull?c.v:0;
@@ -718,7 +771,7 @@ function extraMatch(R){
   const q=norm(R.q).trim(),U=Store.data.units;
   const from=R.from?new Date(R.from+'T00:00:00').getTime():null,to=R.to?new Date(R.to+'T23:59:59.999').getTime():null;
   return d=>{
-    if(q&&!norm([d.title,d.note,d.room,(CAT[d.cat]||CAT.inne).name,(U.get(d.unitId)||{}).name,d.createdBy,d.doneBy].join(' ')).includes(q))return false;
+    if(q&&!norm([d.title,d.note,d.room,catOf(d.cat).name,(U.get(d.unitId)||{}).name,d.createdBy,d.doneBy].join(' ')).includes(q))return false;
     if(R.who&&d.createdBy!==R.who)return false;
     if(R.fixer&&(!d.done||d.doneBy!==R.fixer))return false;
     if(from!=null||to!=null){const t=R.dateField==='done'?(d.done?d.doneAt:null):d.createdAt;if(!t||(from!=null&&t<from)||(to!=null&&t>to))return false}
@@ -809,6 +862,7 @@ window.addEventListener('popstate',()=>{
 
 let rq=0;function scheduleRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
 function render(){
+  applyLists();
   const app=$('#app');let html;
   if(!Store.ready)html=viewLoading();
   else if(Store.srvError)html=viewSrvError();
@@ -896,7 +950,7 @@ function viewProject(){
   const fl=floorsOf(p.id),ds=defectsOfProject(p.id),c=counts(ds);
   const flats=unitsOfProject(p.id).filter(isFlat);const cleanFlats=flats.filter(u=>!counts(defectsOfUnit(u.id)).open).length;
   const byCat=new Map();for(const d of ds)if(!d.done)byCat.set(d.cat,(byCat.get(d.cat)||0)+1);
-  const chips=CATS.filter(k=>byCat.get(k.id)).map(k=>`<button class="chip" data-act="report-cat" data-cat="${k.id}">${ic(k.ic)}${k.name}<span class="n">${byCat.get(k.id)}</span></button>`).join('');
+  const chips=CATS.filter(k=>byCat.get(k.id)).map(k=>`<button class="chip" data-act="report-cat" data-cat="${k.id}">${ic(k.ic)}${esc(k.name)}<span class="n">${byCat.get(k.id)}</span></button>`).join('');
   const kl=klatkiOf(p.id),sel=selKlatka(p.id);
   const klTabs=kl.length>1?`<div class="chips" role="group" aria-label="Klatka"><button class="chip" data-act="kl" data-k="all" aria-pressed="${sel==='all'}">Cały budynek</button>${kl.map(k=>{const n=ds.filter(d=>!d.done&&unitKl(d.unitId)===k).length;return `<button class="chip" data-act="kl" data-k="${esc(k)}" aria-pressed="${sel===k}">${esc(kLabel(k))}<span class="n ${n?'':'z'}">${n}</span></button>`}).join('')}</div>`:'';
   return `${projectTop(p)}
@@ -1031,10 +1085,10 @@ function openGroupSheet(fid,kind,k){
 }
 
 function defectItem(d,compact){
-  const k=CAT[d.cat]||CAT.inne;const ph=d.photos||[];
+  const k=catOf(d.cat);const ph=d.photos||[];
   return `<article class="d ${d.done?'done':''} ${compact?'compact':''}">
     <button class="ck" role="checkbox" aria-checked="${d.done?'true':'false'}" aria-label="Poprawione: ${esc(d.title)}" data-act="toggle" data-id="${d.id}"><i>${d.done?ic(UI.check):''}</i></button>
-    <button class="d-b" data-act="edit-defect" data-id="${d.id}"><span class="d-cat" data-cat="${k.id}">${ic(k.ic)}${k.name}${d.room?' · '+esc(d.room):''}</span><span class="d-t">${esc(d.title)}</span>${d.note?`<span class="d-note">${esc(d.note)}</span>`:''}<span class="d-m ${d.done?'ok':''}">${d.done?'Poprawione '+fmtDate(d.doneAt)+(d.doneBy?' · '+esc(d.doneBy):''):'Wpisano '+fmtDate(d.createdAt)+(d.createdBy?' · '+esc(d.createdBy):'')}${ph.length?` · ${ph.length} ${plural(ph.length,'zdjęcie','zdjęcia','zdjęć')}`:''}</span></button>
+    <button class="d-b" data-act="edit-defect" data-id="${d.id}"><span class="d-cat" data-cat="${k.id}">${ic(k.ic)}${esc(k.name)}${d.room?' · '+esc(d.room):''}</span><span class="d-t">${esc(d.title)}</span>${d.note?`<span class="d-note">${esc(d.note)}</span>`:''}<span class="d-m ${d.done?'ok':''}">${d.done?'Poprawione '+fmtDate(d.doneAt)+(d.doneBy?' · '+esc(d.doneBy):''):'Wpisano '+fmtDate(d.createdAt)+(d.createdBy?' · '+esc(d.createdBy):'')}${ph.length?` · ${ph.length} ${plural(ph.length,'zdjęcie','zdjęcia','zdjęć')}`:''}</span></button>
     ${ph.length?`<div class="thumbs">${ph.map((r,i)=>`<button class="th" data-act="photo" data-id="${d.id}" data-i="${i}" aria-label="Pokaż zdjęcie ${i+1}">${imgTag(r)}</button>`).join('')}</div>`:''}
   </article>`;
 }
@@ -1116,6 +1170,7 @@ function reportData(p){
   const R=S.report,fl=floorsOf(p.id),kl=klatkiOf(p.id);
   if(R.floor!=='all'&&!fl.some(f=>f.id===R.floor))R.floor='all';
   if(R.klatka!=='all'&&!kl.includes(R.klatka))R.klatka='all';
+  if(R.cat!=='all'&&!CAT[R.cat])R.cat='all';
   const st=d=>R.status==='all'||(R.status==='open'?!d.done:d.done);
   let ds=defectsOfProject(p.id).filter(extraMatch(R));
   if(R.klatka!=='all')ds=ds.filter(d=>unitKl(d.unitId)===R.klatka);
@@ -1134,7 +1189,7 @@ function filterDesc(){
   if(R.who)ex.push('wpisał(a): '+R.who);
   if(R.fixer)ex.push('poprawił(a): '+R.fixer);
   if(R.from||R.to)ex.push((R.dateField==='done'?'poprawione ':'wpisane ')+(R.from&&R.to?dayFmt(R.from)+' – '+dayFmt(R.to):R.from?'od '+dayFmt(R.from):'do '+dayFmt(R.to)));
-  return {cat:R.cat==='all'?'wszystkie rodzaje':CAT[R.cat].name,status:STATUS[R.status],floor:R.floor==='all'?'wszystkie kondygnacje':((Store.data.floors.get(R.floor)||{}).name||''),klatka:R.klatka==='all'?'':kLabel(R.klatka),extra:ex.join(', ')};
+  return {cat:R.cat==='all'?'wszystkie rodzaje':catOf(R.cat).name,status:STATUS[R.status],floor:R.floor==='all'?'wszystkie kondygnacje':((Store.data.floors.get(R.floor)||{}).name||''),klatka:R.klatka==='all'?'':kLabel(R.klatka),extra:ex.join(', ')};
 }
 function reportExtraHtml(p){
   const R=S.report,all=defectsOfProject(p.id);
@@ -1157,14 +1212,14 @@ function viewReport(){
   const R=S.report,{fl,kl,rows,byStatus,forChips}=reportData(p);
   const all=defectsOfProject(p.id);const usedCats=CATS.filter(k=>all.some(d=>d.cat===k.id));
   const chipN=id=>forChips.filter(d=>id==='all'||d.cat===id).length;
-  const chips=[`<button class="chip" data-act="rcat" data-cat="all" aria-pressed="${R.cat==='all'}">Wszystkie<span class="n ${chipN('all')?'':'z'}">${chipN('all')}</span></button>`].concat(usedCats.map(k=>`<button class="chip" data-act="rcat" data-cat="${k.id}" aria-pressed="${R.cat===k.id}">${ic(k.ic)}${k.name}<span class="n ${chipN(k.id)?'':'z'}">${chipN(k.id)}</span></button>`)).join('');
+  const chips=[`<button class="chip" data-act="rcat" data-cat="all" aria-pressed="${R.cat==='all'}">Wszystkie<span class="n ${chipN('all')?'':'z'}">${chipN('all')}</span></button>`].concat(usedCats.map(k=>`<button class="chip" data-act="rcat" data-cat="${k.id}" aria-pressed="${R.cat===k.id}">${ic(k.ic)}${esc(k.name)}<span class="n ${chipN(k.id)?'':'z'}">${chipN(k.id)}</span></button>`)).join('');
   const seg=[['open','Do poprawy'],['done','Poprawione'],['all','Wszystkie']].map(([k,l])=>`<button data-act="rstatus" data-s="${k}" aria-pressed="${R.status===k}">${l}</button>`).join('');
   // matrix: category x floor, counts by status
   const flAsc=fl;const mxCats=CATS.filter(k=>byStatus.some(d=>d.cat===k.id));
   let mx='';
   if(mxCats.length){
     const cell=(cat,fid)=>byStatus.filter(d=>d.cat===cat&&(fid==null||d.floorId===fid)).length;
-    mx=`<div class="tw"><table class="mx ${R.status==='done'?'done':''}"><thead><tr><th>Rodzaj</th>${flAsc.map(f=>`<th title="${esc(f.name)}">${lvlCode(f.level)}</th>`).join('')}<th class="t">Σ</th></tr></thead><tbody>${mxCats.map(k=>`<tr data-act="rcat-toggle" data-cat="${k.id}" class="${R.cat===k.id?'sel':''}"><td>${ic(k.ic)}${k.name}</td>${flAsc.map(f=>{const n=cell(k.id,f.id);return `<td class="${n?'h':'z'}">${n||'·'}</td>`}).join('')}<td class="t">${cell(k.id,null)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Razem</td>${flAsc.map(f=>`<td>${byStatus.filter(d=>d.floorId===f.id).length}</td>`).join('')}<td>${byStatus.length}</td></tr></tfoot></table></div>`;
+    mx=`<div class="tw"><table class="mx ${R.status==='done'?'done':''}"><thead><tr><th>Rodzaj</th>${flAsc.map(f=>`<th title="${esc(f.name)}">${lvlCode(f.level)}</th>`).join('')}<th class="t">Σ</th></tr></thead><tbody>${mxCats.map(k=>`<tr data-act="rcat-toggle" data-cat="${k.id}" class="${R.cat===k.id?'sel':''}"><td>${ic(k.ic)}${esc(k.name)}</td>${flAsc.map(f=>{const n=cell(k.id,f.id);return `<td class="${n?'h':'z'}">${n||'·'}</td>`}).join('')}<td class="t">${cell(k.id,null)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Razem</td>${flAsc.map(f=>`<td>${byStatus.filter(d=>d.floorId===f.id).length}</td>`).join('')}<td>${byStatus.length}</td></tr></tfoot></table></div>`;
   }
   // list grouped
   let list='',cf=null,cu=null;
@@ -1279,12 +1334,103 @@ function viewSettings(){
       <div class="row"><button class="btn" data-act="sync-now">Synchronizuj teraz</button><button class="btn" data-act="change-pass">Zmień hasło</button><button class="btn" data-act="logout">Wyloguj</button></div></section>
     ${isAdmin()?`<section class="sec"><div class="sh"><h2>Użytkownicy</h2><button class="btn sm pri" data-act="new-user">${ic(UI.plus)}Dodaj</button></div><div class="ulist" id="users-box"><p class="hint" style="padding:12px 14px">Wczytywanie…</p></div>
       <div class="row"><button class="btn" data-act="audit">Historia zmian</button></div></section>`:''}`:''}
+    <section class="sec"><div class="sh"><h2>Odbiór końcowy – listy</h2></div>
+      <p class="hint">Rodzaje usterek, typowe usterki i pomieszczenia, z których wybiera się przy wpisywaniu usterki. Jedna lista dla wszystkich budów${Store.mode==='server'?' i całego zespołu':''}: włączonych ${CATS.filter(k=>!k.off).length} z ${CATS.length} rodzajów, ${ROOMS.filter(r=>!r.off).length} pomieszczeń w mieszkaniach.${canEditBuilding()?'':' Listy zmienia administrator.'}</p>
+      ${canEditBuilding()?`<div class="row"><button class="btn" data-act="lists-cats">${ic(UI.tag)}Rodzaje usterek</button><button class="btn" data-act="lists-rooms">${ic(UI.room)}Pomieszczenia</button></div>`:''}</section>
     <section class="sec"><div class="sh"><h2>Kopia zapasowa</h2></div>${Store.mode==='server'?'<p class="hint">Na NAS-ie codziennie powstaje kopia bazy, którą zabiera Hyper Backup. Plik poniżej to dodatkowa kopia do ręcznego przeniesienia.</p>':''}
       <p class="hint">Jeden plik .json ze wszystkimi budowami i zdjęciami. Wczytanie kopii dopisuje dane, nic nie kasuje.</p>
       <div class="row"><button class="btn" data-act="backup">${ic(UI.down)}Zapisz kopię</button>${canEditBuilding()?`<button class="btn" data-act="restore">${ic(UI.upload)}Wczytaj kopię</button>`:''}<input type="file" id="restore-file" class="vh" accept="application/json,.json" tabindex="-1"></div></section>
     ${Store.mode==='server'&&!isAdmin()?'':`<section class="sec"><div class="sh"><h2>Przykład</h2></div><p class="hint">Gotowa budowa z 16 mieszkaniami i kilkudziesięcioma usterkami do przećwiczenia.</p><div class="row"><button class="btn" data-act="load-demo">Wczytaj przykładową budowę</button></div></section>`}
     ${install?`<section class="sec"><div class="sh"><h2>Ikona na telefonie</h2></div><p class="hint">iPhone: Safari → Udostępnij → „Do ekranu początkowego”. Android: Chrome → menu ⋮ → „Zainstaluj aplikację”. Aplikacja działa wtedy jak zwykła apka, także bez internetu.</p></section>`:''}
   </main>`;
+}
+
+/* ---------- lists for the final inspection: categories, typical defects, rooms ---------- */
+const listsDoc=()=>Store.data.config.get('lists')||{id:'lists'};
+const catsPlain=()=>CATS.map(k=>Object.assign({id:k.id,name:k.name,items:[...k.items],off:!!k.off},k.custom?{color:k.color}:{}));
+function saveLists(patch){if(buildingLocked())return false;const n=Object.assign({},listsDoc(),patch,{id:'lists',updatedAt:Date.now()});if(Store.user)n.updatedBy=Store.user.name;persist('config',n);applyLists(true);return true}
+const usedCats=()=>{const m=new Map();for(const d of Store.data.defects.values())m.set(d.cat,(m.get(d.cat)||0)+1);return m};
+function openCatsList(){
+  applyLists();
+  const rowsHtml=()=>CATS.map(k=>`<div class="lrow ${k.off?'off':''}"><button class="lr-b" data-edit="${k.id}"><span class="lr-ic" data-cat="${k.id}">${ic(k.ic)}</span><span class="lr-t"><b>${esc(k.name)}</b><small>${k.items.length} ${plural(k.items.length,'typowa usterka','typowe usterki','typowych usterek')}${k.custom?' · własny':''}${k.off?' · wyłączony':''}</small></span>${ic(UI.chev)}</button>${k.id==='inne'?'<span class="sw-ph"></span>':`<button class="sw" role="switch" aria-checked="${!k.off}" data-tog="${k.id}" aria-label="Używaj rodzaju: ${esc(k.name)}"></button>`}</div>`).join('');
+  const html=`${sheetHead('Rodzaje usterek')}<div class="sh-b gut">
+    <p class="hint">Wyłączony rodzaj nie pojawia się przy wpisywaniu nowej usterki. Usterki wpisane wcześniej zostają bez zmian. Dotknij rodzaju, żeby zmienić jego nazwę albo listę typowych usterek. „Inne” jest zawsze dostępne.</p>
+    <div class="llist" id="l-list">${rowsHtml()}</div>
+    <div class="row"><button class="btn" id="l-new">${ic(UI.plus)}Nowy rodzaj</button></div>
+    <div class="fld"><button class="btn danger" id="l-reset">Przywróć domyślne rodzaje</button><p class="hint">Przywraca wbudowane rodzaje z ich nazwami i typowymi usterkami. Własne rodzaje, które mają usterki, zostają.</p></div>
+  </div>`;
+  openSheet(html,{full:true,onMount:el=>{
+    const q=s=>el.querySelector(s);
+    el.addEventListener('click',e=>{
+      const tg=e.target.closest('[data-tog]');if(tg){const cs=catsPlain(),x=cs.find(c=>c.id===tg.dataset.tog);if(!x)return;x.off=!x.off;if(saveLists({cats:cs})){q('#l-list').innerHTML=rowsHtml();toast(x.off?'Wyłączono: '+x.name:'Włączono: '+x.name)}return}
+      const ed=e.target.closest('[data-edit]');if(ed)openCatEdit(ed.dataset.edit);
+    });
+    q('#l-new').addEventListener('click',()=>openCatEdit(null));
+    armDelete(q('#l-reset'),'Dotknij ponownie – przywróć',()=>{
+      const used=usedCats(),keep=catsPlain().filter(k=>CAT[k.id].custom&&used.has(k.id));
+      saveLists({cats:keep.length?[...CATS0.filter(b=>b.id!=='inne').map(b=>({id:b.id,name:b.name,items:[...b.items],off:false})),...keep,{id:'inne',name:'Inne',items:[...CATS0.find(b=>b.id==='inne').items],off:false}]:null});
+      openCatsList();toast('Przywrócono domyślne rodzaje');
+    });
+  }});
+}
+function openCatEdit(id){
+  applyLists();const k=id?CAT[id]:null;if(id&&!k)return;
+  const nUsed=k?(usedCats().get(k.id)||0):0;
+  const html=`<div class="sh-h gut"><button class="ib" id="ce-back" aria-label="Wróć do listy rodzajów">${ic(UI.back)}</button><h2>${k?esc(k.name):'Nowy rodzaj'}</h2></div>
+  <div class="sh-b gut">
+    <div class="fld"><label for="ce-name">Nazwa rodzaju</label><input class="inp" id="ce-name" maxlength="30" autocomplete="off" value="${esc(k?k.name:'')}" placeholder="np. Ogrodzenie"></div>
+    <div class="fld"><span class="lbl">Typowe usterki</span><div class="elist" id="ce-items"></div>
+      <div class="row"><button type="button" class="btn sm" id="ce-add">${ic(UI.plus)}Dodaj typową usterkę</button></div>
+      <p class="hint">Z tej listy wybiera się usterkę jednym dotknięciem. Zmiany nie ruszają usterek już wpisanych.</p></div>
+    <p class="err" id="ce-err" hidden></p>
+    ${k&&k.custom?(nUsed?`<p class="hint">Tego rodzaju nie można usunąć, bo ma ${nUsed} ${plural(nUsed,'usterkę','usterki','usterek')}. Możesz go wyłączyć na liście rodzajów.</p>`:`<button type="button" class="btn danger" id="ce-del">${ic(UI.trash)}Usuń rodzaj</button>`):''}
+  </div>
+  <div class="sh-f gut"><button class="btn pri grow" id="ce-save">${ic(UI.check)}Zapisz</button></div>`;
+  openSheet(html,{full:true,backdrop:false,onMount:el=>{
+    const q=s=>el.querySelector(s),box=q('#ce-items'),err=m=>{const e=q('#ce-err');e.textContent=m;e.hidden=!m};
+    const row=v=>`<div class="erow"><input class="inp" maxlength="80" autocomplete="off" value="${esc(v)}" aria-label="Typowa usterka" placeholder="np. Brak furtki"><button type="button" class="ib" data-rm aria-label="Usuń z listy">${ic(UI.x)}</button></div>`;
+    box.innerHTML=(k?k.items:[]).map(row).join('');
+    q('#ce-add').addEventListener('click',()=>{box.insertAdjacentHTML('beforeend',row(''));box.lastElementChild.querySelector('input').focus()});
+    box.addEventListener('click',e=>{const r=e.target.closest('[data-rm]');if(r)r.closest('.erow').remove()});
+    box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();q('#ce-add').click()}});
+    q('#ce-back').addEventListener('click',()=>openCatsList());
+    q('#ce-save').addEventListener('click',()=>{
+      const name=cleanTxt(q('#ce-name').value,30);
+      if(!name){err('Wpisz nazwę rodzaju.');q('#ce-name').focus();return}
+      if(CATS.some(c=>c.id!==(k&&k.id)&&c.name.toLowerCase()===name.toLowerCase())){err('Rodzaj o tej nazwie już jest.');return}
+      const items=[];for(const i of box.querySelectorAll('input')){const v=cleanTxt(i.value,80);if(v&&!items.some(x=>x.toLowerCase()===v.toLowerCase()))items.push(v)}
+      const cs=catsPlain();
+      if(k){const x=cs.find(c=>c.id===k.id);x.name=name;x.items=items.slice(0,60)}
+      else{const nc=CATS.filter(c=>c.custom).length,at=cs.findIndex(c=>c.id==='inne');cs.splice(at<0?cs.length:at,0,{id:'c'+uid(),name,items:items.slice(0,60),off:false,color:CPAL[nc%CPAL.length]})}
+      if(saveLists({cats:cs.slice(0,40)})){openCatsList();toast(k?'Zapisano: '+name:'Dodano rodzaj: '+name)}
+    });
+    const del=q('#ce-del');if(del)armDelete(del,'Dotknij ponownie – usuń rodzaj',()=>{if(saveLists({cats:catsPlain().filter(c=>c.id!==k.id)})){openCatsList();toast('Usunięto rodzaj: '+k.name)}});
+  }});
+}
+function openRoomsEdit(){
+  applyLists();
+  const row=r=>`<div class="erow ${r.off?'off':''}"><button type="button" class="ck" role="checkbox" aria-checked="${!r.off}" data-on aria-label="Pokazuj przy wpisywaniu usterki"><i>${r.off?'':ic(UI.check)}</i></button><input class="inp" maxlength="40" autocomplete="off" value="${esc(r.n)}" aria-label="Nazwa pomieszczenia" placeholder="np. Pralnia"><button type="button" class="ib" data-rm aria-label="Usuń z listy">${ic(UI.x)}</button></div>`;
+  const sec=(id,title,list)=>`<div class="fld"><span class="lbl">${title}</span><div class="elist" id="${id}">${list.map(row).join('')}</div><div class="row"><button type="button" class="btn sm" data-add="${id}">${ic(UI.plus)}Dodaj pomieszczenie</button></div></div>`;
+  const html=`${sheetHead('Pomieszczenia')}<div class="sh-b gut">
+    <p class="hint">Zaznaczone pomieszczenia pojawiają się jako podpowiedzi przy wpisywaniu usterki. Możesz zmienić nazwę, odznaczyć zbędne, usunąć je albo dodać nowe. Usterki już wpisane zachowują swoje pomieszczenie.</p>
+    ${sec('rm-flat','W mieszkaniach',ROOMS)}
+    ${sec('rm-com','W częściach wspólnych, garażach i komórkach',COMMON)}
+    <p class="err" id="rm-err" hidden></p>
+    <button class="btn danger" id="rm-reset">Przywróć domyślne pomieszczenia</button>
+  </div>
+  <div class="sh-f gut"><button class="btn pri grow" id="rm-save">${ic(UI.check)}Zapisz</button></div>`;
+  openSheet(html,{full:true,backdrop:false,onMount:el=>{
+    const q=s=>el.querySelector(s);
+    el.addEventListener('click',e=>{
+      const on=e.target.closest('[data-on]');if(on){const v=on.getAttribute('aria-checked')!=='true';on.setAttribute('aria-checked',String(v));on.querySelector('i').innerHTML=v?ic(UI.check):'';on.closest('.erow').classList.toggle('off',!v);return}
+      const rm=e.target.closest('[data-rm]');if(rm){rm.closest('.erow').remove();return}
+      const ad=e.target.closest('[data-add]');if(ad){const box=q('#'+ad.dataset.add);box.insertAdjacentHTML('beforeend',row({n:'',off:false}));box.lastElementChild.querySelector('input').focus()}
+    });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.erow input')){e.preventDefault();e.target.blur()}});
+    const read=id=>{const out=[];for(const r of q('#'+id).querySelectorAll('.erow')){const n=cleanTxt(r.querySelector('input').value,40);if(n&&!out.some(x=>x.n.toLowerCase()===n.toLowerCase()))out.push({n,off:r.querySelector('[data-on]').getAttribute('aria-checked')!=='true'})}return out.slice(0,60)};
+    q('#rm-save').addEventListener('click',()=>{if(saveLists({rooms:read('rm-flat'),common:read('rm-com')})){closeSheet();toast('Zapisano pomieszczenia')}});
+    armDelete(q('#rm-reset'),'Dotknij ponownie – przywróć',()=>{if(saveLists({rooms:null,common:null})){openRoomsEdit();toast('Przywrócono domyślne pomieszczenia')}});
+  }});
 }
 
 /* ---------- sheets ---------- */
@@ -1312,10 +1458,11 @@ function armDelete(btn,label,fn){
 }
 
 function openDefectForm(unitId,defectId){
+  applyLists();
   const u=Store.data.units.get(unitId);if(!u)return;
   const orig=defectId?Store.data.defects.get(defectId):null;
   const st={cat:orig?orig.cat:Prefs.get('lastCat',''),photos:orig?[...(orig.photos||[])]:[],done:!!(orig&&orig.done),added:[],removed:[],busy:0,saved:false};
-  if(st.cat&&!CAT[st.cat])st.cat='';
+  if(st.cat&&(!CAT[st.cat]||(CAT[st.cat].off&&!(orig&&orig.cat===st.cat))))st.cat='';
   const canPhoto=!(Store.mode==='cloud'&&!CloudBackend.assets);
   const html=`${sheetHead(orig?'Edycja usterki':'Nowa usterka',u.name)}
   <div class="sh-b gut">
@@ -1336,9 +1483,9 @@ function openDefectForm(unitId,defectId){
   openSheet(html,{full:true,backdrop:false,onClose:()=>{if(!st.saved)st.added.forEach(r=>B.delPhoto(r))},onMount:el=>{
     const q=s=>el.querySelector(s),tI=q('#f-title'),rI=q('#f-room'),nI=q('#f-note');
     tI.value=orig?orig.title:'';rI.value=orig?orig.room||'':'';nI.value=orig?orig.note||'':'';
-    const paintCats=()=>{q('#f-cats').innerHTML=CATS.map(k=>`<button type="button" class="cat" data-cat="${k.id}" aria-pressed="${st.cat===k.id}">${ic(k.ic)}<span>${k.name}</span></button>`).join('')};
+    const paintCats=()=>{q('#f-cats').innerHTML=CATS.filter(k=>!k.off||(orig&&orig.cat===k.id)).map(k=>`<button type="button" class="cat" data-cat="${k.id}" aria-pressed="${st.cat===k.id}">${ic(k.ic)}<span>${esc(k.name)}</span></button>`).join('')};
     const paintTyp=()=>{const k=CAT[st.cat],v=tI.value.trim();q('#f-typ').innerHTML=k?k.items.map(t=>`<button type="button" class="chip" data-t="${esc(t)}" aria-pressed="${v===t}">${esc(t)}</button>`).join(''):'<p class="hint">Najpierw wybierz rodzaj – pojawią się typowe usterki.</p>'};
-    const paintRooms=()=>{const v=rI.value.trim();const list=isFlat(u)?ROOMS:['Klatka schodowa','Korytarz','Garaż','Komórka','Brama / drzwi','Elewacja','Dach','Wejście'];q('#f-rooms').innerHTML=list.map(r=>`<button type="button" class="chip" data-r="${esc(r)}" aria-pressed="${v===r}">${esc(r)}</button>`).join('')};
+    const paintRooms=()=>{const v=rI.value.trim();const list=(isFlat(u)?ROOMS:COMMON).filter(r=>!r.off).map(r=>r.n);q('#f-rooms').innerHTML=list.map(r=>`<button type="button" class="chip" data-r="${esc(r)}" aria-pressed="${v===r}">${esc(r)}</button>`).join('')};
     const paintPh=()=>{const box=q('#f-ph');box.innerHTML=st.photos.map((r,i)=>`<div class="ph-i">${imgTag(r)}<button type="button" class="ph-x" data-rm="${i}" aria-label="Usuń zdjęcie">${ic(UI.x)}</button></div>`).join('')+(st.busy?'<div class="ph-i"><span class="spin"></span></div>'.repeat(st.busy):'');hydrate(box)};
     const paintDone=()=>{const b=q('#f-done');b.setAttribute('aria-checked',String(st.done));b.querySelector('i').innerHTML=st.done?ic(UI.check):''};
     const err=m=>{const e=q('#f-err');e.textContent=m;e.hidden=!m;if(m)e.scrollIntoView({block:'nearest',behavior:'smooth'})};
@@ -1693,7 +1840,7 @@ async function openAudit(){
   try{
     const j=await api('audit');
     const A={ok:'oznaczył(a) jako OK',fix:'oznaczył(a) do poprawy',clear:'wyczyścił(a) ocenę',create:'dodał(a)',edit:'zmienił(a)',done:'oznaczył(a) jako poprawione',reopen:'przywrócił(a) do poprawy',delete:'usunął(ęła)',login:'zalogował(a) się',setup:'utworzył(a) konto administratora',password:'zmienił(a) hasło'};
-    const K={checks:'punkt',defects:'usterkę',projects:'budowę',floors:'kondygnację',units:'lokal',users:'konto'};
+    const K={config:'listy',checks:'punkt',defects:'usterkę',projects:'budowę',floors:'kondygnację',units:'lokal',users:'konto'};
     const rows=j.entries.map(x=>`<div class="alog"><time>${new Date(x.at).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}</time><span><b>${esc(x.user||'?')}</b> ${A[x.action]||esc(x.action)} ${x.action==='login'||x.action==='password'?'':(K[x.kind]||'')}${x.info&&x.action!=='login'&&x.action!=='password'?` „${esc(x.info)}”`:''}</span></div>`).join('');
     openSheet(`${sheetHead('Historia zmian','ostatnie 300')}<div class="sh-b gut">${rows||'<p class="hint">Brak wpisów.</p>'}</div>`,{full:true});
   }catch(e){toast(e.status?e.message:'Historia jest dostępna tylko z połączeniem z NAS.')}
@@ -1752,14 +1899,14 @@ function reportText(p,rows){
   for(const d of rows){
     if(d.floorId!==cf){cf=d.floorId;cu=null;L.push('',((Store.data.floors.get(cf)||{}).name||'').toUpperCase())}
     if(d.unitId!==cu){cu=d.unitId;const u=Store.data.units.get(cu)||{};L.push((u.name||'')+(u.klatka?` (kl. ${u.klatka})`:'')+':')}
-    L.push(`${d.done?'☑':'☐'} ${++lp}. ${d.room?d.room+' – ':''}${d.title}${d.note?' ('+d.note+')':''}${S.report.cat==='all'?' ['+(CAT[d.cat]||CAT.inne).name+']':''}`);
+    L.push(`${d.done?'☑':'☐'} ${++lp}. ${d.room?d.room+' – ':''}${d.title}${d.note?' ('+d.note+')':''}${S.report.cat==='all'?' ['+catOf(d.cat).name+']':''}`);
   }
   return L.join('\n');
 }
 function reportCsv(rows){
   const q=v=>{const s=String(v??'');return /[";\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const H=['Lp.','Kondygnacja','Klatka','Lokal','Pomieszczenie','Rodzaj','Usterka','Uwagi','Status','Data wpisu','Wpisał(a)','Data poprawy','Poprawił(a)','Zdjęcia'];
-  const R=rows.map((d,i)=>{const u=Store.data.units.get(d.unitId)||{};return [i+1,(Store.data.floors.get(d.floorId)||{}).name||'',u.klatka||'',u.name||'',d.room||'',(CAT[d.cat]||CAT.inne).name,d.title,d.note||'',d.done?'poprawione':'do poprawy',fmtDate(d.createdAt),d.createdBy||'',d.done?fmtDate(d.doneAt):'',d.done?(d.doneBy||''):'',(d.photos||[]).length]});
+  const R=rows.map((d,i)=>{const u=Store.data.units.get(d.unitId)||{};return [i+1,(Store.data.floors.get(d.floorId)||{}).name||'',u.klatka||'',u.name||'',d.room||'',catOf(d.cat).name,d.title,d.note||'',d.done?'poprawione':'do poprawy',fmtDate(d.createdAt),d.createdBy||'',d.done?fmtDate(d.doneAt):'',d.done?(d.doneBy||''):'',(d.photos||[]).length]});
   return '﻿'+[H,...R].map(r=>r.map(q).join(';')).join('\r\n');
 }
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Nie wczytano '+src));(document.head||document.body).appendChild(s)})}
@@ -1794,7 +1941,7 @@ async function makePdf(p,rows,summary,withPhotos){
     const ph=(d.photos||[]).slice(0,3).map(r=>imgs.get(r)).filter(Boolean);
     if(ph.length)desc.push({columns:ph.map(src=>({image:src,fit:[100,75],width:104})),columnGap:4,margin:[0,4,0,0]});
     if(withPhotos&&(d.photos||[]).length>3)desc.push({text:`+ ${(d.photos.length-3)} kolejne zdjęcia w aplikacji`,fontSize:7.5,color:gray});
-    body.push([box(d.done),{text:lp+'.',color:gray},d.room||'—',(CAT[d.cat]||CAT.inne).name,{stack:desc}]);
+    body.push([box(d.done),{text:lp+'.',color:gray},d.room||'—',catOf(d.cat).name,{stack:desc}]);
   }
   flush();
   const sig=t=>({stack:[{canvas:[{type:'line',x1:0,y1:0,x2:150,y2:0,lineWidth:.6,lineColor:'#333333',dash:{length:1.5,space:1.5}}]},{text:t,fontSize:8,margin:[0,3,0,0]},{text:'data i podpis',fontSize:7,color:gray}]});
@@ -1869,7 +2016,7 @@ async function exportBackup(){
   toast('Przygotowuję kopię…');
   const D=Store.data,photos={};
   await pool([...D.defects.values(),...D.checks.values()].flatMap(d=>(d.photos||[]).map(r=>async()=>{try{const b=await B.photoBlob(r);if(b)photos[r]=await blobToDataUrl(b)}catch(e){}})),3);
-  const json={app:'protokol-usterek',version:1,exportedAt:new Date().toISOString(),projects:[...D.projects.values()],floors:[...D.floors.values()],units:[...D.units.values()],defects:[...D.defects.values()],checks:[...D.checks.values()],photos};
+  const json={app:'protokol-usterek',version:1,exportedAt:new Date().toISOString(),projects:[...D.projects.values()],floors:[...D.floors.values()],units:[...D.units.values()],defects:[...D.defects.values()],checks:[...D.checks.values()],config:[...D.config.values()],photos};
   offerFile(`protokol-usterek-kopia-${ymd()}.json`,new Blob([JSON.stringify(json)],{type:'application/json'}));
 }
 async function importBackup(file){
@@ -1932,7 +2079,7 @@ document.addEventListener('click',async e=>{
     case 'raw-na':toast('Kontrola stanu surowego dotyczy mieszkań.');break;
     case 'new-project':if(buildingLocked())break;openProjectForm(null);break;
     case 'edit-project':if(buildingLocked())break;openProjectForm(id);break;
-    case 'load-demo':if(buildingLocked())break;await loadDemo();toast('Wczytano przykładową budowę');if(S.view!=='home'){stack.length=0;S.view='home';render()}break;
+    case 'load-demo':{if(buildingLocked())break;const from=S.view;await loadDemo();toast('Wczytano przykładową budowę');if(from!=='home'&&S.view===from){stack.length=0;S.view='home';render()}break}
     case 'generator':if(buildingLocked())break;openGenerator(S.projectId);break;
     case 'add-floor':if(buildingLocked())break;openFloorForm(S.projectId,null);break;
     case 'edit-floor':if(buildingLocked())break;openFloorForm(S.projectId,id);break;
@@ -1977,6 +2124,8 @@ document.addEventListener('click',async e=>{
     case 'new-user':openUserForm(null);break;
     case 'edit-user':openUserForm(id);break;
     case 'audit':openAudit();break;
+    case 'lists-cats':if(buildingLocked())break;openCatsList();break;
+    case 'lists-rooms':if(buildingLocked())break;openRoomsEdit();break;
     case 'restore':if(buildingLocked())break;$('#restore-file').click();break;
   }
 });
