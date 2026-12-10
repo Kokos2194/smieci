@@ -15,6 +15,13 @@ Ekran główny mieści się na jednym ekranie telefonu i ma trzy pola:
 
 Dwa górne pola przewijają się, gdy wpisów jest więcej. Lupa u góry szuka w sprawach i notatkach.
 
+Na komputerze (okno szersze niż ok. 1000 px) ekran główny ma trzy kolumny:
+- **Twoje sprawy:** do załatwienia oraz to, co zleciłeś innym.
+- **Kalendarz:** najbliższe dwa tygodnie dzień po dniu i plany zajęć.
+- **Reszta rodziny:** każda osoba z listą swoich spraw, które można od razu odhaczyć.
+
+Strona osoby ma na komputerze dwie kolumny: po lewej sprawy do załatwienia, po prawej zlecone sprawy i ostatnio załatwione.
+
 - **Sprawy:** „Mamo, umów mnie do dentysty”, „Kończą się szczepienia Prota”.
   - Adresatem może być jedna osoba, kilka osób albo grupa: **Rodzice**, **Dzieci**, **Wszyscy**. Można też zapisać sprawę „dla siebie”.
   - Pod sprawą jest wątek notatek ze zdjęciami, plikami i skanami.

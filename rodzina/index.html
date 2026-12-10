@@ -101,6 +101,24 @@ h2 .n,.fold .n{font-size:.8rem;font-weight:600;background:var(--soft);color:var(
 .b-cal{flex:2 1 0;min-height:86px}
 @media (max-width:360px){.home{padding:8px 10px;gap:8px}.hh h1{font-size:1.15rem}.fr{padding:6px 12px}.bh{font-size:.88rem}.bh a{font-size:.74rem}.sw2 a{font-size:.8rem}.planb{width:40px;height:40px}.plusb{width:46px;height:46px}.bbar .in{gap:6px;padding:8px}.fr .av{width:34px!important;height:34px!important}}
 .b-fam{flex:none}
+.home.wide{max-width:1500px;padding:14px 22px;gap:12px;font-size:15px}
+.cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0}
+.col>.box{flex:1 1 0;min-height:0}
+.col>.b-me{flex:3 1 0}.col>.b-ask{flex:2 1 0}.b-plans{flex:none!important}
+.b-plans .plans{margin:0;padding:4px 12px 12px}
+.dh{position:sticky;top:0;z-index:1;background:var(--card);padding:9px 14px 3px;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.dh.today{color:var(--fg)}
+.dh+.evl{border-top:0}
+.dh+.none{margin-top:2px}
+.pc{border-top:1px solid var(--line);padding-bottom:4px}
+.bs>.pc:first-child{border-top:0}
+.pch{display:flex;align-items:center;gap:10px;padding:10px 14px 4px;cursor:pointer}
+.pch .g{flex:1;min-width:0}.pch b{display:block;font-size:.95rem}.pch small{color:var(--mute);font-size:.78rem}
+.pc .it{border-top:0;padding:5px 14px 5px 26px}
+.pc .more{display:block;padding:2px 14px 8px 62px;font-size:.8rem;color:var(--mute);font-weight:600;text-decoration:none}
+@media (min-width:1000px){.wrap.pv{max-width:1200px}.pcols{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.pcols.one{grid-template-columns:1fr;max-width:720px}}
+@media (min-width:1000px) and (max-width:1249px){.cols{grid-template-columns:1fr 1.15fr 1fr;gap:10px}.col{gap:10px}.home.wide{padding:10px 14px}.pc .it{padding-left:14px}.pc .more{padding-left:14px}.pch small{display:none}}
 .none{margin:2px 14px 10px;color:var(--mute);font-size:.86rem}
 .lst{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .it{display:flex;gap:11px;align-items:flex-start;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer}
@@ -620,7 +638,45 @@ const whoMini=ids=>isAll(ids)?ppGroup('Wszyscy'):ids.length===1?pp(ids[0]):`<spa
 function evLine(e){
   return `<div class="evl" data-act="event" data-id="${e.id}" role="button" tabindex="0"><span class="t">${e.t1||'cały dzień'}</span><span class="who">${whoMini(e.who)}</span><span class="tt">${esc(e.title)}</span></div>`;
 }
+const WIDE=()=>innerWidth>=1000;
+function dayHead(s){const n=dayDiff(today(),s),d=pd(s),l=`${d.getDate()} ${MGEN[d.getMonth()]}`;return n===0?'Dziś, '+l:n===1?'Jutro, '+l:DLONG[d.getDay()]+', '+l}
+function agenda(days){ // today and the next days, grouped by day; a multi-day entry shows once, on its first visible day
+  const t=today(),out=[];
+  for(let i=0;i<days;i++){const day=iso(addD(pd(t),i));
+    const l=S.events.filter(e=>(i===0?e.d1<=day&&e.d2>=day:e.d1===day)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
+    if(l.length||i===0)out.push(`<div class="dh${i===0?' today':''}">${esc(dayHead(day))}</div>${l.length?l.map(evLine).join(''):'<p class="none">Nic w kalendarzu.</p>'}`);}
+  return out.join('');
+}
+function vHomeWide(){ // computer: three columns, so the whole family's week fits on one screen
+  const me=ME(),d=new Date();
+  const mine=openFor(me);
+  const asked=S.cases.filter(c=>c.status!=='done'&&c.from===me&&!c.to.includes(me)).sort(urgent);
+  const hour=d.getHours(),hi=hour<5?'Dobranoc':hour<12?'Dzień dobry':hour<18?'Cześć':'Dobry wieczór';
+  const pu=planUsers();
+  const fam=active().filter(u=>u.id!==me).map(u=>{
+    const l=openFor(u.id),more=l.length-4;
+    return `<div class="pc"><div class="pch" data-act="person" data-id="${u.id}" role="button" tabindex="0">${av(u.id,34)}<div class="g"><b>${esc(u.name)}</b><small>${l.length?`${l.length} ${pl(l.length,'sprawa','sprawy','spraw')} do załatwienia`:'nic do załatwienia'}</small></div><span class="chev">${IC.right}</span></div>
+    ${l.slice(0,4).map(c=>taskRow(c,u.id)).join('')}${more>0?`<a class="more" href="#o/${u.id}">i ${more} ${pl(more,'kolejna','kolejne','kolejnych')} ›</a>`:''}</div>`;
+  }).join('');
+  return `<div class="home wide">
+  <div class="hh"><div class="grow"><h1>${hi}, ${esc(name(me))}</h1><p class="sub">${DLONG[d.getDay()]}, ${d.getDate()} ${MGEN[d.getMonth()]}${DEMO?' · <span class="demot" title="Przykładowe dane – zmiany znikają po odświeżeniu">pokaz</span>':''}</p></div><a class="iconbtn" href="#szukaj" aria-label="Szukaj w sprawach">${IC.search}</a></div>
+  ${banners().replace(/<p class="demo">[\s\S]*?<\/p>/,'')}
+  <div class="cols">
+  <div class="col">
+    <section class="box b-me"><div class="bh"><b>Ty masz do załatwienia</b>${mine.length?`<span class="n">${mine.length}</span>`:''}<a href="#o/${me}">wszystkie ›</a></div>
+    <div class="bs">${mine.length?mine.map(c=>taskRow(c,me)).join(''):`<p class="none">Nic na głowie. Nikt niczego od Ciebie nie potrzebuje.</p>`}</div></section>
+    <section class="box b-ask"><div class="bh"><b>${vb(me,'Zleciłeś innym','Zleciłaś innym')}</b>${asked.length?`<span class="n">${asked.length}</span>`:''}</div>
+    <div class="bs">${asked.length?asked.map(c=>taskRow(c,me,{who:1})).join(''):`<p class="none">Na nikogo nie czekasz.</p>`}</div></section>
+  </div>
+  <div class="col">
+    <section class="box b-week"><div class="bh"><b>Najbliższe dwa tygodnie</b><a href="#kalendarz">kalendarz ›</a></div><div class="bs">${agenda(14)}</div></section>
+    ${pu.length?`<section class="box b-plans"><div class="bh"><b>Plany zajęć</b></div><div class="plans">${pu.map(planTile).join('')}</div></section>`:''}
+  </div>
+  <div class="col"><section class="box b-fam2"><div class="bh"><b>Reszta rodziny</b></div><div class="bs">${fam}</div></section></div>
+  </div></div>${bottomNav('sprawy',['new-case','Nowa sprawa'])}`;
+}
 function vSprawy(){
+  if(WIDE())return vHomeWide();
   const me=ME(),d=new Date(),t=today();
   const mine=openFor(me);
   const evs=S.events.filter(e=>e.d1<=t&&e.d2>=t).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
@@ -647,12 +703,14 @@ function vPerson(uid){ // all cases of one person (or mine), with what I asked o
   const done=S.cases.filter(c=>c.status==='done'&&c.to.includes(uid)).sort((a,b)=>(b.doneAt||b.updated)-(a.doneAt||a.updated)).slice(0,30);
   const n=esc(u.name),g=esc(gen(u.name));
   return `<div class="topbar"><button class="iconbtn" data-act="back" aria-label="Wstecz">${IC.back}</button><span class="t">${isMe?'Moje sprawy':'Sprawy '+g}</span><span style="width:42px"></span></div>
-  <div class="wrap"><div class="row" style="margin:4px 0 6px">${av(uid,46)}<div class="grow"><b style="font-size:1.1rem">${isMe?'Ty':n}</b><p class="sub">${open.length?`${open.length} ${pl(open.length,'sprawa','sprawy','spraw')} do załatwienia`:'nic do załatwienia'}</p></div>
+  <div class="wrap pv"><div class="row" style="margin:4px 0 6px">${av(uid,46)}<div class="grow"><b style="font-size:1.1rem">${isMe?'Ty':n}</b><p class="sub">${open.length?`${open.length} ${pl(open.length,'sprawa','sprawy','spraw')} do załatwienia`:'nic do załatwienia'}</p></div>
   ${isMe?'':`<button class="btn sm" data-act="new-case" data-to="${uid}">${IC.plus}Zleć ${esc(dat(u.name))}</button>`}</div>
+  <div class="pcols${WIDE()&&!asked.length&&!done.length?' one':''}"><div>
   <h3 class="lh">Do załatwienia</h3>${open.length?`<div class="lst">${open.map(c=>taskRow(c,uid)).join('')}</div>`:`<p class="empty">Brak.</p>`}
-  ${asked.length?`<h3 class="lh">${isMe?vb(me,'Zleciłem innym','Zleciłam innym'):n+' prosi Ciebie'}</h3><div class="lst">${asked.map(c=>taskRow(c,uid,{who:isMe})).join('')}</div>`:''}
-  ${done.length?`<button class="fold" data-act="fold" data-k="showDone" aria-expanded="${R.showDone}">Załatwione <span class="n">${done.length}</span>${IC.down}</button>${R.showDone?`<div class="lst">${done.map(c=>taskRow(c,uid)).join('')}</div>`:''}`:''}
-  </div>${bottomNav('osoba',['new-case','Nowa sprawa',isMe?'':`data-to="${uid}"`])}`;
+  ${WIDE()?'</div><div>':''}  ${asked.length?`<h3 class="lh">${isMe?vb(me,'Zleciłem innym','Zleciłam innym'):n+' prosi Ciebie'}</h3><div class="lst">${asked.map(c=>taskRow(c,uid,{who:isMe})).join('')}</div>`:''}
+  ${WIDE()?'':'</div><div>'}
+  ${done.length?(WIDE()?`<h3 class="lh">Ostatnio załatwione</h3><div class="lst">${done.map(c=>taskRow(c,uid)).join('')}</div>`:`<button class="fold" data-act="fold" data-k="showDone" aria-expanded="${R.showDone}">Załatwione <span class="n">${done.length}</span>${IC.down}</button>${R.showDone?`<div class="lst">${done.map(c=>taskRow(c,uid)).join('')}</div>`:''}`):''}
+  </div></div></div>${bottomNav('osoba',['new-case','Nowa sprawa',isMe?'':`data-to="${uid}"`])}`;
 }
 function vSearch(){
   const q=R.q.trim().toLowerCase();
@@ -1479,7 +1537,7 @@ function afterLogin(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&!DEMO)refresh()});
 addEventListener('online',()=>{if(S&&!DEMO)refresh()});
-let lastW=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-lastW)>40&&route().v==='kalendarz'){lastW=innerWidth;render()}});
+let lastW=innerWidth,lastWide=WIDE();addEventListener('resize',()=>{const v=route().v,w=WIDE();if((Math.abs(innerWidth-lastW)>40&&v==='kalendarz')||(w!==lastWide&&(v==='sprawy'||v==='person'))){lastW=innerWidth;lastWide=w;render()}});
 
 /* ================= demo (GitHub Pages, no NAS): sample family, kept in memory ================= */
 const Demo=(()=>{
