@@ -191,15 +191,23 @@ W przeglądarce: **login.tailscale.com** → **DNS** → włączone **MagicDNS**
 
 Jeśli takiego zadania nie ma: **Utwórz** → **Zadanie wyzwalane** → **Skrypt zdefiniowany przez użytkownika** → zakładka **Ogólne**: nazwa `tailscale-https`, użytkownik **root**, zdarzenie **Uruchomienie** → zakładka **Ustawienia zadania**: wklej tę samą linię → **OK** → zaznacz → **Uruchom**.
 
-**c) Znajdź nazwę NAS-a w Tailscale:**
-**login.tailscale.com** → **Machines** → kliknij NAS → skopiuj pełną nazwę, np. `nas.tail1a2b3.ts.net`.
+**c) Ułóż adres aplikacji z prawdziwej nazwy NAS-a:**
 
-Adres aplikacji to:
+Każda sieć Tailscale ma własną, losową nazwę, więc adresu **nie da się przepisać z instrukcji**. Trzeba go odczytać u siebie:
+
+1. Na komputerze wejdź na **login.tailscale.com** → zakładka **Machines**.
+2. Kliknij swój NAS.
+3. Znajdź pole z pełną nazwą kończącą się na **`.ts.net`** (zwykle opisane jako **Full domain** albo **MagicDNS**). Skopiuj ją.
+    Wygląda mniej więcej tak: `ds220.tail4f7c9e.ts.net`. Twoja będzie inna.
+4. Doklej `https://` na początku i `:8445/` na końcu:
 
 ```
-https://nas.tail1a2b3.ts.net:8445/
+https://TU-WKLEJ-NAZWĘ.ts.net:8445/
 ```
-(z Twoją nazwą zamiast `nas.tail1a2b3.ts.net`). Zapisz go sobie – wyślesz go też żonie.
+
+Jeśli Rodzina działa Ci na telefonie, to jej adres różni się tylko końcówką: Rodzina ma `:8444`, a Zakupy `:8445`. Wystarczy skopiować adres Rodziny i zmienić 4 na 5.
+
+Gotowy adres wyślij sobie na iPhone'a (np. przez iMessage, WhatsApp albo Notatki), żeby nie przepisywać go ręcznie. Wyślesz go też żonie.
 
 ✅ **Sprawdź:** na telefonie z włączonym Tailscale otwórz ten adres w Safari. Pojawia się ekran **Lista zakupów** z zielonym koszykiem, a przy adresie jest kłódka. Pierwsze otwarcie może trwać do minuty (Tailscale pobiera certyfikat).
 
@@ -444,6 +452,10 @@ Aplikacja sama robi raz dziennie spójną kopię bazy w `web/zakupy/data-…/bac
 
 **Krok 6: adres https się nie otwiera:**
 
+- **„Safari nie może otworzyć tej strony; nie można znaleźć serwera”** (albo w Chrome „Nie można znaleźć adresu IP serwera”):
+    1. Czy w adresie jest **prawdziwa** nazwa NAS-a z login.tailscale.com, a nie przykład z instrukcji (krok 6c)?
+    2. Czy Tailscale na telefonie jest **Connected**?
+    3. W ustawieniach aplikacji Tailscale na telefonie musi być włączone **Use Tailscale DNS**.
 - Czy Tailscale na telefonie jest włączony (kluczyk VPN na pasku)?
 - Czy zadanie z kroku 6b zostało **uruchomione** po dopisaniu linii? Uruchom je jeszcze raz.
 - Czy na końcu adresu jest **`:8445`** i na początku **`https://`**?
