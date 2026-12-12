@@ -1,6 +1,6 @@
 # Zakupy – instalacja na NAS Synology krok po kroku
 
-Ta instrukcja prowadzi od paczki ZIP do działającej aplikacji na dwóch Samsungach z powiadomieniami. Po każdym kroku jest **✅ Sprawdź**: jeśli wygląda tak samo, idź dalej. Jeśli nie, zajrzyj do części **Gdy coś nie działa** na końcu.
+Ta instrukcja prowadzi od paczki ZIP do działającej aplikacji z powiadomieniami na Twoim iPhonie i Samsungu żony. Po każdym kroku jest **✅ Sprawdź**: jeśli wygląda tak samo, idź dalej. Jeśli nie, zajrzyj do części **Gdy coś nie działa** na końcu.
 
 Czas: około 30–40 minut (bez skanowania kartek). Nazwy menu w DSM mogą się trochę różnić od opisanych – jeśli coś wygląda inaczej, zrób zrzut ekranu i zapytaj.
 
@@ -9,7 +9,7 @@ Czas: około 30–40 minut (bez skanowania kartek). Nazwy menu w DSM mogą się 
 ## Jak to działa (w skrócie)
 
 ```
-Telefon (Chrome, ikona Zakupy)
+Telefon (ikona Zakupy: iPhone z Safari, Samsung z Chrome)
    │  https://NAZWA-NAS.TWOJA-SIEC.ts.net:8445   ← Tailscale daje kłódkę (https)
    ▼
 NAS: Tailscale ──► Web Station, port 8092 ──► PHP (api.php) ──► baza SQLite w web/zakupy/data-…
@@ -24,7 +24,9 @@ NAS: Tailscale ──► Web Station, port 8092 ──► PHP (api.php) ──�
 - Komputer w domu (do DSM i wgrania plików).
 - Konto administratora DSM.
 - Plik **`zakupy.zip`** (dostałeś go razem z tą instrukcją).
-- Oba telefony z aplikacją **Tailscale** i przeglądarką **Chrome**.
+- Twój iPhone (iOS 16.4 lub nowszy) z aplikacją **Tailscale**.
+- Telefon żony (Samsung) z przeglądarką **Chrome**. Tailscale zainstalujemy w kroku 9, jeśli go jeszcze nie ma.
+- Gmail żony (do zaproszenia w Tailscale) – najlepiej ten, który jest na jej telefonie.
 - Do skanowania kartek (opcjonalnie): karta płatnicza do konta Claude API, kilka dolarów.
 
 ---
@@ -199,13 +201,13 @@ https://nas.tail1a2b3.ts.net:8445/
 ```
 (z Twoją nazwą zamiast `nas.tail1a2b3.ts.net`). Zapisz go sobie – wyślesz go też żonie.
 
-✅ **Sprawdź:** na telefonie z włączonym Tailscale otwórz ten adres w Chrome. Pojawia się ekran **Lista zakupów** z zielonym koszykiem, a przy adresie jest kłódka. Pierwsze otwarcie może trwać do minuty (Tailscale pobiera certyfikat).
+✅ **Sprawdź:** na telefonie z włączonym Tailscale otwórz ten adres w Safari. Pojawia się ekran **Lista zakupów** z zielonym koszykiem, a przy adresie jest kłódka. Pierwsze otwarcie może trwać do minuty (Tailscale pobiera certyfikat).
 
 ---
 
 ## Krok 7. Pierwsze uruchomienie (ustawienie hasła)
 
-Na swoim telefonie, pod adresem z kroku 6:
+Na swoim iPhonie, w Safari, pod adresem z kroku 6:
 
 1. Ekran pokaże „Pierwsze uruchomienie”.
 2. **Nowe hasło listy** – wpisz dwa razy. Co najmniej 4 znaki, może być PIN (np. `2194`). To samo hasło wpisze żona.
@@ -218,18 +220,135 @@ Hasło zapamiętaj – będzie potrzebne przy każdym nowym telefonie. Każdy te
 
 ---
 
-## Krok 8. Twój telefon (Samsung): instalacja i powiadomienia
+## Krok 8. Twój telefon (iPhone): instalacja i powiadomienia
 
-**a) Zainstaluj aplikację:**
+Na iPhonie aplikację instaluje się przez **Safari**. Powiadomienia działają **tylko** wtedy, gdy Zakupy otwierasz z ikony na ekranie początkowym, a nie w samym Safari.
 
-1. W Chrome, na liście zakupów, pojawi się karta **„Zainstaluj Zakupy…”** → **Zainstaluj** → **Zainstaluj**.
-    Jeśli karty nie ma: menu **⋮** (prawy górny róg) → **Dodaj do ekranu głównego** → **Zainstaluj**.
-2. Na ekranie głównym pojawi się zielona ikona **Zakupy**.
-3. Zamknij Chrome i od teraz otwieraj **ikonę**.
+**a) Sprawdź wersję iOS:**
+**Ustawienia** → **Ogólne** → **Informacje** → **Wersja iOS**. Musi być **16.4 lub nowsza**. Jeśli jest starsza: **Ustawienia** → **Ogólne** → **Uaktualnienia** i zaktualizuj.
 
-✅ **Sprawdź:** aplikacja otwiera się w osobnym oknie, **bez paska adresu**. W ostatnich aplikacjach jest jako „Zakupy”, nie jako Chrome.
+**b) Tailscale ma się łączyć sam:**
 
-**b) Włącz powiadomienia:**
+1. Otwórz aplikację **Tailscale** (masz ją już od Rodziny) i sprawdź, że jest **połączona** (Connected).
+2. W Tailscale wejdź w **ustawienia** (ikona konta albo zębatki) → włącz **VPN On Demand**.
+    Dzięki temu iPhone sam włączy Tailscale, gdy otworzysz Zakupy. Nie trzeba o tym pamiętać.
+
+**c) Dodaj Zakupy do ekranu początkowego:**
+
+1. Otwórz **Safari** (nie Chrome – na iPhonie tylko Safari tak dobrze instaluje aplikacje) i wpisz adres z kroku 6.
+2. Dotknij **Udostępnij**: kwadrat ze strzałką w górę, na dole ekranu (w nowszym iOS czasem najpierw **⋯**, potem **Udostępnij**).
+3. Przewiń listę w dół → **Do ekranu początkowego** (albo **Dodaj do ekranu początkowego**).
+4. Jeśli jest przełącznik **Otwórz jako aplikację internetową** – ma być **włączony**.
+5. Nazwa: `Zakupy` → **Dodaj** (prawy górny róg).
+6. Zamknij Safari i od teraz otwieraj zieloną ikonę **Zakupy**.
+
+✅ **Sprawdź:** aplikacja otwiera się na cały ekran, **bez paska adresu Safari**.
+
+Jeśli po otwarciu z ikony znów prosi o hasło – to normalne na iPhonie (ikona ma osobną pamięć od Safari). Wpisz hasło listy i imię `Patryk` → **Wejdź**.
+
+Dopóki otwierasz Zakupy w samym Safari, u góry listy jest karta z przypomnieniem, jak dodać ikonę. W aplikacji otwartej z ikony już jej nie ma.
+
+**d) Włącz powiadomienia (w aplikacji otwartej z ikony):**
+
+1. Dotknij karty **„Włącz powiadomienia”** → **Włącz** → w okienku iPhone'a **Zezwól**.
+    (Albo: zębatka w prawym górnym rogu → **Powiadomienia** → **Włącz powiadomienia**.)
+2. Zębatka → **Wyślij próbne**.
+
+✅ **Sprawdź:** w ciągu kilku sekund przychodzi powiadomienie **„🔔 Działa!”**.
+
+Jeśli nie przyszło:
+
+- **Ustawienia** iPhone'a → **Powiadomienia** → na liście znajdź **Zakupy** → włączone **Zezwalaj na powiadomienia**.
+- Wyłącz na chwilę **Skupienie** (Nie przeszkadzać) – ono wycisza powiadomienia.
+
+---
+
+## Krok 9. Telefon żony (Samsung)
+
+Ten krok jest najdłuższy, bo żona musi dostać dostęp do NAS-a przez Tailscale. Zrób go razem z nią. Potrzebny będzie jej telefon i Twój komputer.
+
+### 9a. Czy żona już ma dostęp do NAS-a?
+
+Jeśli żona używa już Rodziny poza domem, to dostęp już ma. Sprawdź to:
+
+1. Na telefonie żony **wyłącz Wi-Fi** (żeby telefon nie był w sieci domowej).
+2. Otwórz w **Chrome** adres Zakupów z kroku 6.
+
+Wynik:
+
+- **Otwiera się ekran „Lista zakupów”** → dostęp jest. Przejdź od razu do **9e**.
+- **„Nie można otworzyć strony” / „Nie można uzyskać dostępu”** → zrób 9b–9d.
+
+Na koniec **włącz Wi-Fi z powrotem**.
+
+### 9b. Żona zakłada konto Tailscale (na swoim telefonie)
+
+Konto jest darmowe. Najprościej przez jej konto Google, które już jest na Samsungu.
+
+1. Telefon żony → **Sklep Play** → wyszukaj **Tailscale** → **Zainstaluj** → **Otwórz**.
+2. Dotknij **Get Started** (albo **Log in**).
+3. Wybierz **Sign in with Google** → wybierz **jej** konto Gmail (zapisz sobie ten adres – przyda się w 9c).
+4. Jeśli Tailscale zapyta o nazwę sieci albo o zgodę na warunki – potwierdzaj (**Continue** / **Accept**).
+5. Wróć do aplikacji Tailscale. Dotknij **Connect** (Połącz).
+6. Android pokaże okienko **„Prośba o połączenie: Tailscale chce skonfigurować połączenie VPN…”** → **OK**.
+7. Jeśli zapyta o powiadomienia – **Zezwól**.
+
+✅ **Sprawdź:** w aplikacji Tailscale jest napis **Connected**, a na górnym pasku telefonu mały **kluczyk** (ikona VPN).
+
+Tailscale **nie** przepuszcza przez siebie całego internetu żony. Łączy tylko z NAS-em, więc YouTube, WhatsApp i reszta działają jak dotąd.
+
+### 9c. Ty udostępniasz żonie NAS (na komputerze)
+
+1. Na komputerze wejdź na **login.tailscale.com** i zaloguj się **swoim** kontem.
+2. Zakładka **Machines** (Urządzenia).
+3. W wierszu z NAS-em kliknij **⋯** (trzy kropki po prawej) → **Share…**.
+4. Wybierz zaproszenie przez e-mail (**Invite via email** lub podobnie), wpisz **Gmail żony z 9b** → **Share** (wyślij).
+
+Żona zobaczy wtedy **tylko NAS** – nie Twój telefon ani komputer. Dostęp możesz w każdej chwili cofnąć w tym samym miejscu (**⋯** → **Share…** → usuń jej adres).
+
+Jeśli nie widzisz opcji **Share…**: zamiast tego zaproś żonę do swojej sieci: zakładka **Users** → **Invite users** → jej Gmail → **Send invite**. Darmowy plan to wystarcza. Wtedy w 9d żona akceptuje zaproszenie do Twojej sieci. Działa tak samo, tylko żona widzi wszystkie Twoje urządzenia z Tailscale.
+
+### 9d. Żona przyjmuje zaproszenie (na swoim telefonie)
+
+1. Telefon żony → aplikacja **Gmail** → wiadomość od **Tailscale** (sprawdź też folder **Spam** i zakładkę **Oferty**).
+2. Dotknij przycisku w wiadomości (np. **Accept invite**). Otworzy się przeglądarka.
+3. Jeśli poprosi o logowanie – **Sign in with Google** → **to samo konto Gmail co w 9b**.
+4. Dotknij **Accept** (Akceptuj).
+5. Otwórz aplikację **Tailscale**. Na liście urządzeń powinien pojawić się Twój NAS (przy udostępnieniu z dopiskiem, że to Twoje urządzenie). Jeśli go nie ma – rozłącz i połącz Tailscale jeszcze raz (przełącznik u góry).
+
+✅ **Sprawdź:** powtórz test z 9a (Wi-Fi wyłączone → adres Zakupów w Chrome). Teraz otwiera się ekran **„Lista zakupów”** z kłódką przy adresie. Pierwsze otwarcie może trwać kilkanaście sekund. Potem **włącz Wi-Fi z powrotem**.
+
+### 9e. Tailscale ma działać zawsze (żeby żona nie musiała o nim pamiętać)
+
+1. Telefon żony → **Ustawienia** → **Połączenia** → **Więcej ustawień połączeń** → **VPN**.
+2. Przy **Tailscale** dotknij **⚙** (zębatka).
+3. Włącz **Zawsze włączona sieć VPN**.
+4. **Nie** włączaj **Blokuj połączenia bez VPN** – inaczej, gdy Tailscale się zatnie, telefon straci cały internet.
+
+Do tego, żeby Samsung nie usypiał Tailscale:
+**Ustawienia** → **Bateria** (albo **Pielęgnacja urządzenia** → **Bateria**) → **Limity użycia w tle** → **Nigdy nieusypiane aplikacje** → **+** → zaznacz **Tailscale** → **Dodaj**.
+
+✅ **Sprawdź:** uruchom telefon ponownie. Po włączeniu kluczyk VPN pojawia się sam na górnym pasku.
+
+Powiadomienia z Zakupów przychodzą także wtedy, gdy Tailscale akurat nie działa, bo NAS wysyła je przez serwery Google. Tailscale jest potrzebny do otwarcia listy i do dopisywania.
+
+### 9f. Aplikacja Zakupy na telefonie żony
+
+1. Wyślij żonie adres z kroku 6, np. SMS-em albo na WhatsAppie. Niech dotknie go na telefonie. Jeśli otworzy się w innej przeglądarce, skopiuj adres i wklej w **Chrome**.
+2. Ekran **„Lista zakupów”** → wpisz **hasło listy** (to z kroku 7).
+3. **Kto używa tego telefonu?** → wpisz `Żona` (albo jej imię). Musi być **inne niż Twoje**, inaczej powiadomienia do niej nie dojdą.
+4. **Wejdź**.
+
+**Instalacja:**
+
+1. U góry listy pojawi się karta **„Zainstaluj Zakupy…”** → **Zainstaluj** → w okienku znowu **Zainstaluj**.
+    Jeśli karty nie ma: menu **⋮** (prawy górny róg Chrome) → **Dodaj do ekranu głównego** → **Zainstaluj**.
+2. Na ekranie głównym pojawi się zielona ikona **Zakupy**. Jeśli jej nie widać – przesuń do ostatniej strony ekranu albo poszukaj w szufladzie aplikacji i przeciągnij na ekran główny.
+3. Zamknij Chrome, otwórz **ikonę Zakupy**.
+
+✅ **Sprawdź:** aplikacja otwiera się w osobnym oknie, **bez paska adresu**. W ostatnio używanych aplikacjach widać „Zakupy”, a nie Chrome.
+
+**Powiadomienia:**
 
 1. W aplikacji dotknij karty **„Włącz powiadomienia”** → **Włącz** → w okienku telefonu **Zezwól**.
     (Albo: zębatka w prawym górnym rogu → **Powiadomienia** → **Włącz powiadomienia**.)
@@ -237,26 +356,8 @@ Hasło zapamiętaj – będzie potrzebne przy każdym nowym telefonie. Każdy te
 
 ✅ **Sprawdź:** w ciągu kilku sekund przychodzi powiadomienie **„🔔 Działa!”**.
 
-**c) Bateria (żeby powiadomienia nie przychodziły z opóźnieniem):**
-Ustawienia telefonu → **Bateria** (albo **Pielęgnacja urządzenia** → **Bateria**) → **Limity użycia w tle** → sprawdź listy **„Usypiane aplikacje”** i **„Głęboko usypiane aplikacje”**: nie może tam być **Zakupy** ani **Chrome**. Jeśli są – usuń je z listy.
-
----
-
-## Krok 9. Telefon żony
-
-**a) Tailscale – dostęp do NAS-a.**
-Jeśli żona ma już Tailscale dla Rodziny, pomiń ten punkt.
-
-1. Ty na komputerze: **login.tailscale.com** → **Machines** → przy NAS-ie **⋯** → **Share…** → wpisz e-mail żony → wyślij.
-    (Żona widzi wtedy tylko NAS, nie Twoje inne urządzenia.)
-2. Żona: instaluje **Tailscale** z Google Play → loguje się tym e-mailem (np. przez Google) → akceptuje zaproszenie.
-3. Żona: Ustawienia → **Połączenia** → **Więcej ustawień połączeń** → **VPN** → koło zębate przy **Tailscale** → włącz **Zawsze włączona sieć VPN**. Dzięki temu nie trzeba pamiętać o włączaniu.
-
-**b) Aplikacja:**
-
-1. Wyślij żonie adres z kroku 6 (np. SMS-em albo na WhatsAppie).
-2. Żona otwiera go w **Chrome** → wpisuje **hasło listy** → w polu „Kto używa tego telefonu?” wpisuje `Żona` (albo swoje imię) → **Wejdź**.
-3. Dalej tak samo jak w kroku 8: **Zainstaluj** → otwiera z ikony → **Włącz powiadomienia** → **Wyślij próbne** → ustawienia baterii.
+**Bateria** (żeby powiadomienia nie przychodziły z opóźnieniem):
+**Ustawienia** → **Bateria** → **Limity użycia w tle** → sprawdź listy **„Usypiane aplikacje”** i **„Głęboko usypiane aplikacje”**: nie może tam być **Zakupy** ani **Chrome**. Jeśli są – przytrzymaj i usuń. Najlepiej dodaj **Zakupy** i **Chrome** do **„Nigdy nieusypiane aplikacje”**, tak jak Tailscale w 9e.
 
 ---
 
@@ -352,11 +453,20 @@ Aplikacja sama robi raz dziennie spójną kopię bazy w `web/zakupy/data-…/bac
 **Instalacja i powiadomienia:**
 
 - **Nie ma karty „Zainstaluj” ani opcji w menu ⋮** → adres musi zaczynać się od `https://` (krok 6). Pod `http://ADRES-IP:8092` aplikacja działa, ale nie da się jej zainstalować ani włączyć powiadomień.
-- **W ustawieniach: „Zablokowane w przeglądarce”** → przytrzymaj ikonę **Zakupy** → **ⓘ Informacje o aplikacji** → **Powiadomienia** → włącz. Potem zębatka → **Włącz powiadomienia**.
+- **W ustawieniach: „Zablokowane w przeglądarce”** → Samsung: przytrzymaj ikonę **Zakupy** → **ⓘ Informacje o aplikacji** → **Powiadomienia** → włącz. iPhone: **Ustawienia** → **Powiadomienia** → **Zakupy** → **Zezwalaj na powiadomienia**. Potem w aplikacji zębatka → **Włącz powiadomienia**.
+- **iPhone: w zębatce nie ma przycisku „Włącz powiadomienia”, tylko podpowiedź o ekranie początkowym** → Zakupy są otwarte w Safari, a nie z ikony. Zrób krok 8c i otwórz aplikację z ikony. Sprawdź też wersję iOS (krok 8a).
+- **iPhone: ikona otwiera Safari z paskiem adresu** → usuń ikonę i dodaj ją jeszcze raz z Safari (krok 8c), z włączonym **Otwórz jako aplikację internetową**.
 - **„Serwer powiadomień odrzucił wiadomość”** → zębatka → **Wyłącz**, potem **Włącz powiadomienia**.
 - **„PHP na NAS-ie nie ma rozszerzenia openssl”** → krok 3, zaznacz `openssl`.
 - **Próbne przychodzi, a o nowych pozycjach nie** → czy na obu telefonach wpisane są **różne imiona**? Powiadomienia nie idą do telefonów z tym samym imieniem co osoba, która dodała. Imię zmienisz w zębatce → **Kto używa tego telefonu**.
-- **Powiadomienia przychodzą z opóźnieniem** → ustawienia baterii z kroku 8c.
+- **Powiadomienia przychodzą z opóźnieniem** (Samsung) → ustawienia baterii z kroku 9f.
+
+**Tailscale u żony (krok 9):**
+
+- **Nie przyszedł e-mail z zaproszeniem** → sprawdź **Spam** i **Oferty**. Upewnij się, że w 9c wpisałeś dokładnie ten Gmail, którym żona zalogowała się w Tailscale. Możesz wysłać udostępnienie jeszcze raz.
+- **Zaproszenie przyjęte, ale adres się nie otwiera** → w aplikacji Tailscale u żony: czy jest **Connected**? Czy na liście widać NAS? Rozłącz i połącz ponownie. Sprawdź, czy wpisany adres jest pełny: `https://…ts.net:8445/`.
+- **Czasem działa, czasem nie** → adres `https://…ts.net:8445` zawsze wymaga włączonego Tailscale, także w domu. Sprawdź kluczyk VPN na górnym pasku i ustawienia z kroku 9e.
+- **Po włączeniu Tailscale żonie nie działa internet** → w 9e została włączona opcja **Blokuj połączenia bez VPN**. Wyłącz ją. W aplikacji Tailscale sprawdź też, czy nie jest wybrany **Exit node** – ma być **None**.
 
 **Na co dzień:**
 

@@ -1116,6 +1116,9 @@ header.top.hero { display: grid; grid-template-columns: 1fr auto; align-items: c
   /* ---------- notifications ---------- */
   const b64uToU8 = s => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
   const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  // iPhone/iPad: no install prompt, and notifications work only from the home-screen icon
+  const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const IOS_HINT = "Na iPhonie: w Safari dotknij Udostępnij (kwadrat ze strzałką) → Do ekranu początkowego → Dodaj. Potem otwieraj Zakupy z ikony — tylko tam działają powiadomienia.";
   function pushStatus() {
     if (DEMO || !window.isSecureContext || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "none";
     if (Notification.permission === "denied") return "denied";
@@ -1170,16 +1173,18 @@ header.top.hero { display: grid; grid-template-columns: 1fr auto; align-items: c
     if (installEvt && !isStandalone()) {
       text = "Zainstaluj Zakupy: ikona na ekranie głównym i osobne okno."; btnText = "Zainstaluj"; dismissKey = "zk-noinstall";
       act = async () => { const ev = installEvt; installEvt = null; try { ev.prompt(); await ev.userChoice; } catch (_) {} renderNotice(); };
+    } else if (isIOS() && !isStandalone() && window.isSecureContext) {
+      text = IOS_HINT; dismissKey = "zk-noios";
     } else if (pushStatus() === "off") {
       text = "Włącz powiadomienia — dowiesz się, gdy ktoś coś dopisze."; btnText = "Włącz"; dismissKey = "zk-nobell";
       act = () => pushSubscribe(true);
     }
     if (!text || load(dismissKey)) return;
     const t = el("span", "t", text);
-    const b = el("button", "btn-add", btnText); b.type = "button"; b.addEventListener("click", act);
+    const b = act && el("button", "btn-add", btnText); if (b) { b.type = "button"; b.addEventListener("click", act); }
     const x = el("button", "icon-btn"); x.type = "button"; x.innerHTML = ICON_X; x.setAttribute("aria-label", "Nie teraz"); x.title = "Nie teraz";
     x.addEventListener("click", () => { save(dismissKey, 1); renderNotice(); });
-    box.append(t, b, x);
+    box.append(...[t, b, x].filter(Boolean));
     box.hidden = false;
   }
 
@@ -1223,7 +1228,9 @@ header.top.hero { display: grid; grid-template-columns: 1fr auto; align-items: c
       } else if (st === "off") {
         l2.append(btn("btn-add", "Włącz powiadomienia", () => pushSubscribe(true)));
       } else if (st === "denied") {
-        l2.append(el("span", "sub", "Zablokowane w przeglądarce. Odblokuj: przytrzymaj ikonę Zakupów → Informacje o aplikacji → Powiadomienia (albo w Chrome: ⋮ → Ustawienia → Ustawienia witryn → Powiadomienia)."));
+        l2.append(el("span", "sub", "Zablokowane w przeglądarce. Odblokuj: przytrzymaj ikonę Zakupów → Informacje o aplikacji → Powiadomienia (albo w Chrome: ⋮ → Ustawienia → Ustawienia witryn → Powiadomienia). iPhone: Ustawienia → Powiadomienia → Zakupy → Zezwalaj na powiadomienia."));
+      } else if (isIOS() && !isStandalone() && window.isSecureContext) {
+        l2.append(el("span", "sub", IOS_HINT));
       } else {
         l2.append(el("span", "sub", "Ta przeglądarka nie obsługuje powiadomień albo adres nie zaczyna się od https://."));
       }
