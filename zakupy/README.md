@@ -1,0 +1,40 @@
+# Zakupy
+
+Wspólna lista zakupów na telefon: odświeża się na żywo u obu osób, wysyła powiadomienie, gdy druga osoba coś dopisze, i odczytuje zdjęcie odręcznej kartki. Dane leżą na Waszym NAS-ie Synology. Instalacja: [`INSTALACJA.md`](INSTALACJA.md).
+
+Pod adresem GitHub Pages (https://kokos2194.github.io/smieci/zakupy/) działa **pokaz**: lista zapisuje się tylko w tej przeglądarce, bez powiadomień i skanowania.
+
+Aplikacja powstała z artefaktu na claude.ai. Wygląd i działanie są takie same, zmieniło się tylko to, czego poza claude.ai nie da się użyć (baza, odczyt zdjęć, pobieranie plików, logowanie).
+
+## Co robi
+
+- **Działy:** Warzywa i owoce, Nabiał, Mięso, Pozostałe, Chemia. Dział dobiera się sam po słowie (np. „mleko” → Nabiał, „płyn do naczyń” → Chemia). Można go zmienić ręcznie przed dodaniem (kategorie nad polem tekstowym) albo później (strzałki przy pozycji).
+- **Pod prawy kciuk:** pasek dodawania jest przyklejony do dołu (kategorie, Wyślij, pole tekstowe, aparat, duży zielony „+”). Kółka do odhaczania są po prawej.
+- **Nagłówek:** data, kółko z liczbą rzeczy do kupienia, pasek postępu. Zębatka otwiera ustawienia.
+- **Karty / Lista:** Lista to ciągła numeracja 1, 2, 3… w kolejności działów. Wybór zostaje zapamiętany na telefonie.
+- **Odhaczanie, przenoszenie, usuwanie, „Wyczyść kupione”** (z potwierdzeniem). Gdy dopiszesz coś, co już jest na liście, aplikacja to powie. Gdy było już kupione, wraca na listę.
+- **Wyślij:** wybór działów, gotowa wiadomość, WhatsApp, kopiowanie, PDF i obrazek. PDF i obrazek otwierają na telefonie menu udostępniania (WhatsApp, Gmail…), a na komputerze zapisują się w Pobranych.
+- **Skanowanie kartki:** zdjęcie → Claude odczytuje pozycje i działy → przegląd i poprawki → dodanie do listy. Działa po wpisaniu klucza Claude API w ustawieniach. Bez klucza przycisku aparatu nie ma.
+- **Na żywo:** zmiany widać u drugiej osoby po około sekundzie.
+- **Powiadomienia:** „Żona dodała: Mleko 2 l, Pomidory”. Idą do drugiej osoby, nie do tej, która dodała. Kilka pozycji dodanych jedna po drugiej (albo całe zdjęcie kartki) daje jedno powiadomienie, które się uzupełnia.
+- **Bez zasięgu** (np. w markecie w piwnicy): widać ostatnią wersję listy, a odhaczenia i dopisane rzeczy wysyłają się same, gdy wróci zasięg.
+
+## Logowanie
+
+Jedno wspólne hasło listy dla Was dwojga. Wpisuje się je raz na każdym telefonie razem z imieniem („Patryk”, „Żona”). Telefon pamięta logowanie ponad rok i przedłuża je przy używaniu.
+
+## Pliki
+
+- `index.html`: cała aplikacja (wygląd, lista, skanowanie, wysyłanie, PDF).
+- `api.php`: serwer na NAS-ie (baza SQLite, zmiany na żywo, powiadomienia Web Push i odczyt zdjęć przez Claude, bez zewnętrznych bibliotek).
+- `sw.js`: działanie bez zasięgu i odbieranie powiadomień.
+- `manifest.webmanifest` i ikony: instalacja na telefonie.
+- `vendor/`: czcionki Jost i Figtree (licencja w `vendor/fonts-OFL-LICENSE.txt`), żeby aplikacja nie pobierała niczego z internetu.
+
+Na NAS-ie powstają `config.local.php` (losowa nazwa folderu danych) i `data-…/` (baza i kopie). Nie trafiają do repozytorium.
+
+## Ograniczenia
+
+- Powiadomienia wymagają adresu `https://` (daje go Tailscale, INSTALACJA.md krok 4).
+- Skanowanie kosztuje kilka groszy za zdjęcie (płatne konto Claude API).
+- Bez połączenia z NAS-em (Tailscale wyłączony) nie da się skanować ani zmienić ustawień. Lista działa i wyśle zmiany później.
