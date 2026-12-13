@@ -4,7 +4,7 @@ Pięć niezależnych aplikacji na telefon i komputer. Każda leży w swoim folde
 
 | Folder | Aplikacja | Co robi | Adres |
 |---|---|---|---|
-| [`smieci/`](smieci/) | **Śmieci** | Harmonogram wywozu odpadów (2026 i 2027) – Gmina Redzikowo | https://kokos2194.github.io/smieci/smieci/ |
+| [`smieci/`](smieci/) | **Śmieci** | Harmonogram wywozu odpadów (2026 i 2027) – Gmina Redzikowo. Na NAS-ie: wspólne harmonogramy wpisywane w aplikacji, Wiedza, przypomnienia w kalendarzu | https://kokos2194.github.io/smieci/smieci/ |
 | [`odbiory/`](odbiory/) | **Protokół usterek** | Odbiory budynków: usterki, zdjęcia, zestawienia, PDF. Na NAS-ie praca zespołowa z kontami | https://kokos2194.github.io/smieci/odbiory/ |
 | [`harmonogram/`](harmonogram/) | **Harmonogram** | Harmonogram robót (wykres Gantta): etapy, zależności między zadaniami, dni robocze i święta, wydruk A4–A0 i PDF | https://kokos2194.github.io/smieci/harmonogram/ |
 | [`delegacje/`](delegacje/) | **Delegacje** | Polecenie wyjazdu służbowego + rachunek kosztów podróży, PDF i druk 1:1. Na NAS-ie synchronizacja telefon ↔ komputer | https://kokos2194.github.io/smieci/delegacje/ |
@@ -12,13 +12,13 @@ Pięć niezależnych aplikacji na telefon i komputer. Każda leży w swoim folde
 
 Pod adresem https://kokos2194.github.io/smieci/ jest lista wszystkich pięciu.
 
-Szczegóły każdej aplikacji są w jej folderze, w pliku `README.md`. Instalacja na Synology: [`odbiory/INSTALACJA.md`](odbiory/INSTALACJA.md) sekcja „Instalacja na Synology” w [`delegacje/README.md`](delegacje/README.md) i [`rodzina/INSTALACJA.md`](rodzina/INSTALACJA.md).
+Szczegóły każdej aplikacji są w jej folderze, w pliku `README.md`. Instalacja na Synology: [`odbiory/INSTALACJA.md`](odbiory/INSTALACJA.md), sekcja „Instalacja na Synology” w [`delegacje/README.md`](delegacje/README.md), [`rodzina/INSTALACJA.md`](rodzina/INSTALACJA.md) i [`smieci/INSTALACJA.md`](smieci/INSTALACJA.md).
 
 ## Dane
 
-Na GitHub Pages dane zostają w przeglądarce na danym urządzeniu (zmiana adresu czy folderu ich nie kasuje, o ile domena jest ta sama). Kopię zapasową każda aplikacja robi do pliku `.json` w Ustawieniach. Na NAS-ie z PHP Odbiory i Delegacje trzymają dane na serwerze, a Rodzina działa tylko z serwerem.
+Na GitHub Pages dane zostają w przeglądarce na danym urządzeniu (zmiana adresu czy folderu ich nie kasuje, o ile domena jest ta sama). Kopię zapasową każda aplikacja robi do pliku `.json` w Ustawieniach. Na NAS-ie z PHP Odbiory i Delegacje trzymają dane na serwerze, Śmieci trzymają tam harmonogramy dodane w aplikacji i zdjęcia ulotek, a Rodzina działa tylko z serwerem.
 
-Hasła i dane z serwera (`delegacje/config.php`, `delegacje/data/`, `odbiory/config.local.php`, `odbiory/data-*/`, `rodzina/config.local.php`, `rodzina/data-*/`) nie trafiają do repozytorium.
+Hasła i dane z serwera (`delegacje/config.php`, `delegacje/data/`, `odbiory/config.local.php`, `odbiory/data-*/`, `rodzina/config.local.php`, `rodzina/data-*/`, `smieci/config.local.php`, `smieci/data-*/`) nie trafiają do repozytorium.
 
 ## Pozostałe pliki w głównym folderze
 
