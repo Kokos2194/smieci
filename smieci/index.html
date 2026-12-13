@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Śmieci">
 <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
-<title>Wywóz śmieci 2026</title>
+<title>Wywóz śmieci</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -93,36 +93,66 @@ details .cal{padding-bottom:16px}
 .btn{display:inline-block;background:var(--inv);color:var(--invfg);padding:14px 26px;text-decoration:none;font-weight:500;font-size:.98rem}
 .btn+.btn{margin-left:12px}
 .link{color:var(--fg);font-size:.95rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.note a,.lead a{color:var(--fg)}
+.lead{color:var(--mute);margin:0 0 22px;max-width:620px}
+.rules{margin:0 0 8px;padding:0;list-style:none;max-width:620px}
+.rules li{padding:14px 0;border-top:1px solid var(--line)}
+.rules li:last-child{border-bottom:1px solid var(--line)}
+.rules b{font-weight:500}
+.wide{max-width:760px}
+.fig{margin:0 0 40px}
+.fig img{display:block;width:100%;height:auto;border:1px solid var(--line)}
+.fig figcaption{margin:10px 0 0;font-size:.9rem;color:var(--mute)}
+.sch{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.sch b{font-weight:500}
+.sch small{grid-column:1;color:var(--mute);font-size:.86rem}
+.sch .tag{grid-column:2;grid-row:1;font-size:.8rem;color:var(--mute)}
+.sch button{grid-column:2;grid-row:2;justify-self:end;border:0;background:none;color:var(--fg);text-decoration:underline;font:inherit;font-size:.9rem;cursor:pointer;padding:6px 0}
+.btnfile{display:inline-block;background:var(--inv);color:var(--invfg);padding:14px 26px;font-weight:500;font-size:.98rem;cursor:pointer}
+.btnfile:focus-within{outline:2px solid var(--fg);outline-offset:3px}
+.btnfile input{position:absolute;opacity:0;width:1px;height:1px}
+.msg{margin:16px 0 0;font-size:.95rem;min-height:1.4em}
+.msg.err{color:var(--W)}
+.mhead button[disabled]{opacity:.22;cursor:default}
+.steps{margin:0 0 24px;padding-left:1.2em;color:var(--mute);max-width:620px}
+.steps li{margin:6px 0}
 @media (max-width:430px){.wrap{padding-left:20px;padding-right:20px}nav{gap:18px}nav a{font-size:.9rem}}
 @media (max-width:380px){nav{gap:14px}nav a{font-size:.86rem}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><h1>Wywóz śmieci 2026</h1><p>Gmina Redzikowo: Krępa Słupska, Łupiny, Płaszewko, Kusowo</p></header>
+<header><h1>Wywóz śmieci</h1><p>Gmina Redzikowo: Krępa Słupska, Łupiny, Płaszewko, Kusowo</p></header>
 <nav aria-label="Widoki">
 <a href="#terminarz" data-v="terminarz">Terminarz</a>
-<a href="#co-gdzie" data-v="co-gdzie" id="tab-guide" hidden>Co gdzie wrzucać</a>
+<a href="#wiedza" data-v="wiedza">Wiedza</a>
 <a href="#gdzie" data-v="gdzie">Gdzie wyrzucić</a>
 </nav>
 
 <section id="v-terminarz">
 <div class="layout">
-<div class="a-hero" id="hero" aria-live="polite"></div>
+<div class="a-hero"><div id="hero" aria-live="polite"></div><p class="note" id="cover" hidden></p></div>
 <div class="a-month" id="mcard"></div>
 <div class="a-next sec"><h2>Kolejne wywozy</h2><div id="next"></div></div>
 </div>
-<div class="sec"><h2>Cały rok</h2><div id="months"></div></div>
+<div class="sec" id="more-sec"><h2>Kolejne miesiące</h2><div id="months"></div></div>
 <div class="sec"><h2>Oznaczenia</h2><div class="legend" id="legend"></div></div>
-<p class="note">Pojemniki i worki wystaw w dniu wywozu do godz. 7:00 przed posesję.</p>
+<p class="note">Pojemniki i worki wystaw w dniu wywozu do godz. 7:00 przed posesję. <a href="#harmonogramy" id="to-sch">Harmonogramy</a></p>
 </section>
 
-<section id="v-co-gdzie" class="page guide" hidden>
-<h2>Co gdzie wrzucać</h2>
-<p>Do którego pojemnika trafia dany odpad.</p>
-<a href="#" id="guide-link" target="_blank" rel="noopener"><img id="guide-img" alt="Ściąga: co wrzucać do którego pojemnika"></a>
-<p style="margin-top:14px"><a class="link" id="guide-open" href="#" target="_blank" rel="noopener">Otwórz zdjęcie w pełnym rozmiarze</a></p>
+<section id="v-wiedza" class="page wide" hidden>
+<h2>Wiedza</h2>
+<p class="lead">Zasady wywozu i ściągi, do których warto zajrzeć, gdy nie wiadomo, co gdzie wrzucić.</p>
+<ul class="rules">
+<li><b>Kiedy wystawić.</b> Pojemniki i worki na surowce wtórne wystaw w dniu wywozu do godz. 7:00 przed posesję.</li>
+<li><b>Jakie pojemniki.</b> Muszą mieć konstrukcję umożliwiającą ich opróżnienie grzebieniowym mechanizmem załadowczym pojazdów do odbioru odpadów i spełniać normę PN-EN 840-1.</li>
+</ul>
+<h2 style="margin-top:40px">Co gdzie wrzucać</h2>
+<figure class="fig"><a href="co-gdzie-wrzucac.jpg" target="_blank" rel="noopener"><img src="co-gdzie-wrzucac.jpg" alt="Ściąga: co wrzucać do którego pojemnika" loading="lazy"></a><figcaption>Dotknij zdjęcia, żeby otworzyć je w pełnym rozmiarze.</figcaption></figure>
+<h2>Tego nie wrzucaj</h2>
+<figure class="fig"><a href="tego-nie-wrzucaj.jpg" target="_blank" rel="noopener"><img src="tego-nie-wrzucaj.jpg" alt="Najczęstsze błędy w segregacji odpadów: bioodpady w zmieszanych, gruz, paragon, karton po mleku, szklanka, bio w foliowym worku" loading="lazy"></a><figcaption>Najczęstsze błędy w segregacji odpadów.</figcaption></figure>
 </section>
 
 <section id="v-gdzie" class="page" hidden>
@@ -130,81 +160,152 @@ details .cal{padding-bottom:16px}
 <p>Odpady, których nie ma w harmonogramie albo których nie wiadomo, gdzie oddać: sprzęt elektroniczny, baterie, farby, chemia, gruz.</p>
 <a class="btn" href="https://gdzietowyrzucic.pl/" target="_blank" rel="noopener">Otwórz gdzietowyrzucic.pl</a>
 </section>
+
+<section id="v-harmonogramy" class="page" hidden>
+<h2>Harmonogramy</h2>
+<p class="lead">Terminy, które aplikacja zna. Gdy gmina wyśle nowy harmonogram, dodaj go tutaj.</p>
+<div id="sch-list"></div>
+<h2 style="margin-top:40px;font-size:1.2rem">Dodaj harmonogram</h2>
+<ol class="steps">
+<li>Wyślij zdjęcie nowego harmonogramu do Claude'a i poproś o plik harmonogramu.</li>
+<li>Zapisz otrzymany plik .json na urządzeniu i wybierz go poniżej.</li>
+<li>Żeby widzieli go wszyscy, dodaj ten sam plik do folderu <i>harmonogramy</i> w repozytorium i wgraj nowy <i>index.json</i>.</li>
+</ol>
+<label class="btnfile">Wybierz plik harmonogramu<input type="file" id="sch-file" accept=".json,application/json"></label>
+<p class="msg" id="sch-msg" role="status"></p>
+</section>
 </div>
 
 <script>
-const D={"2026-01-07":"M","2026-01-10":"BK","2026-01-13":"PS","2026-01-20":"K","2026-01-21":"M","2026-01-27":"PS","2026-02-03":"BK","2026-02-04":"M","2026-02-10":"PS","2026-02-11":"T","2026-02-17":"BK","2026-02-18":"M","2026-02-24":"PS","2026-03-03":"BK","2026-03-04":"M","2026-03-10":"PS","2026-03-11":"W","2026-03-17":"BK","2026-03-18":"M","2026-03-24":"PS","2026-03-31":"BK","2026-04-01":"M","2026-04-07":"PS","2026-04-14":"BK","2026-04-15":"M","2026-04-21":"PS","2026-04-28":"BK","2026-04-29":"M","2026-05-05":"PS","2026-05-12":"BK","2026-05-13":"M","2026-05-19":"PS","2026-05-21":"T","2026-05-26":"BK","2026-05-27":"M","2026-06-02":"PS","2026-06-09":"BK","2026-06-10":"M","2026-06-16":"PS","2026-06-18":"W","2026-06-23":"BK","2026-06-24":"M","2026-06-30":"PS","2026-07-07":"BK","2026-07-08":"M","2026-07-14":"PS","2026-07-21":"BK","2026-07-22":"M","2026-07-28":"PS","2026-08-04":"BK","2026-08-05":"M","2026-08-11":"PS","2026-08-18":"BK","2026-08-19":"M","2026-08-20":"T","2026-08-25":"PS","2026-09-01":"BK","2026-09-02":"M","2026-09-08":"PS","2026-09-15":"BK","2026-09-16":"M","2026-09-17":"W","2026-09-22":"PS","2026-09-29":"BK","2026-09-30":"M","2026-10-06":"PS","2026-10-13":"BK","2026-10-14":"M","2026-10-20":"PS","2026-10-27":"BK","2026-10-28":"M","2026-11-03":"PS","2026-11-10":"BK","2026-11-11":"M","2026-11-16":"T","2026-11-17":"PS","2026-11-24":"BK","2026-11-25":"M","2026-12-01":"PS","2026-12-08":"BK","2026-12-09":"MW","2026-12-15":"PS","2026-12-22":"BK","2026-12-23":"M","2026-12-29":"PS"};
-const GUIDE_IMG="co-gdzie-wrzucac.jpg";
 const B={M:["Zmieszane","var(--M)","sq"],P:["Plastik, metale, opakowania","var(--P)","circle"],S:["Szkło","var(--S)","tri"],B:["Bio","var(--B)","semi"],K:["Papier","var(--K)","dia"],W:["Wielkogabaryty, RTV i AGD","var(--W)","cross"],T:["Tekstylia","var(--T)","pill"]};
 const pad=n=>String(n).padStart(2,"0");
 const parse=k=>{const [a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c)};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fLong=new Intl.DateTimeFormat("pl-PL",{weekday:"long",day:"numeric",month:"long"});
+const fLongY=new Intl.DateTimeFormat("pl-PL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const fFull=new Intl.DateTimeFormat("pl-PL",{day:"numeric",month:"long",year:"numeric"});
 const fWd=new Intl.DateTimeFormat("pl-PL",{weekday:"short"});
 const fMon=new Intl.DateTimeFormat("pl-PL",{month:"short"});
 const fMonL=new Intl.DateTimeFormat("pl-PL",{month:"long"});
 const today=new Date();today.setHours(0,0,0,0);
-const keys=Object.keys(D).sort();
+const LS="smieci.dodatkowe";
+const getLocal=()=>{try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){return[]}};
+const setLocal=a=>{try{localStorage.setItem(LS,JSON.stringify(a));return true}catch(e){return false}};
+const RE_D=/^\d{4}-\d\d-\d\d$/;
+const valid=s=>!!s&&typeof s==="object"&&typeof s.nazwa==="string"&&RE_D.test(s.od||"")&&RE_D.test(s.do||"")&&!!s.dni&&typeof s.dni==="object"&&Object.keys(s.dni).length>0&&Object.entries(s.dni).every(([k,v])=>RE_D.test(k)&&/^[MPSBKWT]+$/.test(v));
+let D={},SCH=[];
 const shape=c=>'<i class="sh sh-'+B[c][2]+'" style="--c:'+B[c][1]+'" title="'+B[c][0]+'"></i>';
 const shapes=v=>[...v].map(shape).join("");
 const short=c=>B[c][0].split(",")[0];
 const bin=c=>'<div class="bin"><svg viewBox="0 0 52 66" aria-hidden="true"><rect x="2" y="8" width="48" height="7" fill="'+B[c][1]+'"/><rect x="18" y="2" width="16" height="6" fill="'+B[c][1]+'"/><path d="M6 19h40l-3 45H9z" fill="'+B[c][1]+'"/></svg><span>'+B[c][0]+'</span></div>';
-const up=keys.filter(k=>parse(k)>=today);
-const hero=document.getElementById("hero");
-if(!up.length){
-  hero.innerHTML='<div class="hero"><p class="big" style="font-size:2.4rem">Koniec roku</p><p class="date">Harmonogram na 2026 się skończył. Wgraj nowy, gdy gmina go wyśle.</p></div>';
-}else{
-  const k=up[0],diff=Math.round((parse(k)-today)/864e5);
-  let big="Za "+diff+" dni",msg="";
-  if(diff===0){big="Dziś";msg="Pojemniki mają stać przed posesją do 7:00.";}
-  else if(diff===1){big="Jutro";msg="Wystaw pojemniki dziś wieczorem.";}
-  hero.innerHTML='<div class="hero'+(diff<=1?" hot":"")+'"><div class="lab">Najbliższy wywóz</div><div class="big">'+big+'</div><p class="date">'+cap(fLong.format(parse(k)))+'</p>'+(msg?'<p class="alert">'+msg+'</p>':"")+'<div class="bins">'+[...D[k]].map(bin).join("")+'</div></div>';
+const $=id=>document.getElementById(id);
+
+async function loadAll(){
+  let list=[];
+  try{const r=await fetch("harmonogramy/index.json",{cache:"no-cache"});list=(await r.json()).pliki||[]}catch(e){}
+  const res=await Promise.all(list.map(f=>fetch("harmonogramy/"+f,{cache:"no-cache"}).then(r=>r.json()).catch(()=>null)));
+  SCH=res.filter(valid).map(s=>({...s,local:false}));
+  getLocal().filter(valid).forEach(s=>SCH.push({...s,local:true}));
+  D={};SCH.forEach(s=>Object.assign(D,s.dni));
+  Object.keys(D).forEach(k=>{D[k]=[...D[k]].sort((x,y)=>"MPSBKWT".indexOf(x)-"MPSBKWT".indexOf(y)).join("")});
 }
-document.getElementById("next").innerHTML=up.slice(1,6).map(k=>{const d=parse(k);return '<div class="row"><div class="d"><b>'+d.getDate()+' '+fMon.format(d)+'</b><small>'+fWd.format(d)+'</small></div><div class="n">'+[...D[k]].map(short).join(", ")+'</div><div>'+shapes(D[k])+'</div></div>'}).join("")||'<p class="note">Brak kolejnych wywozów.</p>';
-const monthGrid=m=>{
-  const first=new Date(2026,m,1),off=(first.getDay()+6)%7,n=new Date(2026,m+1,0).getDate();
+
+let MONTHS=[],ci=0,nowIdx=0;
+const monthGrid=(y,m)=>{
+  const first=new Date(y,m,1),off=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
   let g='<div class="cal">'+["pn","wt","śr","cz","pt","sb","nd"].map(x=>'<div class="h">'+x+'</div>').join("");
   if(off)g+='<div style="grid-column:span '+off+'"></div>';
   for(let d=1;d<=n;d++){
-    const k="2026-"+pad(m+1)+"-"+pad(d),dt=new Date(2026,m,d),v=D[k];
+    const k=y+"-"+pad(m+1)+"-"+pad(d),dt=new Date(y,m,d),v=D[k];
     g+='<div class="c'+(+dt===+today?" today":"")+(dt<today?" past":"")+'"'+(v?' title="'+[...v].map(c=>B[c][0]).join(", ")+'"':"")+'><span class="num">'+d+'</span>'+(v?'<span class="dots">'+shapes(v)+'</span>':"")+'</div>';
   }
   return g+'</div>';
 };
-const nowM=today.getFullYear()<2026?0:today.getFullYear()>2026?11:today.getMonth();
-let cur=nowM;
-const mc=document.getElementById("mcard");
-const drawMonth=()=>{
-  mc.innerHTML='<div class="mhead"><h2>'+cap(fMonL.format(new Date(2026,cur,1)))+' 2026</h2><div class="ctl">'+(cur!==nowM?'<button class="tod" id="tm">Dziś</button>':'')+'<button id="pm" aria-label="Poprzedni miesiąc">←</button><button id="nm" aria-label="Następny miesiąc">→</button></div></div>'+monthGrid(cur);
-  document.getElementById("pm").onclick=()=>{cur=(cur+11)%12;drawMonth()};
-  document.getElementById("nm").onclick=()=>{cur=(cur+1)%12;drawMonth()};
-  const t=document.getElementById("tm");if(t)t.onclick=()=>{cur=nowM;drawMonth()};
-};
-drawMonth();
-let html="";
-for(let m=0;m<12;m++)html+='<details><summary>'+cap(fMonL.format(new Date(2026,m,1)))+'</summary>'+monthGrid(m)+'</details>';
-document.getElementById("months").innerHTML=html;
-document.getElementById("legend").innerHTML=Object.keys(B).map(c=>'<div>'+shape(c).replace('margin-left','margin-left')+B[c][0]+'</div>').join("");
+const monthName=(y,m)=>cap(fMonL.format(new Date(y,m,1)))+" "+y;
+
+function drawMonth(){
+  if(!MONTHS.length){$("mcard").innerHTML="";return}
+  const [y,m]=MONTHS[ci];
+  $("mcard").innerHTML='<div class="mhead"><h2>'+monthName(y,m)+'</h2><div class="ctl">'+(ci!==nowIdx?'<button class="tod" id="tm">Dziś</button>':'')+'<button id="pm" aria-label="Poprzedni miesiąc"'+(ci===0?' disabled':'')+'>←</button><button id="nm" aria-label="Następny miesiąc"'+(ci===MONTHS.length-1?' disabled':'')+'>→</button></div></div>'+monthGrid(y,m);
+  $("pm").onclick=()=>{if(ci>0){ci--;drawMonth()}};
+  $("nm").onclick=()=>{if(ci<MONTHS.length-1){ci++;drawMonth()}};
+  const t=$("tm");if(t)t.onclick=()=>{ci=nowIdx;drawMonth()};
+}
+
+function render(){
+  const keys=Object.keys(D).sort();
+  const up=keys.filter(k=>parse(k)>=today);
+  const lastTo=SCH.length?SCH.map(s=>s.do).sort().pop():null;
+  const firstFrom=SCH.length?SCH.map(s=>s.od).sort()[0]:null;
+  /* hero */
+  if(!up.length){
+    $("hero").innerHTML='<div class="hero"><div class="big" style="font-size:2.6rem">'+(lastTo&&parse(lastTo)<today?"Brak harmonogramu":"Brak terminów")+'</div><p class="date">'+(lastTo?'Znany harmonogram kończył się '+fFull.format(parse(lastTo))+'. ':'')+'<a href="#harmonogramy" style="color:inherit">Dodaj nowy</a>, żeby znów widzieć najbliższe wywozy.</p></div>';
+  }else{
+    const k=up[0],dt=parse(k),diff=Math.round((dt-today)/864e5);
+    let big="Za "+diff+" dni",msg="";
+    if(diff===0){big="Dziś";msg="Pojemniki mają stać przed posesją do 7:00."}
+    else if(diff===1){big="Jutro";msg="Wystaw pojemniki dziś wieczorem."}
+    const f=dt.getFullYear()!==today.getFullYear()?fLongY:fLong;
+    $("hero").innerHTML='<div class="hero'+(diff<=1?" hot":"")+'"><div class="lab">Najbliższy wywóz</div><div class="big">'+big+'</div><p class="date">'+cap(f.format(dt))+'</p>'+(msg?'<p class="alert">'+msg+'</p>':"")+'<div class="bins">'+[...D[k]].map(bin).join("")+'</div></div>';
+  }
+  /* informacja o końcu harmonogramu */
+  const cv=$("cover");
+  if(up.length&&lastTo&&(parse(lastTo)-today)/864e5<30){
+    cv.hidden=false;cv.innerHTML='Harmonogram obejmuje do '+fFull.format(parse(lastTo))+'. <a href="#harmonogramy">Dodaj kolejny</a>.';
+  }else cv.hidden=true;
+  /* kolejne wywozy */
+  $("next").innerHTML=up.slice(1,6).map(k=>{const d=parse(k),y=d.getFullYear()!==today.getFullYear()?" "+d.getFullYear():"";return '<div class="row"><div class="d"><b>'+d.getDate()+' '+fMon.format(d)+'</b><small>'+fWd.format(d)+y+'</small></div><div class="n">'+[...D[k]].map(short).join(", ")+'</div><div>'+shapes(D[k])+'</div></div>'}).join("")||'<p class="note" style="margin-top:12px">Brak kolejnych wywozów.</p>';
+  /* miesiące */
+  MONTHS=[];
+  if(firstFrom&&lastTo){
+    let [y,m]=firstFrom.split("-").map(Number);m--;
+    const [ey,em]=lastTo.split("-").map(Number);
+    while(y<ey||(y===ey&&m<=em-1)){MONTHS.push([y,m]);m++;if(m>11){m=0;y++}}
+  }
+  const tm=[today.getFullYear(),today.getMonth()];
+  nowIdx=MONTHS.findIndex(a=>a[0]===tm[0]&&a[1]===tm[1]);
+  if(nowIdx<0)nowIdx=(tm[0]*12+tm[1]<(MONTHS[0]||[0,0])[0]*12+(MONTHS[0]||[0,0])[1])?0:Math.max(0,MONTHS.length-1);
+  ci=nowIdx;
+  drawMonth();
+  const later=MONTHS.slice(nowIdx+1);
+  $("more-sec").hidden=!later.length;
+  $("months").innerHTML=later.map(([y,m])=>'<details><summary>'+monthName(y,m)+'</summary>'+monthGrid(y,m)+'</details>').join("");
+  $("legend").innerHTML=Object.keys(B).map(c=>'<div>'+shape(c)+B[c][0]+'</div>').join("");
+  /* lista harmonogramów */
+  $("sch-list").innerHTML=SCH.map((s,i)=>'<div class="sch"><b>'+esc(s.nazwa)+'</b><span class="tag">'+(s.local?"na tym urządzeniu":"w aplikacji")+'</span><small>'+fFull.format(parse(s.od))+' – '+fFull.format(parse(s.do))+', '+Object.keys(s.dni).length+' terminów</small>'+(s.local?'<button data-del="'+esc(s.nazwa)+'">Usuń</button>':'')+'</div>').join("")||'<p class="lead">Brak wczytanych harmonogramów.</p>';
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{setLocal(getLocal().filter(s=>s.nazwa!==b.dataset.del));init()});
+}
 
 /* zakładki */
-let hasGuide=false;
-const views=["terminarz","co-gdzie","gdzie"];
+const views=["terminarz","wiedza","gdzie","harmonogramy"];
 const show=()=>{
   let h=location.hash.slice(1);
-  if(!views.includes(h)||(h==="co-gdzie"&&!hasGuide))h="terminarz";
-  views.forEach(v=>{document.getElementById("v-"+v).hidden=v!==h});
+  if(h==="co-gdzie")h="wiedza";
+  if(!views.includes(h))h="terminarz";
+  views.forEach(v=>{$("v-"+v).hidden=v!==h});
   document.querySelectorAll("nav a").forEach(a=>{if(a.dataset.v===h)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   window.scrollTo(0,0);
 };
 window.addEventListener("hashchange",show);
-const probe=new Image();
-probe.onload=()=>{hasGuide=true;
-  document.getElementById("guide-img").src=GUIDE_IMG;
-  document.getElementById("guide-link").href=GUIDE_IMG;
-  document.getElementById("guide-open").href=GUIDE_IMG;
-  document.getElementById("tab-guide").hidden=false;show()};
-probe.src=GUIDE_IMG;
-show();
+
+/* dodawanie harmonogramu z pliku */
+$("sch-file").addEventListener("change",e=>{
+  const f=e.target.files[0],msg=$("sch-msg");msg.className="msg";msg.textContent="";
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    let s;try{s=JSON.parse(r.result)}catch(x){msg.className="msg err";msg.textContent="To nie jest poprawny plik harmonogramu (nie da się go odczytać).";return}
+    if(!valid(s)){msg.className="msg err";msg.textContent="Plik nie wygląda jak harmonogram. Poproś Claude'a o nowy plik.";return}
+    const arr=getLocal().filter(x=>x.nazwa!==s.nazwa);arr.push(s);
+    if(!setLocal(arr)){msg.className="msg err";msg.textContent="Nie udało się zapisać na tym urządzeniu.";return}
+    init().then(()=>{msg.textContent="Dodano: "+s.nazwa+" ("+Object.keys(s.dni).length+" terminów)."});
+  };
+  r.readAsText(f);e.target.value="";
+});
+
+const init=()=>loadAll().then(render);
+init().then(show);
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 </script>
 </body>

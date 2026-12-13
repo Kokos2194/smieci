@@ -4,7 +4,7 @@ Pięć niezależnych aplikacji na telefon i komputer. Każda leży w swoim folde
 
 | Folder | Aplikacja | Co robi | Adres |
 |---|---|---|---|
-| [`smieci/`](smieci/) | **Śmieci** | Harmonogram wywozu odpadów 2026 – Gmina Redzikowo | https://kokos2194.github.io/smieci/smieci/ |
+| [`smieci/`](smieci/) | **Śmieci** | Harmonogram wywozu odpadów (2026 i 2027) – Gmina Redzikowo | https://kokos2194.github.io/smieci/smieci/ |
 | [`odbiory/`](odbiory/) | **Protokół usterek** | Odbiory budynków: usterki, zdjęcia, zestawienia, PDF. Na NAS-ie praca zespołowa z kontami | https://kokos2194.github.io/smieci/odbiory/ |
 | [`harmonogram/`](harmonogram/) | **Harmonogram** | Harmonogram robót (wykres Gantta): etapy, zależności między zadaniami, dni robocze i święta, wydruk A4–A0 i PDF | https://kokos2194.github.io/smieci/harmonogram/ |
 | [`delegacje/`](delegacje/) | **Delegacje** | Polecenie wyjazdu służbowego + rachunek kosztów podróży, PDF i druk 1:1. Na NAS-ie synchronizacja telefon ↔ komputer | https://kokos2194.github.io/smieci/delegacje/ |
