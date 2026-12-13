@@ -105,14 +105,73 @@ details .cal{padding-bottom:16px}
 .fig{margin:0 0 40px}
 .fig img{display:block;width:100%;height:auto;border:1px solid var(--line)}
 .fig figcaption{margin:10px 0 0;font-size:.9rem;color:var(--mute)}
-.sch{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
-.sch b{font-weight:500}
-.sch small{grid-column:1;color:var(--mute);font-size:.86rem}
-.sch .tag{grid-column:2;grid-row:1;font-size:.8rem;color:var(--mute)}
-.sch button{grid-column:2;grid-row:2;justify-self:end;border:0;background:none;color:var(--fg);text-decoration:underline;font:inherit;font-size:.9rem;cursor:pointer;padding:6px 0}
-.btnfile{display:inline-block;background:var(--inv);color:var(--invfg);padding:14px 26px;font-weight:500;font-size:.98rem;cursor:pointer}
-.btnfile:focus-within{outline:2px solid var(--fg);outline-offset:3px}
-.btnfile input{position:absolute;opacity:0;width:1px;height:1px}
+.sch{padding:16px 0;border-bottom:1px solid var(--line)}
+.sch b{font-weight:500;display:block}
+.sch small{display:block;color:var(--mute);font-size:.86rem}
+.acts{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}
+.tbtn{border:0;background:none;color:var(--fg);text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:.92rem;cursor:pointer;padding:6px 0}
+.tbtn.del{color:var(--W)}
+button.btn{border:0;cursor:pointer;font-family:inherit}
+.btn2{display:inline-block;background:none;color:var(--fg);border:1px solid var(--fg);padding:13px 22px;font:500 .95rem "Jost",system-ui,sans-serif;cursor:pointer;text-decoration:none;position:relative}
+.btnfile{display:inline-block;background:var(--inv);color:var(--invfg);padding:14px 26px;font-weight:500;font-size:.98rem;cursor:pointer;position:relative}
+.btnfile:focus-within,.btn2:focus-within{outline:2px solid var(--fg);outline-offset:3px}
+.btnfile input,.btn2 input{position:absolute;opacity:0;width:1px;height:1px;left:0;top:0}
+.flds{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin:0 0 18px}
+.fld{display:block;font-size:.85rem;color:var(--mute)}
+.fld.w2{grid-column:1/-1}
+.fld input,.fld select,.fld textarea{display:block;width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--line);background:transparent;color:var(--fg);font:400 1rem "Jost",system-ui,sans-serif;border-radius:0;-webkit-appearance:none;appearance:none;min-height:46px}
+.fld textarea{min-height:80px;resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--fg);outline-offset:-1px}
+.box{border-top:1px solid var(--line);padding-top:28px;margin-top:40px}
+.box h2{font-size:1.2rem;font-weight:400;margin-bottom:10px}
+h3{font-size:1rem;font-weight:500;margin:30px 0 4px}
+.hint{color:var(--mute);font-size:.88rem;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);background:none;color:var(--fg);padding:9px 14px 9px 12px;font:400 .92rem "Jost",system-ui,sans-serif;cursor:pointer;text-align:left;line-height:1.2}
+.chip .sh{margin:0;flex:none}
+.chip small{display:block;color:var(--mute);font-size:.76rem}
+.chip[aria-pressed="true"]{background:var(--inv);color:var(--invfg);border-color:var(--inv)}
+.chip[aria-pressed="true"] small{color:inherit;opacity:.7}
+.edhead{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:36px}
+.edhead h2{font-size:1.6rem;font-weight:300;letter-spacing:-.01em}
+.edlay{display:flex;flex-direction:column;gap:0 48px}
+.edfoto{order:-1;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;border-bottom:1px solid var(--line);margin-top:16px}
+.fotobar{display:flex;gap:18px;align-items:center;font-size:.85rem;color:var(--mute)}
+.fotobar span{flex:1}
+.foto{max-height:36vh;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);margin-top:6px}
+.foto img{display:block;width:100%;height:auto}
+.foto.zoom img{width:230%;max-width:none}
+.foto p{margin:14px}
+.foto a{color:var(--fg)}
+.foto object{display:block;width:100%;height:70vh;border:0}
+.edfoto.min .foto{display:none}
+@media (min-width:980px){.edlay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.edfoto{order:0;top:16px;align-self:start;border:0;margin-top:30px;padding:0}.foto{max-height:calc(100vh - 80px)}}
+.cal.ed .c{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--fg);font:inherit;font-size:.95rem;cursor:pointer;min-height:58px;padding:6px 4px 4px}
+.cal.ed .c:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.cal.ed .c.off{opacity:.25;cursor:default;background:none}
+.cal.ed .c.has{background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.cal.ed .c .num{width:auto}
+.edm h4{font-size:1.05rem;font-weight:400;margin:26px 0 6px}
+.edtools{display:flex;gap:22px;margin-top:18px}
+.series{border:0;margin-top:18px}
+.series summary{padding:10px 0;font-size:.95rem;justify-content:flex-start;gap:10px}
+.series summary::after{margin-left:8px}
+.series[open]{padding-bottom:8px}
+.warn{list-style:none;margin:8px 0 0;padding:0;font-size:.92rem}
+.warn li{padding:9px 0;border-top:1px solid var(--line)}
+.warn li.ok{color:var(--mute)}
+.counts{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.92rem;margin:6px 0 4px}
+.counts .sh{margin:0 8px 0 0}
+.edsave{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.urlbox{display:flex;gap:10px;align-items:center;margin:8px 0 4px}
+.urlbox code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);padding:10px 12px;font-size:.85rem}
+.ph{margin:0 0 14px;color:var(--mute);font-size:.95rem}
+.ph b{color:var(--fg);font-weight:500}
+dialog{border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:26px 24px;max-width:min(420px,92vw);width:100%}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 8px;font-size:1.15rem;font-weight:500}
+dialog p{color:var(--mute);font-size:.92rem;margin:0 0 14px}
+dialog .row2{display:flex;gap:16px;align-items:center;margin-top:16px}
 .msg{margin:16px 0 0;font-size:.95rem;min-height:1.4em}
 .msg.err{color:var(--W)}
 .mhead button[disabled]{opacity:.22;cursor:default}
@@ -139,7 +198,7 @@ details .cal{padding-bottom:16px}
 </div>
 <div class="sec" id="more-sec"><h2>Kolejne miesiące</h2><div id="months"></div></div>
 <div class="sec"><h2>Oznaczenia</h2><div class="legend" id="legend"></div></div>
-<p class="note">Pojemniki i worki wystaw w dniu wywozu do godz. 7:00 przed posesję. <a href="#harmonogramy" id="to-sch">Harmonogramy</a></p>
+<p class="note">Pojemniki i worki wystaw w dniu wywozu do godz. 7:00 przed posesję.<br><a href="#harmonogramy" id="to-sch">Harmonogramy i przypomnienia</a></p>
 </section>
 
 <section id="v-wiedza" class="page wide" hidden>
@@ -148,11 +207,29 @@ details .cal{padding-bottom:16px}
 <ul class="rules">
 <li><b>Kiedy wystawić.</b> Pojemniki i worki na surowce wtórne wystaw w dniu wywozu do godz. 7:00 przed posesję.</li>
 <li><b>Jakie pojemniki.</b> Muszą mieć konstrukcję umożliwiającą ich opróżnienie grzebieniowym mechanizmem załadowczym pojazdów do odbioru odpadów i spełniać normę PN-EN 840-1.</li>
+<li><b>Bio luzem.</b> Bioodpady wrzucaj do brązowego pojemnika luzem, bez foliowych worków. Obierki i resztki warzyw i owoców nie trafiają do zmieszanych.</li>
+<li><b>Karton po mleku lub soku</b> to opakowanie wielomateriałowe: żółty pojemnik (metale i tworzywa sztuczne), nie papier.</li>
+<li><b>Paragony</b> (papier termiczny) oraz <b>szklanki, kieliszki i szkło żaroodporne</b> wrzucaj do zmieszanych. Do zielonego pojemnika trafia tylko szkło opakowaniowe.</li>
+<li><b>Gruz i odpady poremontowe</b> oddaj do PSZOK, nie do zwykłego pojemnika.</li>
 </ul>
 <h2 style="margin-top:40px">Co gdzie wrzucać</h2>
 <figure class="fig"><a href="co-gdzie-wrzucac.jpg" target="_blank" rel="noopener"><img src="co-gdzie-wrzucac.jpg" alt="Ściąga: co wrzucać do którego pojemnika" loading="lazy"></a><figcaption>Dotknij zdjęcia, żeby otworzyć je w pełnym rozmiarze.</figcaption></figure>
 <h2>Tego nie wrzucaj</h2>
 <figure class="fig"><a href="tego-nie-wrzucaj.jpg" target="_blank" rel="noopener"><img src="tego-nie-wrzucaj.jpg" alt="Najczęstsze błędy w segregacji odpadów: bioodpady w zmieszanych, gruz, paragon, karton po mleku, szklanka, bio w foliowym worku" loading="lazy"></a><figcaption>Najczęstsze błędy w segregacji odpadów.</figcaption></figure>
+<div id="w-nas"></div>
+<div class="box" id="w-add" hidden>
+<h2>Dodaj do Wiedzy</h2>
+<p class="hint">Zdjęcie lub PDF ulotki od gminy, nowe zasady segregacji. Zobaczy je cała rodzina.</p>
+<div class="flds">
+<label class="fld w2">Tytuł<input id="w-tytul" type="text" maxlength="80" placeholder="np. Zasady segregacji 2027"></label>
+<label class="fld w2">Opis (nie musi być)<textarea id="w-opis" maxlength="400"></textarea></label>
+</div>
+<label class="btn2">Wybierz zdjęcie lub PDF<input type="file" id="w-plik" accept="image/*,application/pdf"></label>
+<p class="hint" id="w-plik-info" style="margin-top:10px"></p>
+<button class="btn" id="w-send">Dodaj</button>
+<p class="msg" id="w-msg" role="status"></p>
+</div>
+<p class="note" id="w-local" hidden>Własne ściągi i zdjęcia ulotek można dodawać w wersji aplikacji na NAS-ie.</p>
 </section>
 
 <section id="v-gdzie" class="page" hidden>
@@ -163,58 +240,152 @@ details .cal{padding-bottom:16px}
 
 <section id="v-harmonogramy" class="page" hidden>
 <h2>Harmonogramy</h2>
-<p class="lead">Terminy, które aplikacja zna. Gdy gmina wyśle nowy harmonogram, dodaj go tutaj.</p>
+<p class="lead" id="sch-lead"></p>
 <div id="sch-list"></div>
-<h2 style="margin-top:40px;font-size:1.2rem">Dodaj harmonogram</h2>
-<ol class="steps">
-<li>Wyślij zdjęcie nowego harmonogramu do Claude'a i poproś o plik harmonogramu.</li>
-<li>Zapisz otrzymany plik .json na urządzeniu i wybierz go poniżej.</li>
-<li>Żeby widzieli go wszyscy, dodaj ten sam plik do folderu <i>harmonogramy</i> w repozytorium i wgraj nowy <i>index.json</i>.</li>
-</ol>
-<label class="btnfile">Wybierz plik harmonogramu<input type="file" id="sch-file" accept=".json,application/json"></label>
 <p class="msg" id="sch-msg" role="status"></p>
+<div style="margin-top:22px"><a class="btn" href="#edytor" id="sch-new">Dodaj nowy harmonogram</a></div>
+
+<div class="box">
+<h2>Przypomnienia w kalendarzu telefonu</h2>
+<p class="hint">Aplikacja nie wyśle powiadomienia, gdy jest zamknięta, dlatego przypomnienia trafiają do kalendarza telefonu: dzień przed wywozem o 18:00, a przed plastikiem i papierem także w sobotę o 10:00 („Przygotuj na wtorek…”).</p>
+<div id="ics-nas" hidden>
+<p class="ph"><b>iPhone</b> (przypomnienia same się aktualizują): skopiuj adres poniżej. Otwórz aplikację <b>Kalendarz</b> → <b>Kalendarze</b> (na dole) → <b>Dodaj kalendarz</b> → <b>Dodaj kalendarz subskrybowany</b> → wklej adres → <b>Subskrybuj</b>. Na ekranie ustawień wyłącz <b>Usuń alarmy</b> i stuknij <b>Dodaj</b>. Tailscale musi działać (VPN On Demand).</p>
+<div class="urlbox"><code id="ics-url"></code><button class="tbtn" id="ics-copy">Kopiuj</button></div>
+<p class="ph" style="margin-top:18px"><b>Samsung</b>: stuknij <b>Pobierz przypomnienia</b> poniżej → otwórz pobrany plik → wybierz <b>Kalendarz</b> → <b>Zapisz</b>. Gdy dojdzie nowy harmonogram, pobierz tylko jego przypomnienia (przycisk „Przypomnienia” przy harmonogramie wyżej), żeby się nie dublowały.</p>
+</div>
+<button class="btn2" id="ics-all">Pobierz przypomnienia (.ics)</button>
+</div>
+
+<div class="box" id="nas-pass" hidden>
+<h2>Hasło do zmian</h2>
+<p class="hint">Hasło chroni przed przypadkowym dodaniem lub usunięciem harmonogramu. Telefon zapamiętuje je po pierwszym wpisaniu.</p>
+<div class="acts"><button class="tbtn" id="pass-change">Zmień hasło</button><button class="tbtn" id="pass-forget">Zapomnij hasło na tym urządzeniu</button></div>
+<p class="msg" id="pass-msg" role="status"></p>
+</div>
+
+<div class="box">
+<h2>Wczytaj plik harmonogramu</h2>
+<p class="hint">Dla plików .json przygotowanych wcześniej (np. przez Claude'a). Zwykle wygodniej jest wpisać harmonogram przyciskiem „Dodaj nowy harmonogram”.</p>
+<label class="btn2">Wybierz plik .json<input type="file" id="sch-file" accept=".json,application/json"></label>
+</div>
+</section>
+
+<section id="v-edytor" hidden>
+<div class="edhead"><h2 id="e-title">Nowy harmonogram</h2><a href="#harmonogramy" class="link">Wróć</a></div>
+<div class="edlay">
+<div class="edmain">
+<p class="hint" id="e-where" style="margin-top:12px"></p>
+<div class="flds" style="margin-top:20px">
+<label class="fld w2">Nazwa<input id="e-nazwa" type="text" maxlength="60" placeholder="np. 2027, II półrocze"></label>
+<label class="fld">Od<input id="e-od" type="date"></label>
+<label class="fld">Do<input id="e-do" type="date"></label>
+</div>
+<label class="btn2">Zdjęcie ulotki od gminy<input type="file" id="e-foto" accept="image/*,application/pdf"></label>
+<p class="hint" style="margin-top:8px">Zdjęcie będzie widoczne obok kalendarza podczas wpisywania<span id="e-foto-save"> i zostanie zapisane razem z harmonogramem</span>.</p>
+
+<h3>1. Zaznacz frakcje</h3>
+<p class="hint">Kolory jak na ulotce. Dzień w dwóch kolorach to dwie frakcje, np. niebieski + brązowy.</p>
+<div class="chips" id="e-chips"></div>
+
+<h3>2. Dotykaj dni w kalendarzu</h3>
+<p class="hint">Dotknięcie dnia dodaje zaznaczone frakcje, ponowne je usuwa.</p>
+<details class="series"><summary>Szybciej: dodaj serię (np. co 2 tygodnie we wtorki)</summary>
+<div class="flds" style="margin-top:8px">
+<label class="fld">Pierwszy termin<input id="e-sod" type="date"></label>
+<label class="fld">Powtarzaj<select id="e-co"><option value="1">co tydzień</option><option value="2" selected>co 2 tygodnie</option><option value="3">co 3 tygodnie</option><option value="4">co 4 tygodnie</option></select></label>
+</div>
+<button class="btn2" id="e-ser">Dodaj serię do końca okresu</button>
+<p class="hint" style="margin-top:10px">Potem popraw pojedyncze dni, np. przesunięcia przez święta.</p>
+</details>
+<div class="edtools"><button class="tbtn" id="e-undo" disabled>Cofnij</button><button class="tbtn" id="e-clear">Wyczyść wszystko</button></div>
+<div id="e-grids"></div>
+
+<h3>3. Sprawdź i zapisz</h3>
+<div id="e-check"></div>
+<div class="edsave"><button class="btn" id="e-save">Zapisz</button><button class="btn2" id="e-json">Pobierz plik .json</button></div>
+<p class="msg" id="e-msg" role="status"></p>
+</div>
+<aside class="edfoto" id="e-fotobox" hidden>
+<div class="fotobar"><span>Zdjęcie ulotki</span><button class="tbtn" id="e-zoom">Powiększ</button><button class="tbtn" id="e-hide">Zwiń</button></div>
+<div class="foto" id="e-foto-view"></div>
+</aside>
+</div>
 </section>
 </div>
 
+<dialog id="dlg">
+<form id="dlg-f">
+<h3 id="dlg-t">Hasło do zmian</h3>
+<p id="dlg-p"></p>
+<label class="fld">Hasło<input type="password" id="dlg-i" autocomplete="current-password" required minlength="4"></label>
+<p class="msg err" id="dlg-e"></p>
+<div class="row2"><button class="btn" type="submit">OK</button><button class="tbtn" type="button" id="dlg-x">Anuluj</button></div>
+</form>
+</dialog>
+
 <script>
 const B={M:["Zmieszane","var(--M)","sq"],P:["Plastik, metale, opakowania","var(--P)","circle"],S:["Szkło","var(--S)","tri"],B:["Bio","var(--B)","semi"],K:["Papier","var(--K)","dia"],W:["Wielkogabaryty, RTV i AGD","var(--W)","cross"],T:["Tekstylia","var(--T)","pill"]};
+const ORDER="MPSBKWT";
+const ULOTKA={M:"szary",P:"żółty",S:"zielony",B:"brązowy",K:"niebieski",W:"czerwony",T:"fioletowy"};
 const pad=n=>String(n).padStart(2,"0");
 const parse=k=>{const [a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c)};
+const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sortF=v=>[...new Set(v)].sort((x,y)=>ORDER.indexOf(x)-ORDER.indexOf(y)).join("");
 const fLong=new Intl.DateTimeFormat("pl-PL",{weekday:"long",day:"numeric",month:"long"});
 const fLongY=new Intl.DateTimeFormat("pl-PL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 const fFull=new Intl.DateTimeFormat("pl-PL",{day:"numeric",month:"long",year:"numeric"});
+const fDM=new Intl.DateTimeFormat("pl-PL",{day:"numeric",month:"long"});
 const fWd=new Intl.DateTimeFormat("pl-PL",{weekday:"short"});
+const fWdL=new Intl.DateTimeFormat("pl-PL",{weekday:"long"});
 const fMon=new Intl.DateTimeFormat("pl-PL",{month:"short"});
 const fMonL=new Intl.DateTimeFormat("pl-PL",{month:"long"});
 const today=new Date();today.setHours(0,0,0,0);
-const LS="smieci.dodatkowe";
+const $=id=>document.getElementById(id);
+const odm=(n,j,f,m)=>n+" "+(n===1?j:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?f:m);
+const terminy=n=>odm(n,"termin","terminy","terminów");
+const say=(id,t,err)=>{const m=$(id);m.className="msg"+(err?" err":"");m.textContent=t||""};
+
+/* ---------- dane: wbudowane pliki, NAS i ten telefon ---------- */
+const API="api.php",LS="smieci.dodatkowe",PASS="smieci.haslo";
 const getLocal=()=>{try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){return[]}};
 const setLocal=a=>{try{localStorage.setItem(LS,JSON.stringify(a));return true}catch(e){return false}};
 const RE_D=/^\d{4}-\d\d-\d\d$/;
 const valid=s=>!!s&&typeof s==="object"&&typeof s.nazwa==="string"&&RE_D.test(s.od||"")&&RE_D.test(s.do||"")&&!!s.dni&&typeof s.dni==="object"&&Object.keys(s.dni).length>0&&Object.entries(s.dni).every(([k,v])=>RE_D.test(k)&&/^[MPSBKWT]+$/.test(v));
-let D={},SCH=[];
+const fileUrl=f=>API+"?a=plik&id="+encodeURIComponent(f);
+let D={},SCH=[],NAS=null;
+
+async function loadAll(){
+  const pIdx=fetch("harmonogramy/index.json",{cache:"no-cache"}).then(r=>r.json()).then(j=>j.pliki||[]).catch(()=>[]);
+  const pNas=fetch(API+"?a=stan",{cache:"no-store"}).then(r=>r.json()).then(j=>j&&j.app==="smieci"?j:null).catch(()=>null);
+  const list=await pIdx;
+  const res=await Promise.all(list.map(f=>fetch("harmonogramy/"+f,{cache:"no-cache"}).then(r=>r.json()).then(s=>s&&({...s,plik:f})).catch(()=>null)));
+  NAS=await pNas;
+  SCH=res.filter(valid).map(s=>({...s,zrodlo:"app"}));
+  if(NAS)NAS.harmonogramy.filter(valid).sort((a,b)=>(a.dodano||"").localeCompare(b.dodano||"")).forEach(s=>SCH.push({...s,zrodlo:"nas"}));
+  getLocal().filter(valid).forEach((s,i)=>SCH.push({...s,zrodlo:"local",li:i}));
+  /* późniejszy harmonogram zastępuje wcześniejszy w swoim okresie (poprawki) */
+  D={};
+  SCH.forEach(s=>{
+    Object.keys(D).forEach(k=>{if(k>=s.od&&k<=s.do)delete D[k]});
+    Object.entries(s.dni).forEach(([k,v])=>{if(k>=s.od&&k<=s.do)D[k]=sortF(v)});
+  });
+  SCH.forEach((s,i)=>{const z=SCH.slice(i+1).find(t=>t.od<=s.od&&t.do>=s.do);s.zast=z?z.nazwa:null});
+}
+
+/* ---------- terminarz ---------- */
 const shape=c=>'<i class="sh sh-'+B[c][2]+'" style="--c:'+B[c][1]+'" title="'+B[c][0]+'"></i>';
 const shapes=v=>[...v].map(shape).join("");
 const short=c=>B[c][0].split(",")[0];
 const bin=c=>'<div class="bin"><svg viewBox="0 0 52 66" aria-hidden="true"><rect x="2" y="8" width="48" height="7" fill="'+B[c][1]+'"/><rect x="18" y="2" width="16" height="6" fill="'+B[c][1]+'"/><path d="M6 19h40l-3 45H9z" fill="'+B[c][1]+'"/></svg><span>'+B[c][0]+'</span></div>';
-const $=id=>document.getElementById(id);
-
-async function loadAll(){
-  let list=[];
-  try{const r=await fetch("harmonogramy/index.json",{cache:"no-cache"});list=(await r.json()).pliki||[]}catch(e){}
-  const res=await Promise.all(list.map(f=>fetch("harmonogramy/"+f,{cache:"no-cache"}).then(r=>r.json()).catch(()=>null)));
-  SCH=res.filter(valid).map(s=>({...s,local:false}));
-  getLocal().filter(valid).forEach(s=>SCH.push({...s,local:true}));
-  D={};SCH.forEach(s=>Object.assign(D,s.dni));
-  Object.keys(D).forEach(k=>{D[k]=[...D[k]].sort((x,y)=>"MPSBKWT".indexOf(x)-"MPSBKWT".indexOf(y)).join("")});
-}
+const WD=["pn","wt","śr","cz","pt","sb","nd"];
+const WDL=["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"];
 
 let MONTHS=[],ci=0,nowIdx=0;
 const monthGrid=(y,m)=>{
   const first=new Date(y,m,1),off=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
-  let g='<div class="cal">'+["pn","wt","śr","cz","pt","sb","nd"].map(x=>'<div class="h">'+x+'</div>').join("");
+  let g='<div class="cal">'+WD.map(x=>'<div class="h">'+x+'</div>').join("");
   if(off)g+='<div style="grid-column:span '+off+'"></div>';
   for(let d=1;d<=n;d++){
     const k=y+"-"+pad(m+1)+"-"+pad(d),dt=new Date(y,m,d),v=D[k];
@@ -238,9 +409,8 @@ function render(){
   const up=keys.filter(k=>parse(k)>=today);
   const lastTo=SCH.length?SCH.map(s=>s.do).sort().pop():null;
   const firstFrom=SCH.length?SCH.map(s=>s.od).sort()[0]:null;
-  /* hero */
   if(!up.length){
-    $("hero").innerHTML='<div class="hero"><div class="big" style="font-size:2.6rem">'+(lastTo&&parse(lastTo)<today?"Brak harmonogramu":"Brak terminów")+'</div><p class="date">'+(lastTo?'Znany harmonogram kończył się '+fFull.format(parse(lastTo))+'. ':'')+'<a href="#harmonogramy" style="color:inherit">Dodaj nowy</a>, żeby znów widzieć najbliższe wywozy.</p></div>';
+    $("hero").innerHTML='<div class="hero"><div class="big" style="font-size:2.6rem">'+(lastTo&&parse(lastTo)<today?"Brak harmonogramu":"Brak terminów")+'</div><p class="date">'+(lastTo?'Znany harmonogram kończył się '+fFull.format(parse(lastTo))+'. ':'')+'<a href="#edytor" style="color:inherit">Dodaj nowy</a>, żeby znów widzieć najbliższe wywozy.</p></div>';
   }else{
     const k=up[0],dt=parse(k),diff=Math.round((dt-today)/864e5);
     let big="Za "+diff+" dni",msg="";
@@ -249,14 +419,11 @@ function render(){
     const f=dt.getFullYear()!==today.getFullYear()?fLongY:fLong;
     $("hero").innerHTML='<div class="hero'+(diff<=1?" hot":"")+'"><div class="lab">Najbliższy wywóz</div><div class="big">'+big+'</div><p class="date">'+cap(f.format(dt))+'</p>'+(msg?'<p class="alert">'+msg+'</p>':"")+'<div class="bins">'+[...D[k]].map(bin).join("")+'</div></div>';
   }
-  /* informacja o końcu harmonogramu */
   const cv=$("cover");
   if(up.length&&lastTo&&(parse(lastTo)-today)/864e5<30){
-    cv.hidden=false;cv.innerHTML='Harmonogram obejmuje do '+fFull.format(parse(lastTo))+'. <a href="#harmonogramy">Dodaj kolejny</a>.';
+    cv.hidden=false;cv.innerHTML='Harmonogram obejmuje do '+fFull.format(parse(lastTo))+'. <a href="#edytor">Dodaj kolejny</a>.';
   }else cv.hidden=true;
-  /* kolejne wywozy */
   $("next").innerHTML=up.slice(1,6).map(k=>{const d=parse(k),y=d.getFullYear()!==today.getFullYear()?" "+d.getFullYear():"";return '<div class="row"><div class="d"><b>'+d.getDate()+' '+fMon.format(d)+'</b><small>'+fWd.format(d)+y+'</small></div><div class="n">'+[...D[k]].map(short).join(", ")+'</div><div>'+shapes(D[k])+'</div></div>'}).join("")||'<p class="note" style="margin-top:12px">Brak kolejnych wywozów.</p>';
-  /* miesiące */
   MONTHS=[];
   if(firstFrom&&lastTo){
     let [y,m]=firstFrom.split("-").map(Number);m--;
@@ -272,37 +439,333 @@ function render(){
   $("more-sec").hidden=!later.length;
   $("months").innerHTML=later.map(([y,m])=>'<details><summary>'+monthName(y,m)+'</summary>'+monthGrid(y,m)+'</details>').join("");
   $("legend").innerHTML=Object.keys(B).map(c=>'<div>'+shape(c)+B[c][0]+'</div>').join("");
-  /* lista harmonogramów */
-  $("sch-list").innerHTML=SCH.map((s,i)=>'<div class="sch"><b>'+esc(s.nazwa)+'</b><span class="tag">'+(s.local?"na tym urządzeniu":"w aplikacji")+'</span><small>'+fFull.format(parse(s.od))+' – '+fFull.format(parse(s.do))+', '+Object.keys(s.dni).length+' terminów</small>'+(s.local?'<button data-del="'+esc(s.nazwa)+'">Usuń</button>':'')+'</div>').join("")||'<p class="lead">Brak wczytanych harmonogramów.</p>';
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{setLocal(getLocal().filter(s=>s.nazwa!==b.dataset.del));init()});
+  drawSchedules();
+  drawWiedza();
 }
 
-/* zakładki */
-const views=["terminarz","wiedza","gdzie","harmonogramy"];
+/* ---------- harmonogramy ---------- */
+const TAG={app:"wbudowany w aplikację",nas:"zapisany na NAS-ie, widzi go cała rodzina",local:"zapisany tylko na tym urządzeniu"};
+function drawSchedules(){
+  $("sch-lead").textContent=NAS?"Terminy, które zna aplikacja. Gdy gmina przyśle nową ulotkę, dodaj harmonogram tutaj: zapisze się na NAS-ie i od razu zobaczy go cała rodzina.":"Terminy, które zna aplikacja. Ta wersja nie jest połączona z NAS-em, więc nowy harmonogram zapisze się tylko na tym urządzeniu.";
+  $("sch-list").innerHTML=SCH.map((s,i)=>'<div class="sch"><b>'+esc(s.nazwa)+'</b><small>'+fFull.format(parse(s.od))+' – '+fFull.format(parse(s.do))+', '+terminy(Object.keys(s.dni).length)+'</small><small>'+TAG[s.zrodlo]+(s.zast?'; zastąpiony przez „'+esc(s.zast)+'”':'')+'</small><div class="acts">'
+    +(s.skan?'<a class="tbtn" href="'+fileUrl(s.skan.plik)+'" target="_blank" rel="noopener">Ulotka</a>':'')
+    +'<button class="tbtn" data-ics="'+i+'">Przypomnienia</button><button class="tbtn" data-ed="'+i+'">'+(s.zrodlo==="app"?"Popraw":"Edytuj")+'</button>'
+    +(s.zrodlo!=="app"?'<button class="tbtn del" data-del="'+i+'">Usuń</button>':'')+'</div></div>').join("")||'<p class="lead">Brak wczytanych harmonogramów.</p>';
+  document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>openEditor(SCH[+b.dataset.ed]));
+  document.querySelectorAll("[data-ics]").forEach(b=>b.onclick=()=>{const s=SCH[+b.dataset.ics];downloadIcs(s.dni,"przypomnienia-"+s.nazwa)});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>delSchedule(SCH[+b.dataset.del]));
+  $("ics-nas").hidden=!NAS;$("nas-pass").hidden=!NAS;
+  if(NAS)$("ics-url").textContent=new URL(API+"?a=ics",location.href).href;
+}
+async function delSchedule(s){
+  if(!confirm("Usunąć harmonogram „"+s.nazwa+"”?"))return;
+  try{
+    if(s.zrodlo==="nas")await api("usun",{typ:"harmonogram",id:s.id});
+    else{const a=getLocal();a.splice(s.li,1);setLocal(a)}
+    await init();say("sch-msg","Usunięto: "+s.nazwa+".");
+  }catch(e){say("sch-msg",e.message,true)}
+}
+
+/* ---------- NAS: hasło i zapytania ---------- */
+let dlgDone=null;
+function askPass(){
+  return new Promise(res=>{
+    const first=NAS&&!NAS.haslo;
+    $("dlg-t").textContent=first?"Ustal hasło do zmian":"Hasło do zmian";
+    $("dlg-p").textContent=first?"Wymyśl hasło (co najmniej 4 znaki). Będzie potrzebne przy dodawaniu i usuwaniu harmonogramów i ściąg. Telefon je zapamięta.":"Wpisz hasło do zmian. Telefon je zapamięta.";
+    $("dlg-i").autocomplete=first?"new-password":"current-password";
+    $("dlg-i").value="";say("dlg-e","",true);
+    dlgDone=res;$("dlg").showModal();setTimeout(()=>$("dlg-i").focus(),50);
+  });
+}
+$("dlg-x").onclick=()=>{$("dlg").close();if(dlgDone){dlgDone(null);dlgDone=null}};
+$("dlg").addEventListener("cancel",()=>{if(dlgDone){dlgDone(null);dlgDone=null}});
+$("dlg-f").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const p=$("dlg-i").value;
+  try{
+    const r=await fetch(API+"?a=sprawdz",{method:"POST",headers:{"X-Haslo":encodeURIComponent(p)}});
+    const j=await r.json();
+    if(!j.ok){say("dlg-e",j.error||"Nie udało się.",true);return}
+    localStorage.setItem(PASS,p);if(NAS)NAS.haslo=true;
+    $("dlg").close();if(dlgDone){dlgDone(p);dlgDone=null}
+  }catch(x){say("dlg-e","Brak połączenia z NAS-em. Czy Tailscale jest włączony?",true)}
+});
+async function api(a,body,form){
+  for(let n=0;n<2;n++){
+    let p=localStorage.getItem(PASS);
+    if(!p)p=await askPass();
+    if(!p)throw new Error("Anulowano.");
+    let r,j;
+    try{r=await fetch(API+"?a="+a,{method:"POST",headers:form?{"X-Haslo":encodeURIComponent(p)}:{"Content-Type":"application/json","X-Haslo":encodeURIComponent(p)},body:form||JSON.stringify(body)})}
+    catch(x){throw new Error("Brak połączenia z NAS-em. Czy Tailscale jest włączony?")}
+    try{j=await r.json()}catch(x){throw new Error("NAS odpowiedział niepoprawnie (kod "+r.status+").")}
+    if(r.status===401||r.status===403){localStorage.removeItem(PASS);if(n===0)continue}
+    if(!j.ok)throw new Error(j.error||"Błąd NAS-a.");
+    return j;
+  }
+}
+$("pass-forget").onclick=()=>{localStorage.removeItem(PASS);say("pass-msg","Przy następnej zmianie aplikacja zapyta o hasło.")};
+$("pass-change").onclick=async()=>{
+  const n=prompt("Nowe hasło do zmian (co najmniej 4 znaki):");
+  if(n===null)return;
+  try{await api("haslo",{nowe:n});localStorage.setItem(PASS,n);say("pass-msg","Hasło zmienione. Na innych telefonach trzeba je wpisać ponownie.")}
+  catch(e){say("pass-msg",e.message,true)}
+};
+
+/* zdjęcia: zmniejszenie przed wysłaniem (zdjęcie z telefonu ma kilka MB) */
+async function shrink(file){
+  if(!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type))return file;
+  try{
+    const url=URL.createObjectURL(file);
+    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    URL.revokeObjectURL(url);
+    const max=2600,sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+    if(sc===1&&file.type==="image/jpeg"&&file.size<3e6)return file;
+    const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    const b=await new Promise(ok=>c.toBlob(ok,"image/jpeg",.86));
+    return b?new File([b],"zdjecie.jpg",{type:"image/jpeg"}):file;
+  }catch(e){return file}
+}
+async function upload(fields,file){
+  const fd=new FormData();
+  Object.entries(fields).forEach(([k,v])=>fd.append(k,v));
+  const f=await shrink(file);
+  fd.append("plik",f,f.name||"plik");
+  return api("wyslij",null,fd);
+}
+
+/* ---------- wiedza ---------- */
+function drawWiedza(){
+  const items=NAS?NAS.wiedza:[];
+  $("w-nas").innerHTML=items.map(w=>'<h2>'+esc(w.tytul)+'</h2>'+(w.opis?'<p class="lead" style="margin:0 0 14px">'+esc(w.opis)+'</p>':'')
+    +(w.typ==="pdf"?'<p style="margin:0 0 10px"><a class="btn2" href="'+fileUrl(w.plik)+'" target="_blank" rel="noopener">Otwórz PDF</a></p>':'<figure class="fig" style="margin-bottom:10px"><a href="'+fileUrl(w.plik)+'" target="_blank" rel="noopener"><img src="'+fileUrl(w.plik)+'" alt="'+esc(w.tytul)+'" loading="lazy"></a></figure>')
+    +'<div class="acts" style="margin:0 0 40px"><button class="tbtn del" data-wdel="'+esc(w.id)+'">Usuń z Wiedzy</button></div>').join("");
+  document.querySelectorAll("[data-wdel]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Usunąć tę pozycję z Wiedzy?"))return;
+    try{await api("usun",{typ:"wiedza",id:b.dataset.wdel});await init()}catch(e){alert(e.message)}
+  });
+  $("w-add").hidden=!NAS;$("w-local").hidden=!!NAS;
+}
+$("w-plik").onchange=e=>{const f=e.target.files[0];$("w-plik-info").textContent=f?"Wybrano: "+f.name:"";if(f&&!$("w-tytul").value)$("w-tytul").value=f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ")};
+$("w-send").onclick=async()=>{
+  const f=$("w-plik").files[0],t=$("w-tytul").value.trim();
+  if(!t){say("w-msg","Podaj tytuł.",true);return}
+  if(!f){say("w-msg","Wybierz zdjęcie lub PDF.",true);return}
+  $("w-send").disabled=true;say("w-msg","Wysyłam…");
+  try{await upload({cel:"wiedza",tytul:t,opis:$("w-opis").value.trim()},f);$("w-tytul").value="";$("w-opis").value="";$("w-plik").value="";$("w-plik-info").textContent="";await init();say("w-msg","Dodano: "+t+".")}
+  catch(e){say("w-msg",e.message,true)}
+  $("w-send").disabled=false;
+};
+
+/* ---------- przypomnienia (.ics) – te same zasady co narzedzia/generuj_kalendarz.py ---------- */
+const NAZ={M:"zmieszane",P:"plastik i metale",S:"szkło",B:"bio",K:"papier",W:"wielkogabaryty",T:"tekstylia"};
+const KR={P:"plastik",K:"papier"};
+const EMO={M:"🗑️",P:"♻️",S:"🍾",B:"🥬",K:"📰",W:"🛋️",T:"👕"};
+const NA=["niedzielę","poniedziałek","wtorek","środę","czwartek","piątek","sobotę"];
+const icsT=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
+function icsText(dni){
+  const now=new Date(),ev=[];
+  Object.keys(dni).sort().forEach(k=>{
+    const v=dni[k],d=parse(k),t=new Date(d);t.setDate(t.getDate()-1);t.setHours(18);
+    ev.push([t,k,"Jutro wywóz: "+[...v].map(c=>NAZ[c]).join(" + "),[...v].map(c=>EMO[c]).join(""),"Pojemniki i worki wystaw w dniu wywozu do godz. 7:00 przed posesję."]);
+    const a=[...v].filter(c=>KR[c]),wd=d.getDay();
+    if(a.length&&wd>=1&&wd<=5){const s=new Date(d);s.setDate(s.getDate()-(wd+1));s.setHours(10);
+      ev.push([s,k+"-A","Przygotuj na "+NA[wd]+" "+a.map(c=>KR[c]).join(" + "),a.map(c=>EMO[c]).join(""),"Wywóz "+d.getDate()+"."+pad(d.getMonth()+1)+" (do godz. 7:00 przed posesję)."])}
+  });
+  const seq=Math.floor((today-new Date(2026,0,1))/864e5),st=now.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Wywoz smieci//PL","CALSCALE:GREGORIAN","X-WR-CALNAME:Wywóz śmieci"];
+  const list=ev.filter(e=>e[0]>now).sort((a,b)=>a[0]-b[0]);
+  list.forEach(([t,uid,ty,em,op])=>{const e=new Date(t.getTime()+9e5);
+    L.push("BEGIN:VEVENT","UID:smieci-"+uid+"@local","SEQUENCE:"+seq,"DTSTAMP:"+st,"DTSTART:"+icsT(t),"DTEND:"+icsT(e),"SUMMARY:"+em+" "+ty,"DESCRIPTION:"+op,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Wywóz śmieci","TRIGGER:PT0M","END:VALARM","END:VEVENT")});
+  L.push("END:VCALENDAR");
+  return {text:L.join("\r\n")+"\r\n",n:list.length};
+}
+function download(name,text,type){
+  const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},5000);
+}
+function downloadIcs(dni,name){
+  const r=icsText(dni);
+  if(!r.n){say("sch-msg","Brak przyszłych wywozów w tym harmonogramie.",true);return}
+  download(name.replace(/[^\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ-]+/g,"-")+".ics",r.text,"text/calendar");
+  say("sch-msg","Pobrano "+odm(r.n,"przypomnienie","przypomnienia","przypomnień")+". Otwórz plik, żeby dodać je do kalendarza.");
+}
+$("ics-all").onclick=()=>downloadIcs(D,"przypomnienia-wywoz-smieci");
+$("ics-copy").onclick=()=>{const t=$("ics-url").textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$("ics-copy").textContent="Skopiowano"},()=>{prompt("Skopiuj adres:",t)})};
+
+/* ---------- edytor harmonogramu ---------- */
+let ED=null,UNDO=[],BRUSH=new Set(),DIRTY=false,FOTO_URL=null;
+function newSchedule(){
+  const last=SCH.length?SCH.map(s=>s.do).sort().pop():null;
+  let od=last?parse(last):new Date(today);od.setDate(od.getDate()+1);
+  if(od<today&&!last)od=new Date(today);
+  const y=od.getFullYear(),h1=od.getMonth()<6;
+  return {nazwa:y+", "+(h1?"I":"II")+" półrocze",od:key(od),do:y+(h1?"-06-30":"-12-31"),dni:{}};
+}
+function openEditor(src){
+  const s=src||newSchedule();
+  ED={src:src||null,nazwa:s.nazwa,od:s.od,do:s.do,dni:{...s.dni},foto:null,skan:src&&src.skan||null};
+  UNDO=[];DIRTY=false;
+  if(FOTO_URL){URL.revokeObjectURL(FOTO_URL);FOTO_URL=null}
+  $("e-foto").value="";
+  if(location.hash!=="#edytor")location.hash="#edytor";else drawEditor();
+}
+function drawEditor(){
+  const s=ED.src;
+  $("e-title").textContent=!s?"Nowy harmonogram":s.zrodlo==="app"?"Poprawka: "+s.nazwa:"Edycja: "+s.nazwa;
+  $("e-where").textContent=(s&&s.zrodlo==="app"?"Wbudowanego harmonogramu nie da się zmienić, więc poprawiona wersja zapisze się jako nowy i zastąpi go w swoim okresie. ":"")+(NAS?"Harmonogram zapisze się na NAS-ie i zobaczy go cała rodzina.":"Harmonogram zapisze się tylko na tym urządzeniu. Żeby widzieli go wszyscy, pobierz plik .json i dodaj go do folderu harmonogramy w repozytorium.");
+  $("e-foto-save").hidden=!NAS;
+  $("e-nazwa").value=ED.nazwa;$("e-od").value=ED.od;$("e-do").value=ED.do;
+  if(!$("e-sod").value||$("e-sod").value<ED.od||$("e-sod").value>ED.do)$("e-sod").value=ED.od;
+  $("e-chips").innerHTML=ORDER.split("").map(c=>'<button class="chip" data-c="'+c+'" aria-pressed="'+BRUSH.has(c)+'">'+shape(c)+'<span>'+B[c][0]+'<small>na ulotce: '+ULOTKA[c]+'</small></span></button>').join("");
+  document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{const c=b.dataset.c;BRUSH.has(c)?BRUSH.delete(c):BRUSH.add(c);b.setAttribute("aria-pressed",BRUSH.has(c))});
+  drawFoto();drawGrids();
+}
+function drawFoto(){
+  const box=$("e-fotobox"),v=$("e-foto-view");
+  let src=null,pdf=false;
+  if(ED.foto){src=FOTO_URL;pdf=ED.foto.type==="application/pdf"}
+  else if(ED.skan){src=fileUrl(ED.skan.plik);pdf=ED.skan.typ==="pdf"}
+  box.hidden=!src;
+  if(!src)return;
+  v.innerHTML=pdf?'<object data="'+src+'" type="application/pdf"><p>Ta przeglądarka nie pokazuje tu PDF. <a href="'+src+'" target="_blank" rel="noopener">Otwórz PDF w nowej karcie</a> albo wybierz zdjęcie ulotki (JPG).</p></object>':'<img src="'+src+'" alt="Zdjęcie ulotki z harmonogramem">';
+}
+$("e-zoom").onclick=()=>{const v=$("e-foto-view");v.classList.toggle("zoom");$("e-zoom").textContent=v.classList.contains("zoom")?"Pomniejsz":"Powiększ"};
+$("e-hide").onclick=()=>{const b=$("e-fotobox");b.classList.toggle("min");$("e-hide").textContent=b.classList.contains("min")?"Rozwiń":"Zwiń"};
+$("e-foto").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(FOTO_URL)URL.revokeObjectURL(FOTO_URL);
+  FOTO_URL=URL.createObjectURL(f);ED.foto=f;DIRTY=true;drawFoto();
+};
+function drawGrids(){
+  let html="";
+  if(ED.od&&ED.do&&ED.od<=ED.do){
+    let d=parse(ED.od);d.setDate(1);const end=parse(ED.do);let n=0;
+    while(d<=end&&n<24){
+      const y=d.getFullYear(),m=d.getMonth(),off=(d.getDay()+6)%7,len=new Date(y,m+1,0).getDate();
+      html+='<div class="edm"><h4>'+monthName(y,m)+'</h4><div class="cal ed">'+WD.map(x=>'<div class="h">'+x+'</div>').join("")+(off?'<div style="grid-column:span '+off+'"></div>':'');
+      for(let i=1;i<=len;i++){
+        const k=y+"-"+pad(m+1)+"-"+pad(i),v=ED.dni[k]||"",inR=k>=ED.od&&k<=ED.do;
+        html+=inR?'<button class="c'+(v?" has":"")+'" data-k="'+k+'" aria-label="'+fDM.format(parse(k))+(v?": "+[...v].map(c=>B[c][0]).join(", "):"")+'"><span class="num">'+i+'</span>'+(v?'<span class="dots">'+shapes(v)+'</span>':'')+'</button>':'<div class="c off"><span class="num">'+i+'</span></div>';
+      }
+      html+='</div></div>';d=new Date(y,m+1,1);n++;
+    }
+  }else html='<p class="msg err">Sprawdź daty „od” i „do”.</p>';
+  $("e-grids").innerHTML=html;
+  $("e-undo").disabled=!UNDO.length;
+  drawCheck();
+}
+$("e-grids").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-k]");if(!b)return;
+  if(!BRUSH.size){say("e-msg","Najpierw zaznacz frakcję w punkcie 1.",true);$("e-chips").scrollIntoView({behavior:"smooth",block:"center"});return}
+  say("e-msg","");
+  pushUndo();
+  const k=b.dataset.k,cur=new Set(ED.dni[k]||""),all=[...BRUSH].every(c=>cur.has(c));
+  BRUSH.forEach(c=>all?cur.delete(c):cur.add(c));
+  if(cur.size)ED.dni[k]=sortF([...cur]);else delete ED.dni[k];
+  drawGrids();
+});
+function pushUndo(){UNDO.push(JSON.stringify(ED.dni));if(UNDO.length>60)UNDO.shift();DIRTY=true}
+$("e-undo").onclick=()=>{if(UNDO.length){ED.dni=JSON.parse(UNDO.pop());drawGrids()}};
+$("e-clear").onclick=()=>{if(!Object.keys(ED.dni).length||!confirm("Usunąć wszystkie wpisane terminy?"))return;pushUndo();ED.dni={};drawGrids()};
+$("e-ser").onclick=()=>{
+  const st=$("e-sod").value,co=+$("e-co").value;
+  if(!BRUSH.size){say("e-msg","Najpierw zaznacz frakcję w punkcie 1.",true);return}
+  if(!RE_D.test(st)||st<ED.od||st>ED.do){say("e-msg","Pierwszy termin serii musi być w okresie harmonogramu.",true);return}
+  pushUndo();let n=0;
+  for(let d=parse(st);key(d)<=ED.do;d.setDate(d.getDate()+7*co)){const k=key(d);ED.dni[k]=sortF((ED.dni[k]||"")+[...BRUSH].join(""));n++}
+  drawGrids();say("e-msg","Dodano: "+terminy(n)+". Porównaj z ulotką i popraw wyjątki.");
+};
+$("e-nazwa").oninput=e=>{ED.nazwa=e.target.value;DIRTY=true};
+$("e-od").onchange=e=>{ED.od=e.target.value;DIRTY=true;drawGrids()};
+$("e-do").onchange=e=>{ED.do=e.target.value;DIRTY=true;drawGrids()};
+const inRange=()=>Object.fromEntries(Object.entries(ED.dni).filter(([k])=>k>=ED.od&&k<=ED.do).sort());
+function drawCheck(){
+  const dni=inRange(),ks=Object.keys(dni),out=[];
+  const cnt={};ks.forEach(k=>[...dni[k]].forEach(c=>(cnt[c]=cnt[c]||[]).push(k)));
+  let h='<div class="counts">'+(ks.length?ORDER.split("").filter(c=>cnt[c]).map(c=>'<span>'+shape(c)+short(c)+': '+cnt[c].length+'</span>').join(""):'<span>Brak terminów.</span>')+'</div>';
+  Object.entries(cnt).forEach(([c,list])=>{
+    if(list.length<4)return;
+    const wds=list.map(k=>parse(k).getDay()),freq={};wds.forEach(w=>freq[w]=(freq[w]||0)+1);
+    const mode=+Object.keys(freq).sort((a,b)=>freq[b]-freq[a])[0];
+    list.forEach(k=>{const w=parse(k).getDay();if(w!==mode)out.push([k,B[c][0]+': '+fWdL.format(parse(k))+' '+fDM.format(parse(k))+', a zwykle '+WDL[mode]])});
+    const gaps=list.slice(1).map((k,i)=>Math.round((parse(k)-parse(list[i]))/864e5)).sort((a,b)=>a-b),med=gaps[Math.floor(gaps.length/2)];
+    list.slice(1).forEach((k,i)=>{const g=Math.round((parse(k)-parse(list[i]))/864e5);if(g>med*1.6)out.push([k,B[c][0]+': przerwa '+g+' dni między '+fDM.format(parse(list[i]))+' a '+fDM.format(parse(k))+' (zwykle '+med+'). Brakuje terminu?'])});
+  });
+  out.sort((a,b)=>a[0].localeCompare(b[0]));
+  h+='<ul class="warn">'+(out.length?out.map(x=>'<li>'+esc(x[1])+'</li>').join(""):(ks.length?'<li class="ok">Nic podejrzanego: dni tygodnia i odstępy między terminami się zgadzają.</li>':''))+'</ul>';
+  if(out.length)h+='<p class="hint" style="margin-top:8px">To tylko podpowiedzi. Przesunięcia przez święta są normalne; porównaj z ulotką.</p>';
+  $("e-check").innerHTML=h;
+}
+function collect(){
+  const s={nazwa:ED.nazwa.trim(),od:ED.od,do:ED.do,dni:inRange()};
+  if(!s.nazwa)throw new Error("Podaj nazwę, np. „2027, II półrocze”.");
+  if(!RE_D.test(s.od)||!RE_D.test(s.do)||s.od>s.do)throw new Error("Sprawdź daty „od” i „do”.");
+  if(!Object.keys(s.dni).length)throw new Error("Nie ma żadnych terminów. Zaznacz frakcję i dotknij dni w kalendarzu.");
+  return s;
+}
+$("e-json").onclick=()=>{
+  try{const s=collect();download(s.nazwa.replace(/[^\w-]+/g,"-").replace(/^-|-$/g,"")+".json",JSON.stringify(s,null,1),"application/json")}
+  catch(e){say("e-msg",e.message,true)}
+};
+$("e-save").onclick=async()=>{
+  let s;try{s=collect()}catch(e){say("e-msg",e.message,true);return}
+  const src=ED.src;$("e-save").disabled=true;say("e-msg","Zapisuję…");
+  try{
+    if(NAS){
+      const r=await api("zapisz",{id:src&&src.zrodlo==="nas"?src.id:"",harmonogram:s});
+      if(ED.foto){say("e-msg","Wysyłam zdjęcie ulotki…");await upload({cel:"harmonogram",id:r.harmonogram.id},ED.foto)}
+    }else{
+      const a=getLocal();
+      if(src&&src.zrodlo==="local")a[src.li]=s;else a.push(s);
+      if(!setLocal(a))throw new Error("Nie udało się zapisać na tym urządzeniu.");
+    }
+    DIRTY=false;ED=null;await init();location.hash="#harmonogramy";
+    say("sch-msg","Zapisano: "+s.nazwa+" ("+terminy(Object.keys(s.dni).length)+")."+(NAS?" Na iPhonie przypomnienia z subskrypcji odświeżą się same; na Samsungu pobierz przypomnienia tego harmonogramu.":""));
+  }catch(e){say("e-msg",e.message,true)}
+  $("e-save").disabled=false;
+};
+$("sch-new").onclick=e=>{e.preventDefault();openEditor(null)};
+
+/* ---------- wczytanie pliku .json ---------- */
+$("sch-file").addEventListener("change",e=>{
+  const f=e.target.files[0];say("sch-msg","");
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=async()=>{
+    let s;try{s=JSON.parse(r.result)}catch(x){say("sch-msg","To nie jest poprawny plik harmonogramu (nie da się go odczytać).",true);return}
+    if(!valid(s)){say("sch-msg","Plik nie wygląda jak harmonogram.",true);return}
+    s={nazwa:s.nazwa,od:s.od,do:s.do,dni:s.dni};
+    try{
+      if(NAS)await api("zapisz",{id:"",harmonogram:s});
+      else{const arr=getLocal().filter(x=>x.nazwa!==s.nazwa);arr.push(s);if(!setLocal(arr))throw new Error("Nie udało się zapisać na tym urządzeniu.")}
+      await init();say("sch-msg","Dodano: "+s.nazwa+" ("+terminy(Object.keys(s.dni).length)+").");
+    }catch(x){say("sch-msg",x.message,true)}
+  };
+  r.readAsText(f);e.target.value="";
+});
+
+/* ---------- zakładki ---------- */
+const views=["terminarz","wiedza","gdzie","harmonogramy","edytor"];
+let cur=null;
 const show=()=>{
   let h=location.hash.slice(1);
   if(h==="co-gdzie")h="wiedza";
   if(!views.includes(h))h="terminarz";
+  if(cur==="edytor"&&h!=="edytor"&&DIRTY&&!confirm("Porzucić niezapisany harmonogram?")){location.hash="#edytor";return}
+  if(h==="edytor"&&cur!=="edytor"&&!ED)openEditor(null);
+  if(h==="edytor"&&ED)drawEditor();
+  if(h!=="edytor"&&cur==="edytor"){ED=null;DIRTY=false}
+  cur=h;
   views.forEach(v=>{$("v-"+v).hidden=v!==h});
-  document.querySelectorAll("nav a").forEach(a=>{if(a.dataset.v===h)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  const navV=h==="edytor"||h==="harmonogramy"?"":h;
+  document.querySelectorAll("nav a").forEach(a=>{if(a.dataset.v===navV)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   window.scrollTo(0,0);
 };
 window.addEventListener("hashchange",show);
-
-/* dodawanie harmonogramu z pliku */
-$("sch-file").addEventListener("change",e=>{
-  const f=e.target.files[0],msg=$("sch-msg");msg.className="msg";msg.textContent="";
-  if(!f)return;
-  const r=new FileReader();
-  r.onload=()=>{
-    let s;try{s=JSON.parse(r.result)}catch(x){msg.className="msg err";msg.textContent="To nie jest poprawny plik harmonogramu (nie da się go odczytać).";return}
-    if(!valid(s)){msg.className="msg err";msg.textContent="Plik nie wygląda jak harmonogram. Poproś Claude'a o nowy plik.";return}
-    const arr=getLocal().filter(x=>x.nazwa!==s.nazwa);arr.push(s);
-    if(!setLocal(arr)){msg.className="msg err";msg.textContent="Nie udało się zapisać na tym urządzeniu.";return}
-    init().then(()=>{msg.textContent="Dodano: "+s.nazwa+" ("+Object.keys(s.dni).length+" terminów)."});
-  };
-  r.readAsText(f);e.target.value="";
-});
+window.addEventListener("beforeunload",e=>{if(cur==="edytor"&&DIRTY){e.preventDefault();e.returnValue=""}});
 
 const init=()=>loadAll().then(render);
 init().then(show);

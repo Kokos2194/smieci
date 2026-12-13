@@ -1,4 +1,4 @@
-const C='smieci-app-v2'; // przy każdej zmianie plików aplikacji podbij numer
+const C='smieci-app-v3'; // przy każdej zmianie plików aplikacji podbij numer
 const ASSETS=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','co-gdzie-wrzucac.jpg','tego-nie-wrzucaj.jpg','harmonogramy/index.json','harmonogramy/2026.json','harmonogramy/2027-1.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 // remove only this app's old caches (delegacje-*, usterki-* belong to the other apps)
