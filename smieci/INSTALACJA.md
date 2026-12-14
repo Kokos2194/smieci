@@ -23,6 +23,7 @@ Użyj tego samego profilu PHP co Rodzina (**Web Station** → **Ustawienia języ
 
 1. Na GitHubie: repozytorium `smieci` → zielony przycisk **Code** → **Download ZIP**. Rozpakuj na komputerze.
 2. DSM → **File Station** → folder **web** → **Prześlij** → wgraj cały folder **`smieci`** (ten z `index.html`, `api.php` i podfolderem `harmonogramy`).
+   Sprawdź: w `web/smieci` mają być od razu `index.html`, `api.php` i folder `harmonogramy`. Windows przy rozpakowaniu często tworzy folder w folderze (`web/smieci/smieci`), a wtedy aplikacja pokazuje **błąd 403**. Przenieś wtedy zawartość wewnętrznego folderu o poziom wyżej.
 3. Prawy przycisk na folderze `smieci` → **Właściwości** → **Uprawnienia** → **Utwórz**: grupa **`http`**, **Odczyt** i **Zapis**, zaznacz „Zastosuj do tego folderu, podfolderów i plików” → **OK**.
 
 ## 3. Usługa WWW na porcie 8093
@@ -109,6 +110,7 @@ Pobierz nowy ZIP z GitHuba i w File Station nadpisz w folderze `smieci` wszystki
 
 ## Gdy coś nie działa
 
+- **Błąd 403 „Wystąpił błąd podczas przetwarzania tego żądania”:** pliki są w podwójnym folderze `web/smieci/smieci` (krok 2) albo grupa `http` nie ma uprawnień.
 - **„Ta wersja nie jest połączona z NAS-em”** w Harmonogramach: aplikacja jest otwarta z adresu github.io, a nie z NAS-a (krok 4), albo PHP nie działa (test z kroku 3).
 - **„Brak połączenia z NAS-em”:** Tailscale na telefonie jest wyłączony.
 - **„Serwer nie może zapisywać w folderze aplikacji”:** uprawnienia grupy `http` z kroku 2.
