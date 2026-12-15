@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protokoły odbioru robót</title>
+<meta name="theme-color" content="#EDEEF0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131518" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Protokoły">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* Board of cities → sites → contractors with their latest protocols; one protocol = editor + printable form (2 pages, as the Excel template). */
+:root{
+  --bg:#EDEEF0; --surface:#FFFFFF; --surface-2:#F4F5F7; --ink:#1A1D21; --ink-2:#5C636B; --line:#DADDE1;
+  --accent:#E8590C; --accent-ink:#FFFFFF; --accent-soft:#FDEBDF; --accent-line:#F3B48E;
+  --warn:#C4321A; --warn-soft:#FBE4DE; --ok:#25804A; --ok-soft:#DDF0E3; --scrim:rgba(12,14,18,.48);
+  --shadow:0 1px 2px rgba(20,25,35,.05),0 4px 16px rgba(20,25,35,.06);
+  --shadow-2:0 1px 2px rgba(20,25,35,.06),0 12px 36px rgba(20,25,35,.16);
+  --f:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#131518; --surface:#1C1F23; --surface-2:#24282D; --ink:#E8EAED; --ink-2:#9BA3AC; --line:#33383F;
+  --accent:#FF7A33; --accent-ink:#1A0B02; --accent-soft:#3A2214; --accent-line:#7A3D1A;
+  --warn:#FF7F66; --warn-soft:#3A1F1A; --ok:#5DC685; --ok-soft:#173022; --scrim:rgba(0,0,0,.6);
+  --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-2:0 12px 36px rgba(0,0,0,.5); color-scheme:dark}}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--f);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+body.locked{overflow:hidden}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{text-wrap:balance}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.top-in{max-width:1560px;margin:0 auto;display:flex;align-items:center;gap:6px;min-height:56px}
+.top-t{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.top-t img{width:30px;height:30px;border-radius:8px;flex:none}
+.top-t div{min-width:0}
+.top-t h1{margin:0;font-size:17px;font-weight:650;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-t p{margin:1px 0 0;font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-sync].bad{color:var(--warn);font-weight:600}
+.ib{width:42px;height:42px;flex:none;display:inline-grid;place-items:center;border:0;background:transparent;border-radius:10px;color:var(--ink);padding:0;text-decoration:none}
+.ib:hover{background:var(--surface-2)}
+.ib.dng:hover{color:var(--warn)}
+
+.main{max-width:1560px;margin:0 auto;padding-top:20px;padding-bottom:80px;display:flex;flex-direction:column;gap:20px}
+.main.narrow{max-width:960px}
+.lbl{margin:0;font-size:12.5px;font-weight:650;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-2)}
+.hint{margin:0;font-size:14px;color:var(--ink-2)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:550;font-size:15.5px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--ink-2)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14.5px;border-radius:8px;gap:6px}
+.btn.sm .ic{width:17px;height:17px}
+.btn.danger{color:var(--warn);border-color:var(--warn)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.grow{flex:1;min-width:0}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+
+/* board toolbar */
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tabs{display:inline-flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.tab{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:9px;text-decoration:none;font-weight:550;color:var(--ink)}
+.tab[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.tab:not([aria-current="page"]):hover{background:var(--surface-2)}
+
+/* drafts strip */
+.drafts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.draft{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--accent-soft);border:1px dashed var(--accent-line);text-decoration:none;font-size:14.5px}
+.draft b{font-weight:650}
+
+/* board: cities → sites */
+.cities{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:22px;align-items:start}
+.city{display:flex;flex-direction:column;gap:14px;min-width:0}
+.city-h{display:flex;align-items:baseline;gap:10px;padding:0 4px;border-bottom:3px solid var(--accent);padding-bottom:8px}
+.city-h h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.city-h span{color:var(--ink-2);font-size:14px}
+.city-h .spacer{flex:1}
+.city-add{border:1.5px dashed var(--line);background:transparent;border-radius:14px;min-height:52px;color:var(--ink-2);font-weight:550;display:flex;align-items:center;justify-content:center;gap:8px}
+.city-add:hover{border-color:var(--accent);color:var(--accent)}
+
+.site{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
+.site.done{opacity:.85}
+.site-h{display:flex;gap:12px;align-items:flex-start;text-decoration:none}
+.code{flex:none;min-width:52px;height:52px;padding:0 8px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:21px;letter-spacing:-.01em}
+.site-h h3{margin:2px 0 0;font-size:18px;font-weight:700;line-height:1.2}
+.site-h p{margin:2px 0 0;color:var(--ink-2);font-size:14px}
+.site-h:hover h3{text-decoration:underline;text-underline-offset:3px}
+.con{background:var(--surface-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.con-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.con-h b{font-size:16px;font-weight:650}
+.con-h small{color:var(--ink-2);font-size:13px}
+.con-m{margin:0;color:var(--ink-2);font-size:14px}
+.pchips{display:flex;flex-direction:column;gap:6px}
+.pchip{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:var(--surface);border:1px solid var(--line);text-decoration:none;font-size:14px}
+.pchip:hover{border-color:var(--ink-2)}
+.pchip .n{font-weight:700;min-width:44px}
+.pchip .d{color:var(--ink-2)}
+.pchip .a{margin-left:auto;font-weight:600;white-space:nowrap}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.6;white-space:nowrap}
+.pill.draft{background:var(--accent-soft);color:var(--accent)}
+.pill.issued{background:var(--ok-soft);color:var(--ok)}
+.pill.arch{background:var(--surface-2);color:var(--ink-2)}
+.site-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.ibs{display:inline-flex;margin-left:auto}
+.empty{background:var(--surface);border:1.5px dashed var(--line);border-radius:14px;padding:18px 16px;text-align:center;color:var(--ink-2)}
+.empty b{display:block;color:var(--ink);margin-bottom:2px}
+
+/* lists */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:19px;font-weight:700}
+.card-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card-h h2{flex:1;min-width:0}
+.plist{display:flex;flex-direction:column}
+.prow{display:grid;grid-template-columns:64px 1fr auto;gap:2px 12px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);text-decoration:none}
+.prow:first-child{border-top:0}
+.prow:hover{background:var(--surface-2)}
+.prow .n{font-weight:700;font-size:17px}
+.prow .m{min-width:0}
+.prow .m b{font-weight:600}
+.prow .m span{display:block;color:var(--ink-2);font-size:13.5px}
+.prow .a{text-align:right;font-weight:650;white-space:nowrap}
+.prow .a small{display:block;color:var(--ink-2);font-weight:400;font-size:12.5px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14.5px}
+.kv dt{color:var(--ink-2)}
+.kv dd{margin:0;font-weight:550;overflow-wrap:anywhere}
+.filters{display:flex;gap:10px;flex-wrap:wrap}
+.filters .in{flex:1;min-width:180px}
+
+/* forms */
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld>label,.fld>.lbl{font-size:12.5px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
+.in{width:100%;min-height:44px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:16px}
+.in:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.in:disabled,.in[readonly]{background:var(--surface-2)}
+textarea.in{min-height:64px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:640px){.grid4{grid-template-columns:1fr 1fr}}
+.warn{margin:0;padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-weight:500}
+.note{margin:0;padding:10px 12px;border-radius:10px;background:var(--surface-2);color:var(--ink-2);font-size:14.5px}
+.okn{margin:0;padding:10px 12px;border-radius:10px;background:var(--ok-soft);color:var(--ok);font-weight:500}
+
+/* protocol editor */
+.ph{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.ph>div{flex:1;min-width:0}
+.ph h2{margin:0;font-size:24px;font-weight:750;letter-spacing:-.01em}
+.ph p{margin:2px 0 0;color:var(--ink-2)}
+.items{display:flex;flex-direction:column;gap:8px}
+.it{display:grid;grid-template-columns:28px minmax(0,1fr) 92px 74px 100px 120px 36px;gap:8px;align-items:center}
+.it .no{color:var(--ink-2);text-align:right;font-size:14px}
+.it .in{min-height:40px;padding:7px 9px;font-size:15px}
+.it .num{text-align:right}
+.it-h{font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
+.it-h span:nth-child(n+3){text-align:right}
+@media (max-width:820px){
+  .it{grid-template-columns:22px 1fr 1fr 1fr 36px;grid-template-areas:"no nm nm nm dl" ". q u p ." ". am am am .";padding:10px 0;border-top:1px solid var(--line)}
+  .it .no{grid-area:no}.it .nm{grid-area:nm}.it .q{grid-area:q}.it .u{grid-area:u}.it .p{grid-area:p}.it .am{grid-area:am}.it .dl{grid-area:dl}
+  .it-h{display:none}
+}
+.chg{display:grid;grid-template-columns:minmax(0,1fr) 130px 36px;gap:8px;align-items:center}
+.chg .in{min-height:40px;padding:7px 9px;font-size:15px}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cbox{background:var(--surface-2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cbox .k{font-size:12px;color:var(--ink-2);line-height:1.25}
+.cbox .v{font-size:19px;font-weight:700;white-space:nowrap}
+.cbox .in{min-height:36px;padding:5px 8px;font-size:15px;text-align:right}
+.cbox .auto{font-size:12px;color:var(--ink-2)}
+.cbox.big{background:var(--accent-soft)}
+.cbox.big .v{color:var(--accent);font-size:23px}
+.lockbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--ok-soft);color:var(--ok);font-weight:550}
+.lockbar span{flex:1;min-width:200px}
+.actions{position:sticky;bottom:0;z-index:15;background:linear-gradient(to top,var(--bg) 72%,transparent);padding-top:14px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+
+/* sheet */
+.sheet-wrap{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+@media (min-width:700px){.sheet-wrap{align-items:center}}
+.sheet-back{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity .2s}
+.sheet-wrap.in .sheet-back{opacity:1}
+.sheet{position:relative;width:100%;max-width:620px;max-height:calc(100% - env(safe-area-inset-top,0px) - 10px);display:flex;flex-direction:column;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:var(--shadow-2);transform:translateY(24px);opacity:0;transition:transform .2s ease,opacity .2s ease}
+@media (min-width:700px){.sheet{border-radius:18px;max-height:calc(100% - 48px)}}
+.sheet-wrap.in .sheet{transform:none;opacity:1}
+.sheet.full{height:calc(100% - env(safe-area-inset-top,0px) - 10px);max-width:1180px}
+.sh-h{display:flex;align-items:center;gap:6px;padding-block:8px;border-bottom:1px solid var(--line)}
+.sh-h h2{flex:1;min-width:0;margin:0;font-size:18px;font-weight:700}
+.sh-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-block:16px 20px;display:flex;flex-direction:column;gap:16px}
+.sh-f{display:flex;gap:10px;flex-wrap:wrap;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface);border-radius:0 0 18px 18px}
+.pick{display:flex;flex-direction:column;gap:6px}
+.pick button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.pick button:hover{border-color:var(--accent)}
+.pick button b{font-weight:650}
+.pick button span{color:var(--ink-2);font-size:14px}
+.pick button .spacer{flex:1}
+.imp{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.imp b{font-weight:650}
+.pv{background:var(--surface-2);align-items:center}
+.pv-pg{position:relative;flex:none;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);overflow:hidden}
+.pv-pg>.doc{position:absolute;left:0;top:0;transform-origin:0 0}
+
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:70;max-width:calc(100% - 32px);padding:12px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:500;box-shadow:var(--shadow-2);opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity .2s,transform .2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet-back,#toast{transition:none}}
+
+/* ---------- printed form (the Excel template, in points) ---------- */
+.doc{font-family:ProtSans,Arial,"Liberation Sans",sans-serif;color:#000;background:#fff;-webkit-font-smoothing:auto;font-variant-numeric:normal}
+.doc p{margin:0}
+.doc b{font-weight:700}
+.pg-p{width:595.28pt;min-height:841.89pt;padding:28pt 28pt 20pt;font-size:10pt;line-height:1.22}
+.pg-l{width:841.89pt;height:595.28pt;padding:16pt 28pt;font-size:9pt;line-height:1.2}
+.pg-p .l{margin-bottom:5pt}
+.pg-p .g1{margin-bottom:12pt}
+.pg-p h1{margin:0;font-size:12pt;font-weight:700;text-align:center}
+.doc table{border-collapse:collapse;table-layout:fixed}
+.doc td,.doc th{border:.75pt solid #000;padding:1.5pt 2.5pt;vertical-align:top;overflow-wrap:break-word}
+.doc th{font-weight:400;font-size:7pt;text-align:center;vertical-align:middle}
+.doc .c{text-align:center}.doc .r{text-align:right;white-space:nowrap}.doc .mid{vertical-align:middle}
+.doc .nb{border:0}
+.t1 td{font-size:9.5pt;height:13pt}
+.t1 .hd th{height:30pt}
+.t1 .r2 td{height:48pt}
+.t1 .r3 td{height:24pt;vertical-align:middle}
+.sig1{margin-top:2pt;width:539pt}
+.sig1 td{border:0;padding:0;font-size:9.5pt}
+.sig1 .dots{text-align:center;vertical-align:bottom;white-space:nowrap}
+.sig1 small{display:block;text-align:center;font-size:7pt;margin-top:2pt}
+.t2 .hd th{height:44pt}
+.t2 .nr th{height:10pt}
+.t2 .dt td{height:190pt}
+.t2 td{font-size:9pt}
+.t3 td{font-size:9pt;height:20pt;vertical-align:middle}
+.sig2{margin-top:30pt}
+.sig2 td{border:0;text-align:center;font-size:7.5pt;padding:1pt}
+#print-root{display:none}
+@media print{
+  @page{size:A4 portrait;margin:0}
+  html,body{background:#fff!important;margin:0;padding:0}
+  body>*:not(#print-root){display:none!important}
+  #print-root{display:block}
+  .pp{position:relative;width:595.28pt;min-height:841.89pt;break-after:page;page-break-after:always}
+  .pp:last-child{break-after:auto;page-break-after:auto}
+  .pp.land{height:841.89pt;overflow:hidden}
+  .pp.land .pg-l{position:absolute;top:0;left:595.28pt;transform-origin:0 0;transform:rotate(90deg)}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="print-root"></div>
+<datalist id="dl-units"><option value="m2"><option value="mb"><option value="m3"><option value="szt."><option value="kpl."><option value="godz."><option value="kursy"><option value="t"><option value="ryczałt"></datalist>
+<script>
+(()=>{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const parseIso=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parseIso(s);d.setDate(d.getDate()+n);return iso(d)};
+const dmy=s=>{if(!s)return '';const[y,m,d]=s.split('-');return `${d}.${m}.${y}`};
+const dm=s=>{if(!s)return '';const[,m,d]=s.split('-');return `${d}.${m}`};
+const MONTHS=['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
+const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+const titleCase=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim().replace(/(^|[\s\-"„(])(\S)/g,(m,a,b)=>a+b.toUpperCase());
+
+/* ---------- money & numbers (money in grosze, integers) ---------- */
+const ct=x=>Math.round((+x||0)*100);
+const grp=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+// 3 060 zł · 1 234,50 zł (grosze only when they are not zero)
+function zl(c){if(c==null||isNaN(c))return '';const neg=c<0;c=Math.abs(Math.round(c));const g=c%100;return (neg?'-':'')+grp(Math.floor(c/100))+(g?','+pad(g):'')+' zł'}
+const num=x=>x==null||x===''?'':String(Math.round(x*1000)/1000).replace('.',',');
+function parseNum(s){if(s==null)return null;s=String(s).replace(/\s| |zł/gi,'').replace(',','.');if(s==='')return null;const v=Number(s);return isFinite(v)?v:null}
+const zlIn=c=>c==null?'':num(c/100);
+
+/* ---------- data ---------- */
+// S = {settings, sites[], contractors[], protocols[]}. Stored as documents: settings, s-<site>, c-<contractor>, p-<protocol>.
+const SEED=[
+  {id:'b6',city:'Słupsk',code:'B6',address:'SŁUPSK NOWE MIASTO',object:'BUDYNEK WIELORODZINNY B6'},
+  {id:'a7',city:'Słupsk',code:'A7',address:'',object:''},
+  {id:'k53',city:'Koszalin',code:'K53',address:'',object:''},
+  {id:'u5',city:'Koszalin',code:'U5',address:'',object:''},
+  {id:'s7',city:'Szczecinek',code:'S7',address:'',object:''}];
+const defSettings=()=>({manager:'PATRYK NOSAL',cities:['Słupsk','Koszalin','Szczecinek']});
+const KEY='protokoly-v1',MKEY='protokoly-meta-v1',PKEY='protokoly-key';
+let S=null,Meta=null,memOnly=false;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){memOnly=true;return null}};
+const lsSet=(k,v)=>{if(memOnly)return true;try{localStorage.setItem(k,v);return true}catch(e){return false}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+function normSite(x){return Object.assign({id:uid(),city:'',code:'',address:'',object:'',manager:'',inspector:'',active:true,createdAt:0},x)}
+function normCon(x){return Object.assign({id:uid(),site:'',short:'',firm:'',contact:'',contractNo:'',contractDate:'',par:'',rowName:'',retPct:0,contractValue:null,charges:[],startNo:0,startCum:0,active:true,createdAt:0},x)}
+function normProto(x){const p=Object.assign({id:uid(),contractor:'',no:1,date:'',from:'',to:'',items:[],charges:[],quality:'',notes:'',over:{},fixed:null,snap:null,status:'draft',issuedAt:null,arch:null,createdAt:0},x);
+  if(!Array.isArray(p.items))p.items=[];if(!Array.isArray(p.charges))p.charges=[];if(!p.over||typeof p.over!=='object')p.over={};return p}
+function normalize(src,seed){
+  const s=src&&typeof src==='object'?src:{};
+  const out={settings:Object.assign(defSettings(),s.settings||{}),
+    sites:(Array.isArray(s.sites)?s.sites:(seed?SEED.map(x=>Object.assign({},x)):[])).filter(x=>x&&x.id).map(normSite),
+    contractors:(Array.isArray(s.contractors)?s.contractors:[]).filter(x=>x&&x.id).map(normCon),
+    protocols:(Array.isArray(s.protocols)?s.protocols:[]).filter(x=>x&&x.id).map(normProto)};
+  if(!Array.isArray(out.settings.cities)||!out.settings.cities.length)out.settings.cities=defSettings().cities;
+  return out;
+}
+function docsFromState(){
+  const m={settings:S.settings};
+  for(const x of S.sites)m['s-'+x.id]=x;
+  for(const x of S.contractors)m['c-'+x.id]=x;
+  for(const x of S.protocols)m['p-'+x.id]=x;
+  return m;
+}
+function stateFromDocs(m){
+  const st={settings:m.settings,sites:[],contractors:[],protocols:[]};
+  for(const k in m){const t=k.slice(0,2);if(t==='s-')st.sites.push(clone(m[k]));else if(t==='c-')st.contractors.push(clone(m[k]));else if(t==='p-')st.protocols.push(clone(m[k]))}
+  return normalize(st,false);
+}
+function load(){
+  let j=null;try{j=JSON.parse(lsGet(KEY)||'null')}catch(e){}
+  S=normalize(j,!j);
+  try{Meta=JSON.parse(lsGet(MKEY)||'null')}catch(e){Meta=null}
+  if(!Meta||!Meta.u||!Meta.h){   // first start: everything on this device counts as old, the server's copy wins
+    Meta={u:{},h:{},sent:{},rev:0};const m=docsFromState();for(const k in m){Meta.h[k]=JSON.stringify(m[k]);Meta.u[k]=1}
+  }
+  if(!Meta.sent)Meta.sent={};
+  Sync.key=lsGet(PKEY)||'';
+}
+let warned=false;
+function persistLocal(){if(!(lsSet(KEY,JSON.stringify(S))&&lsSet(MKEY,JSON.stringify(Meta)))&&!warned){warned=true;toast('Nie udało się zapisać danych na tym urządzeniu.')}}
+// call after every change: marks changed documents and sends them to the server
+function save(){
+  CC.clear();
+  const m=docsFromState(),now=Date.now();let dirty=false;
+  const bump=k=>{Meta.u[k]=Math.max(now,(Meta.u[k]||0)+1);dirty=true};
+  for(const k in m){const s=JSON.stringify(m[k]);if(Meta.h[k]!==s){Meta.h[k]=s;bump(k)}}
+  for(const k of Object.keys(Meta.h))if(!(k in m)){delete Meta.h[k];bump(k)}
+  persistLocal();if(dirty)syncSoon();
+}
+let saveT=0;const saveLater=()=>{CC.clear();clearTimeout(saveT);saveT=setTimeout(save,400)};
+
+const siteById=id=>S.sites.find(x=>x.id===id);
+const conById=id=>S.contractors.find(x=>x.id===id);
+const protoById=id=>S.protocols.find(x=>x.id===id);
+const consOf=sid=>S.contractors.filter(c=>c.site===sid).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+const protosOf=cid=>S.protocols.filter(p=>p.contractor===cid).sort((a,b)=>(a.no-b.no)||((a.createdAt||0)-(b.createdAt||0)));
+const siteOfProto=p=>{const c=conById(p.contractor);return c&&siteById(c.site)};
+const nextNo=c=>Math.max(+c.startNo||0,...protosOf(c.id).map(p=>+p.no||0))+1;
+const conName=c=>c.short||titleCase(c.contact)||c.firm||'Wykonawca';
+const siteTitle=s=>s.address||('Budowa '+s.code);
+
+/* ---------- calculation (page 2 of the form) ---------- */
+// col 7 = works of this period, col 6 = col 5 of the previous protocol of this contractor, col 5 = 6 + 7,
+// col 3 = contract value or (usually) col 5, col 4 = col 3 without the guarantee %, to pay = 7 − retention − charges.
+const CC=new Map();
+function itemC(it){if(it.qty!=null&&it.price!=null)return Math.round(it.qty*it.price*100);return ct(it.amount)}
+function hdr(p){
+  if(p.snap)return p.snap;
+  const c=conById(p.contractor)||normCon({}),s=siteById(c.site)||normSite({});
+  return {city:s.city,code:s.code,address:s.address,object:s.object,manager:s.manager||S.settings.manager,inspector:s.inspector,
+    firm:c.firm,contact:c.contact,short:conName(c),contractNo:c.contractNo,contractDate:c.contractDate,par:c.par,
+    rowName:c.rowName||('Roboty budowlano - montażowe '+(s.code||'')).trim(),retPct:+c.retPct||0,contractValue:c.contractValue};
+}
+function calc(p,depth){
+  if(CC.has(p.id))return CC.get(p.id);
+  const h=hdr(p),fx=p.fixed||{},ov=p.over||{};
+  const pick=k=>ov[k]!=null?ov[k]:fx[k]!=null?fx[k]:null;
+  const c7=p.items.reduce((a,it)=>a+itemC(it),0),ch=p.charges.reduce((a,x)=>a+ct(x.amount),0);
+  let c6=pick('prev'),autoPrev=c6==null;if(autoPrev)c6=prevOf(p,depth||0);
+  const c5=c6+c7;
+  let c3=pick('c3');if(c3==null)c3=h.contractValue?ct(h.contractValue):c5;
+  const rp=+h.retPct||0;
+  let c4=pick('c4');if(c4==null)c4=rp?Math.round(c3*(100-rp)/100):null;
+  let ret=pick('ret');if(ret==null)ret=rp?Math.round(c7*rp/100):0;
+  const r={c3,c4,c5,c6,c7,ch,ret,rp,total:c7-ch,pay:c7-ret-ch,autoPrev};
+  CC.set(p.id,r);return r;
+}
+function prevProto(p){const L=protosOf(p.contractor).filter(x=>x!==p&&(+x.no)<(+p.no));return L[L.length-1]||null}
+function prevOf(p,depth){
+  const q=prevProto(p);
+  if(q&&depth<300)return calc(q,depth+1).c5;
+  const c=conById(p.contractor);return c&&(+p.no)>(+c.startNo||0)?ct(c.startCum):0;
+}
+const itemText=it=>it.qty!=null&&it.price!=null?`${it.name}: ${num(it.qty)}${it.unit||''}*${num(it.price)}zł`:(it.name||'');
+const chargesText=p=>p.charges.filter(x=>x.name||x.amount).map(x=>p.charges.length>1&&x.amount?`${x.name} ${zl(ct(x.amount))}`:x.name).filter(Boolean).join(', ');
+
+/* ---------- sync with the NAS (api.php) ---------- */
+const Sync={avail:false,hasPass:false,key:'',state:'off',busy:false,again:false,timer:0,pending:null,last:0,msg:''};
+async function api(a,method,body,q){
+  const r=await fetch('api.php?a='+a+(q||''),{method,cache:'no-store',headers:Object.assign({'X-Protokoly-Key':Sync.key},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json()}catch(e){}
+  return {status:r.status,j};
+}
+async function detectServer(){
+  if(location.protocol==='file:')return;
+  try{const r=await fetch('api.php?a=ping',{cache:'no-store'});const j=await r.json();if(j&&j.app==='protokoly'){Sync.avail=true;Sync.hasPass=!!j.haslo}}catch(e){}
+}
+function outgoing(){
+  const m=docsFromState(),docs={};
+  for(const k in Meta.u){const u=Meta.u[k];if(!(u>0))continue;docs[k]=k in m?{u,data:m[k]}:{u,deleted:true}}
+  return docs;
+}
+const canSync=()=>Sync.avail&&Sync.hasPass&&!!Sync.key;
+function syncSoon(ms){if(!canSync())return;clearTimeout(Sync.timer);Sync.timer=setTimeout(()=>syncNow(false),ms==null?700:ms)}
+async function syncNow(poll){
+  if(!canSync()){paintSync();return}
+  if(Sync.busy){Sync.again=true;return}
+  Sync.busy=true;Sync.state='busy';paintSync();
+  try{
+    const dirty=Object.keys(Meta.u).some(k=>Meta.u[k]>(Meta.sent[k]||0));
+    let res,docs=null;
+    if(poll&&!dirty)res=await api('sync','GET',null,'&rev='+Meta.rev);
+    else{docs=outgoing();res=await api('sync','POST',{docs})}
+    if(res.status===200&&res.j){
+      if(docs)for(const k in docs)Meta.sent[k]=Math.max(Meta.sent[k]||0,docs[k].u);
+      if(!res.j.same&&res.j.docs)receive(res.j);else{Meta.rev=res.j.rev||Meta.rev;persistLocal()}
+      Sync.state='ok';Sync.last=Date.now();Sync.msg='';
+    }else if(res.status===401){Sync.state='auth';Sync.msg='Hasło nie pasuje do ustalonego na serwerze NAS.'}
+    else if(res.status===403){Sync.state='config';Sync.hasPass=false;Sync.msg='Na serwerze nie ustalono jeszcze hasła.'}
+    else{Sync.state='error';Sync.msg=(res.j&&res.j.message)||('Błąd serwera ('+res.status+').')}
+  }catch(e){Sync.state='offline'}
+  Sync.busy=false;paintSync();
+  if(Sync.again){Sync.again=false;syncSoon(100)}
+}
+function receive(srv){Meta.rev=srv.rev||0;if($('.sheet-wrap')||typing())Sync.pending=srv;else applyServer(srv)}
+function applyServer(srv){
+  const local=docsFromState(),docs=srv.docs||{},merged={};let changed=false;
+  for(const k of new Set([...Object.keys(local),...Object.keys(docs)])){
+    const s=docs[k],lu=Meta.u[k]||0,su=s?(+s.u||0):0;
+    if(s&&su>lu){Meta.u[k]=su;Meta.sent[k]=su;changed=true;if(!s.deleted&&s.data)merged[k]=s.data}
+    else if(k in local)merged[k]=local[k];
+  }
+  if(changed){S=stateFromDocs(merged);CC.clear();const m=docsFromState();Meta.h={};for(const k in m)Meta.h[k]=JSON.stringify(m[k])}
+  persistLocal();
+  if(changed)render();
+}
+function flushPending(){if(Sync.pending&&!$('.sheet-wrap')&&!typing()){const p=Sync.pending;Sync.pending=null;applyServer(p)}}
+const typing=()=>{const a=document.activeElement;return !!(a&&$('#app').contains(a)&&a.matches('input,textarea,select'))};
+const hhmm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+function syncText(){
+  if(!Sync.avail)return 'Dane na tym urządzeniu';
+  if(!Sync.hasPass)return 'Serwer NAS: ustal hasło w Ustawieniach';
+  if(!Sync.key)return 'Serwer NAS: wpisz hasło w Ustawieniach';
+  return {busy:'Synchronizuję z NAS…',ok:'NAS · zsynchronizowano '+hhmm(Sync.last||Date.now()),auth:'NAS: złe hasło',config:'NAS: ustal hasło w Ustawieniach',offline:'Brak połączenia z NAS · zapisano na urządzeniu',error:'Błąd synchronizacji z NAS',off:'Łączę z NAS…'}[Sync.state]||'';
+}
+function paintSync(){
+  const bad=Sync.avail&&(!Sync.hasPass||!Sync.key||/auth|config|error/.test(Sync.state));
+  $$('[data-sync]').forEach(el=>{el.textContent=syncText();el.classList.toggle('bad',!!bad)});
+  const m=$('#sync-msg');if(m){m.hidden=!Sync.msg;m.textContent=Sync.msg}
+}
+
+/* ---------- printed form ---------- */
+function model(p){
+  const h=hdr(p),k=calc(p);
+  return {h,k,no:p.no,date:dmy(p.date),from:dmy(p.from),to:dmy(p.to),items:p.items.filter(it=>it.name||itemC(it)),charges:chargesText(p),
+    quality:p.quality||'',notes:p.notes||''};
+}
+const W1=[17,259,86,54,123];                         // page 1 columns (pt), as the Excel sheet
+const W2=[13.5,219.8,88.9,96.4,88.9,98.7,101.5,72.7]; // page 2 columns (pt)
+const T1_HEAD=['lp','nazwa rodzaju robót','wartość wykonanych robót w okresie rozliczeniowym','jakość wykonanych robót','uwagi stron'];
+const T2_HEAD=['lp','rodzaje robót','wartość robót wg umowy 100%','wartość robót wg umowy bez kwoty gwarancyjnej (…)%','wartość zgłoszonych robót od początku budowy','wartość robót zgłoszonych wg ostatniego protokołu','wartość robót wykonanych w okresie rozliczeniowym (do fakturowania netto)','uwagi'];
+const T2_NR=['1','2','3','4','5(6+7)','6','7','8'];
+const SIG1=[['1/','Wykonawca','- zgłaszam wykonane roboty do odbioru'],
+  ['2/','Kierownik budowy','- stwierdzam: wykonanie robót zgodnie z projektem i umową, dokonałem obciążenia przypadającego na Wykonawcę z tytułu utrzymania placu budowy'],
+  ['3/','Inspektor nadzoru inwestorskiego','- stwierdzam: zakres wykonanych robót, jakość bez uwag / z uwagami/, ilość, zgodność / niezgodność/ terminu wykonania z umową, zgodność cen z umową, prawidłowość obliczeń kwoty należnej, proponowane potrącenia i obciążenia']];
+const ROLES2=['Wykonawcy','Kierownika budowy','Inspektora nadzoru inwestorskiego','Pełnomocnika Zarządu'];
+const MIN_ROWS=12;
+const t2head=m=>T2_HEAD.map((t,i)=>i===3&&m.k.rp?t.replace('(…)',`(${num(m.k.rp)})`):t);
+const DOTS='………………………………..';
+function lines1(m){   // [label, value, tail] lines of the page 1 heading
+  return [['Roboty wykonano w okresie od dnia…',m.from,'……..do dnia……',m.to,'……'],
+    ['wg umowy nr ……',m.h.contractNo,'…… z dnia……',m.h.contractDate,'……'],
+    ['1) Wykonawca:…………',m.h.firm,'……'],['tel. Kontaktowy Wykonawcy……',m.h.contact,'……'],
+    ['2) Kierownik budowy:……',m.h.manager,'……'],['3) Inspektor nadzoru inwestorskiego: ……',m.h.inspector,'……']];
+}
+function htmlPages(p){
+  const m=model(p),n=Math.max(MIN_ROWS,m.items.length),k=m.k;
+  const L=a=>a.map((t,i)=>i%2?`<b>${esc(t)}</b>`:esc(t)).join('');
+  let rows='';
+  for(let i=0;i<n;i++){const it=m.items[i];
+    rows+=`<tr>${i?'':`<td rowspan="${n}" class="c"><b>I.</b></td>`}<td>${it?esc(itemText(it)):''}</td><td class="r">${it?zl(itemC(it)):''}</td>${i?'':`<td rowspan="${n}">${esc(m.quality)}</td><td rowspan="${n}">${esc(m.notes)}</td>`}</tr>`}
+  const par=m.h.par?`§ ${esc(m.h.par)}`:'§ …………';
+  const p1=`<div class="doc pg-p">
+<p class="g1">Budowa /adres/…<b>${esc(m.h.address)}</b>……..</p>
+<p class="g1">Obiekt /symbol/……<b>${esc(m.h.object)}</b>…</p>
+<h1>PROTOKÓŁ ODBIORU&nbsp; ETAPU ROBÓT NR ${esc(m.no)}.</h1><h1 style="margin-bottom:12pt">Z DNIA ……${esc(m.date)}…….</h1>
+${lines1(m).map(a=>`<p class="l">${L(a)}</p>`).join('')}
+<p>Komisja stwierdza co następuje:</p><p>1. Zapis wykonanych robót objętych niniejszym protokołem jest zgodny z zapisami w księdze obmiaru.</p><p>2. Na podstawie niniejszego protokołu odebrano następujące rodzaje robót:</p>
+<table class="t1" style="width:539pt"><colgroup>${W1.map(w=>`<col style="width:${w}pt">`).join('')}</colgroup>
+<tr class="hd">${T1_HEAD.map(t=>`<th>${t}</th>`).join('')}</tr>${rows}
+<tr class="r2"><td class="c"><b>II.</b></td><td>Obciążenia zgodnie z ${par} umowy: ${esc(m.charges)}</td><td class="r">${k.ch?zl(k.ch):''}</td><td class="c">xxxx</td><td></td></tr>
+<tr class="r3"><td class="c"><b>III.</b></td><td><b>Razem:</b></td><td class="r"><b>${zl(k.total)}</b></td><td class="c">xxxx</td><td class="c">xxxx</td></tr></table>
+<p style="margin-top:2pt">3. Roboty ujęte wyżej w tabeli zostały wykonane zgodnie z umową i wiedzą techniczną.</p><p>4. Protokół podpisany przez strony stanowi podstawę do wystawienia faktury.</p>
+<table class="sig1"><colgroup><col style="width:17pt"><col style="width:330pt"><col></colgroup>${SIG1.map(([a,b,c],i)=>`<tr><td style="padding-top:${i?26:8}pt">${a}</td><td style="padding-top:${i?26:8}pt;padding-right:14pt"><b>${b}</b>${esc(c)}</td><td class="dots">${DOTS}<small>(data/podpis)</small></td></tr>`).join('')}</table>
+</div>`;
+  const nb='class="nb"';
+  const p2=`<div class="doc pg-l"><p style="margin-bottom:2pt">Zestawienie wykonanych robót</p>
+<table class="t2" style="width:780pt"><colgroup>${W2.map(w=>`<col style="width:${w}pt">`).join('')}</colgroup>
+<tr class="hd">${t2head(m).map(t=>`<th>${esc(t)}</th>`).join('')}</tr><tr class="nr">${T2_NR.map(t=>`<th>${t}</th>`).join('')}</tr>
+<tr class="dt"><td></td><td>${esc(m.h.rowName)}</td><td class="r">${zl(k.c3)}</td><td class="r">${k.c4!=null?zl(k.c4):''}</td><td class="r">${zl(k.c5)}</td><td class="r">${zl(k.c6)}</td><td class="r">${zl(k.c7)}</td><td></td></tr>
+<tr class="t3"><td class="nb"></td><td class="r nb"><b>Razem</b></td><td class="r mid">${zl(k.c3)}</td><td class="r mid">${k.c4!=null?zl(k.c4):''}</td><td class="r mid">${zl(k.c5)}</td><td class="r mid">${zl(k.c6)}</td><td class="r mid">${zl(k.c7)}</td><td ${nb}></td></tr>
+${[['wstrzymania',k.ret?zl(k.ret):''],['do obciążenia/ potrącenia (poz. II str. 1)',k.ch?zl(k.ch):''],['do wypłaty netto',zl(k.pay),1]].map(([a,b,bold])=>
+`<tr class="t3"><td colspan="4" ${nb}></td><td colspan="2" class="r" style="border:0"><b>${esc(a)}</b></td><td class="r mid">${bold?`<b>${b}</b>`:b}</td><td ${nb}></td></tr>`).join('')}
+</table>
+<table class="sig2" style="width:780pt"><colgroup>${W2.map(w=>`<col style="width:${w}pt">`).join('')}</colgroup>
+<tr><td colspan="2"></td>${ROLES2.map(()=>'<td>………………………</td>').join('')}<td colspan="2"></td></tr>
+<tr><td colspan="2"></td>${ROLES2.map(()=>'<td>data/podpis</td>').join('')}<td colspan="2"></td></tr>
+<tr><td colspan="2"></td>${ROLES2.map(r=>`<td>${r}</td>`).join('')}<td></td><td style="text-align:right">strona nr 2/2</td></tr></table></div>`;
+  return [p1,p2];
+}
+function pdfDef(p){
+  const m=model(p),n=Math.max(MIN_ROWS,m.items.length),k=m.k;
+  const PAD=5.75,w1=W1.map(w=>w-PAD),w2=W2.map(w=>w-PAD);   // pdfmake adds cell padding and lines to the widths
+  const B=t=>({text:t||'',bold:true});
+  const L=a=>({text:a.map((t,i)=>i%2?B(t):t),margin:[0,0,0,5]});
+  const th=t=>({text:t,fontSize:7,alignment:'center'});
+  const body=[T1_HEAD.map(th)];
+  for(let i=0;i<n;i++){const it=m.items[i];
+    body.push([i?{}:{text:'I.',bold:true,alignment:'center',rowSpan:n},{text:it?itemText(it):''},{text:it?zl(itemC(it)):'',alignment:'right'},i?{}:{text:m.quality,rowSpan:n},i?{}:{text:m.notes,rowSpan:n}])}
+  body.push([{text:'II.',bold:true,alignment:'center'},{text:`Obciążenia zgodnie z ${m.h.par?'§ '+m.h.par:'§ …………'} umowy: ${m.charges}`},{text:k.ch?zl(k.ch):'',alignment:'right'},{text:'xxxx',alignment:'center'},'']);
+  body.push([{text:'III.',bold:true,alignment:'center'},B('Razem:'),{text:zl(k.total),bold:true,alignment:'right'},{text:'xxxx',alignment:'center'},{text:'xxxx',alignment:'center'}]);
+  const thin={hLineWidth:()=>.75,vLineWidth:()=>.75,paddingLeft:()=>2.5,paddingRight:()=>2.5,paddingTop:()=>1.5,paddingBottom:()=>1.5};
+  const sig1={table:{widths:[17,330,'*'],body:SIG1.map(([a,b,c],i)=>[{text:a,margin:[0,i?24:8,0,0]},{text:[B(b),c],margin:[0,i?24:8,14,0]},
+    {stack:[{text:DOTS,alignment:'center'},{text:'(data/podpis)',fontSize:7,alignment:'center',margin:[0,2,0,0]}],margin:[0,i?24:8,0,0]}])},layout:'noBorders',fontSize:9.5};
+  const nob=[false,false,false,false];
+  const r2=[
+    {text:'',border:nob},{text:'Razem',bold:true,alignment:'right',border:nob},
+    ...[zl(k.c3),k.c4!=null?zl(k.c4):'',zl(k.c5),zl(k.c6),zl(k.c7)].map(t=>({text:t,alignment:'right',margin:[0,4,0,4]})),{text:'',border:nob}];
+  const t2={table:{widths:w2.slice(),heights:i=>i===0?44:i===2?190:0,body:[t2head(m).map(th),T2_NR.map(th),
+    ['',m.h.rowName,...[zl(k.c3),k.c4!=null?zl(k.c4):'',zl(k.c5),zl(k.c6),zl(k.c7)].map(t=>({text:t,alignment:'right'})),''],r2]},layout:thin,fontSize:9};
+  const t3={table:{widths:[w2[0]+w2[1]+w2[2]+w2[3]+3*PAD,w2[4]+w2[5]+PAD,w2[6],w2[7]],body:[['wstrzymania',k.ret?zl(k.ret):''],['do obciążenia/ potrącenia (poz. II str. 1)',k.ch?zl(k.ch):''],['do wypłaty netto',zl(k.pay),1]].map(([a,b,bold])=>
+    [{text:'',border:nob},{text:a,bold:true,alignment:'right',border:nob,margin:[0,4,0,4]},{text:b,bold:!!bold,alignment:'right',margin:[0,4,0,4]},{text:'',border:nob}])},layout:thin,fontSize:9};
+  const sg=(f)=>['','',...ROLES2.map(f),'',''];
+  const sig2={table:{widths:w2.slice(),body:[sg(()=>'………………………'),sg(()=>'data/podpis'),['','',...ROLES2,'',{text:'strona nr 2/2',alignment:'right'}]]},layout:'noBorders',fontSize:7.5,alignment:'center',margin:[0,30,0,0]};
+  return {pageSize:'A4',pageOrientation:'portrait',pageMargins:[28,28,28,20],info:{title:fileBase(p)},defaultStyle:{font:'ProtSans',fontSize:10,lineHeight:1.12},
+    content:[
+      {text:['Budowa /adres/…',B(m.h.address),'……..'],margin:[0,0,0,12]},
+      {text:['Obiekt /symbol/……',B(m.h.object),'…'],margin:[0,0,0,12]},
+      {text:`PROTOKÓŁ ODBIORU  ETAPU ROBÓT NR ${m.no}.`,bold:true,fontSize:12,alignment:'center'},
+      {text:`Z DNIA ……${m.date}…….`,bold:true,fontSize:12,alignment:'center',margin:[0,0,0,12]},
+      ...lines1(m).map(L),
+      'Komisja stwierdza co następuje:','1. Zapis wykonanych robót objętych niniejszym protokołem jest zgodny z zapisami w księdze obmiaru.','2. Na podstawie niniejszego protokołu odebrano następujące rodzaje robót:',
+      {table:{widths:w1,heights:i=>i===0?30:i<=n?13:i===n+1?48:24,body},layout:thin,fontSize:9.5,margin:[0,0,0,2]},
+      '3. Roboty ujęte wyżej w tabeli zostały wykonane zgodnie z umową i wiedzą techniczną.','4. Protokół podpisany przez strony stanowi podstawę do wystawienia faktury.',
+      sig1,
+      {text:'Zestawienie wykonanych robót',pageBreak:'before',pageOrientation:'landscape',fontSize:9,margin:[0,0,0,2]},
+      t2,t3,sig2]};
+}
+const fileSafe=s=>String(s||'').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,'_').replace(/^_+|_+$/g,'');
+function fileBase(p){const h=hdr(p);return ['Protokół',p.no,fileSafe(h.code),fileSafe(h.short)].filter(Boolean).join('_')}
+
+/* ---------- lazy assets: print font + pdfmake ---------- */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Nie wczytano '+src));document.head.appendChild(s)})}
+const b64buf=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
+let fontsP=null,pdfP=null;
+function ensureFonts(){
+  return fontsP||(fontsP=(window.LIB_SANS?Promise.resolve():loadScript('vendor/liberation-sans.js')).then(async()=>{
+    const f=[new FontFace('ProtSans',b64buf(LIB_SANS.regular),{weight:'400'}),new FontFace('ProtSans',b64buf(LIB_SANS.bold),{weight:'700'})];
+    await Promise.all(f.map(x=>x.load()));f.forEach(x=>document.fonts.add(x));
+  }).catch(e=>{fontsP=null;throw e}));
+}
+function ensurePdf(){
+  return pdfP||(pdfP=Promise.all([ensureFonts(),window.pdfMake?null:loadScript('vendor/pdfmake.min.js')]).then(()=>{
+    pdfMake.vfs={'LiberationSans-Regular.ttf':LIB_SANS.regular,'LiberationSans-Bold.ttf':LIB_SANS.bold};
+    pdfMake.fonts={ProtSans:{normal:'LiberationSans-Regular.ttf',bold:'LiberationSans-Bold.ttf',italics:'LiberationSans-Regular.ttf',bolditalics:'LiberationSans-Bold.ttf'}};
+  }).catch(e=>{pdfP=null;throw e}));
+}
+async function makePdf(p){await ensurePdf();CC.clear();const dd=pdfDef(p);return await new Promise((res,rej)=>{try{pdfMake.createPdf(dd).getBlob(b=>res(b))}catch(e){rej(e)}})}
+async function doPdf(p){
+  toast('Przygotowuję PDF…');
+  try{const b=await makePdf(p);offerFile(fileBase(p)+'.pdf',b)}catch(e){console.error(e);toast('Nie udało się przygotować PDF.')}
+}
+async function doPrint(p){
+  try{
+    await ensureFonts();CC.clear();const [a,b]=htmlPages(p);
+    $('#print-root').innerHTML=`<div class="pp">${a}</div><div class="pp land">${b}</div>`;
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const old=document.title;document.title=fileBase(p);
+    setTimeout(()=>{window.print();setTimeout(()=>{document.title=old},500)},60);
+  }catch(e){console.error(e);toast('Nie udało się przygotować wydruku.')}
+}
+async function doPreview(p){
+  try{await ensureFonts()}catch(e){toast('Nie wczytano czcionki druku.');return}
+  CC.clear();const pages=htmlPages(p);
+  openSheet(`${sheetHead('Podgląd · protokół nr '+esc(p.no))}<div class="sh-b gut pv">${pages.map(x=>`<div class="pv-pg">${x}</div>`).join('')}</div>
+    <div class="sh-f gut"><button class="btn grow" data-act="pdf" data-p="${p.id}">${ic('pdf')}PDF</button><button class="btn pri grow" data-act="print" data-p="${p.id}">${ic('print')}Drukuj</button></div>`,{full:true,onMount:el=>{
+      const fit=()=>{const box=$('.sh-b',el),w=box.clientWidth-32;$$('.pv-pg',el).forEach(pg=>{const d=pg.firstElementChild,dw=d.offsetWidth,dh=d.offsetHeight,s=Math.min(1.25,w/dw);d.style.transform=`scale(${s})`;pg.style.width=dw*s+'px';pg.style.height=dh*s+'px'})};
+      fit();setTimeout(fit,50);window.addEventListener('resize',fit);sheetCleanup=()=>window.removeEventListener('resize',fit);
+    }});
+}
+async function offerFile(name,blob){
+  const url=URL.createObjectURL(blob),file=new File([blob],name,{type:blob.type});
+  const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+  const kb=Math.max(1,Math.round(blob.size/1024))+' kB';
+  openSheet(`${sheetHead('PDF gotowy')}<div class="sh-b gut"><p style="margin:0;overflow-wrap:anywhere"><b>${esc(name)}</b><br><span class="hint">${kb} · 2 strony A4</span></p>
+    <div class="row">${canShare?`<button class="btn pri" id="o-share">${ic('share')}Udostępnij</button>`:''}<a class="btn ${canShare?'':'pri'}" href="${url}" download="${esc(name)}">${ic('down')}Pobierz</a><a class="btn" href="${url}" target="_blank" rel="noopener">Otwórz</a></div>
+    ${canShare?'<p class="hint">„Udostępnij” wyśle plik mailem albo komunikatorem. Na iPhonie stamtąd też wydrukujesz (Drukuj).</p>':''}</div>`,{onClose:()=>setTimeout(()=>URL.revokeObjectURL(url),60000),onMount:el=>{
+      const s=$('#o-share',el);if(s)s.addEventListener('click',async()=>{try{await navigator.share({files:[file],title:name})}catch(e){}});
+    }});
+}
+const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
+async function archivePdf(p,quiet){
+  if(!canSync()){if(!quiet)toast('Archiwum na NAS działa, gdy aplikacja jest otwarta z NAS-a i ma hasło.');return false}
+  try{
+    const blob=await makePdf(p),h=hdr(p);
+    const r=await api('pdf','POST',{folder:[h.city||'Inne',h.code||'Budowa',h.short||'Wykonawca'],nazwa:fileBase(p),dane:await blobB64(blob)});
+    if(r.status===200&&r.j&&r.j.ok){p.arch={at:Date.now(),file:r.j.plik};save();if(!quiet)toast('PDF zapisany w archiwum NAS.');render();return true}
+    toast((r.j&&r.j.message)||'Nie zapisano PDF w archiwum NAS.');
+  }catch(e){console.error(e);toast('Nie zapisano PDF w archiwum NAS (brak połączenia).')}
+  return false;
+}
+
+/* ---------- import of earlier protocols from Excel (.xlsx made from the same template) ---------- */
+async function unzip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder();
+  let e=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error('To nie jest plik .xlsx');
+  const n=dv.getUint16(e+10,true);let o=dv.getUint32(e+16,true);const out={};
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(o,true)!==0x02014b50)break;
+    const method=dv.getUint16(o+10,true),csize=dv.getUint32(o+20,true),nlen=dv.getUint16(o+28,true),xlen=dv.getUint16(o+30,true),clen=dv.getUint16(o+32,true),lho=dv.getUint32(o+42,true);
+    const name=td.decode(u8.subarray(o+46,o+46+nlen));o+=46+nlen+xlen+clen;
+    if(!/\.(xml|rels)$/i.test(name))continue;
+    const ds=lho+30+dv.getUint16(lho+26,true)+dv.getUint16(lho+28,true),raw=u8.subarray(ds,ds+csize);
+    let data;
+    if(method===0)data=raw;
+    else if(method===8)data=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else continue;
+    out[name]=td.decode(data);
+  }
+  return out;
+}
+const xml=s=>new DOMParser().parseFromString(s,'application/xml');
+const tags=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
+async function readXlsx(buf){
+  const z=await unzip(buf);
+  if(!z['xl/workbook.xml'])throw new Error('To nie jest plik Excela .xlsx');
+  const ss=z['xl/sharedStrings.xml']?tags(xml(z['xl/sharedStrings.xml']),'si').map(si=>tags(si,'t').map(t=>t.textContent).join('')):[];
+  const rmap={};tags(xml(z['xl/_rels/workbook.xml.rels']||'<r/>'),'Relationship').forEach(r=>{rmap[r.getAttribute('Id')]=r.getAttribute('Target')});
+  return tags(xml(z['xl/workbook.xml']),'sheet').map(sh=>{
+    const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    let t=(rmap[rid]||'').replace(/^\//,'');if(!t.startsWith('xl/'))t='xl/'+t;
+    const cells={};const src=z[t];if(!src)return cells;
+    tags(xml(src),'c').forEach(c=>{
+      const r=c.getAttribute('r'),ty=c.getAttribute('t'),f=tags(c,'f')[0],v=tags(c,'v')[0];let val=null;
+      if(ty==='s')val=v?ss[+v.textContent]:'';else if(ty==='inlineStr')val=tags(c,'t').map(n=>n.textContent).join('');
+      else if(ty==='str'||ty==='e')val=v?v.textContent:'';else if(v)val=+v.textContent;
+      const fo=f?f.textContent:null;
+      if(val==null&&fo){const mm=fo.match(/^\s*([\d.]+)\s*\*\s*([\d.]+)\s*$/);if(mm)val=+mm[1]*+mm[2]}
+      cells[r]={v:val,f:fo};
+    });
+    return cells;
+  });
+}
+const strip=s=>String(s==null?'':s).replace(/^[\s….:]+|[\s….]+$/g,'').replace(/\s+/g,' ').trim();
+const dateOf=s=>{const m=String(s||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);return m?`${m[3]}-${pad(m[2])}-${pad(m[1])}`:''};
+function parseItem(text,val){
+  const t=String(text||'').trim();
+  const m=t.match(/^(.*):\s*([\d\s.,]+?)\s*([^\d\s*=][^*=]*?)?\s*\*\s*([\d\s.,]+?)\s*zł/i);
+  if(m){const qty=parseNum(m[2]),price=parseNum(m[4]);
+    if(qty!=null&&price!=null&&(val==null||Math.abs(qty*price-val)<0.01))return {id:uid(),name:m[1].trim(),qty,unit:(m[3]||'').trim(),price,amount:null}}
+  return {id:uid(),name:t.replace(/\s*=\s*[\d\s.,]+\s*zł\s*$/i,'').trim(),qty:null,unit:'',price:null,amount:typeof val==='number'?Math.round(val*100)/100:null};
+}
+function parseProtocol(sheets,fname){
+  const [s1,s2]=sheets;if(!s1)throw new Error('Pusty plik');
+  const g=(s,c,r)=>{const x=s&&s[c+r];return x?x.v:null},gs=(s,c,r)=>{const v=g(s,c,r);return v==null?'':String(v)};
+  const rows=Object.keys(s1).map(k=>+k.replace(/^[A-Z]+/,'')),maxR=Math.max(0,...rows);
+  const findA=re=>{for(let r=1;r<=maxR;r++)if(re.test(gs(s1,'A',r)))return r;return 0};
+  const after=(r,re)=>strip(gs(s1,'A',r).replace(re,''));
+  const rNo=findA(/PROTOKÓŁ/i);if(!rNo)throw new Error('To nie wygląda na protokół odbioru robót');
+  const noM=gs(s1,'A',rNo).match(/NR\s*\.*\s*(\d+)/i);
+  const rLp=findA(/^\s*lp\s*$/i),rII=findA(/^\s*II\.?\s*$/),rIII=findA(/^\s*III\.?\s*$/);
+  const per=gs(s1,'A',findA(/w okresie/i)).match(/\d{1,2}\.\d{1,2}\.\d{4}/g)||[];
+  const um=gs(s1,'A',findA(/wg umowy/i)).replace(/^wg umowy nr/i,'').split(/z dnia/i);
+  const out={no:noM?+noM[1]:0,date:dateOf(gs(s1,'A',rNo+1)),from:dateOf(per[0]),to:dateOf(per[1]),
+    address:after(findA(/^Budowa/i),/^Budowa\s*\/adres\/\s*/i),object:after(findA(/^Obiekt/i),/^Obiekt\s*\/symbol\/\s*/i),
+    contractNo:strip(um[0]||''),contractDate:strip(um[1]||''),
+    firm:after(findA(/^1\)\s*Wykonawca/i),/^1\)\s*Wykonawca\s*:?/i),contact:after(findA(/^tel\./i),/^tel\.\s*kontaktowy\s*wykonawcy/i),
+    manager:after(findA(/^2\)/),/^2\)\s*Kierownik budowy\s*:?/i),inspector:after(findA(/^3\)/),/^3\)[^:]*:/),items:[],charges:[],par:'',quality:'',notes:''};
+  if(rLp&&rII)for(let r=rLp+1;r<rII;r++){const b=gs(s1,'B',r).trim(),c=g(s1,'C',r);if(b||typeof c==='number')out.items.push(parseItem(b,typeof c==='number'?c:null))}
+  if(rLp){const q=strip(gs(s1,'D',rLp+1)),n=strip(gs(s1,'E',rLp+1));if(q&&!/^x+$/i.test(q))out.quality=q;if(n&&!/^x+$/i.test(n))out.notes=n}
+  if(rII){const b=gs(s1,'B',rII),c=g(s1,'C',rII),pm=b.match(/§\s*([^\s…]+)/);if(pm&&!/^[.…]+$/.test(pm[1]))out.par=pm[1];
+    const nm=strip(b.split(/umowy\s*:/i)[1]||'');if(nm||typeof c==='number')out.charges.push({name:nm,amount:typeof c==='number'?Math.round(c*100)/100:null})}
+  if(s2){
+    let rH=0;for(const k in s2)if(String(s2[k].v||'').replace(/\s/g,'')==='5(6+7)')rH=+k.replace(/^[A-Z]+/,'');
+    if(rH){const d=rH+1,cv=s2['C'+d];out.rowName=strip(gs(s2,'B',d));
+      out.c6=typeof g(s2,'F',d)==='number'?g(s2,'F',d):0;out.c7=typeof g(s2,'G',d)==='number'?g(s2,'G',d):null;
+      out.c3=cv&&typeof cv.v==='number'&&!(cv.f&&/^=?\s*[A-Z]+\d+\s*$/.test(cv.f.replace(/^=/,'')))?cv.v:null;
+      out.c4=typeof g(s2,'D',d)==='number'?g(s2,'D',d):null;}
+    for(const k in s2)if(/^E\d+$/.test(k)&&/^wstrzym/i.test(String(s2[k].v||''))){const v=g(s2,'G',+k.slice(1));if(typeof v==='number')out.ret=v}
+  }
+  const fm=String(fname||'').match(/_(\d+)_([A-Za-z]{1,3}\d{1,3})_(.+)\.xlsx$/i);
+  out.short=fm?fm[3].replace(/_+/g,' ').trim():titleCase(out.contact);
+  const cm=(out.object+' '+(fm?fm[2]:'')).toUpperCase().match(/\b[A-ZĄĆĘŁŃÓŚŹŻ]{1,3}\d{1,3}\b/g);out.code=fm?fm[2].toUpperCase():(cm?cm[cm.length-1]:'');
+  out.c7items=out.items.reduce((a,it)=>a+itemC(it),0);
+  return out;
+}
+async function importFiles(files){
+  const res=[];
+  for(const f of files){try{const sh=await readXlsx(await f.arrayBuffer());res.push(Object.assign(parseProtocol(sh,f.name),{file:f.name}))}catch(e){res.push({file:f.name,error:e.message||'Nie udało się odczytać pliku'})}}
+  const siteFor=r=>{const s=S.sites.find(x=>x.code&&norm(x.code)===norm(r.code));return s?s.id:''};
+  const siteOpts=sel=>S.settings.cities.map(c=>`<optgroup label="${esc(c)}">${S.sites.filter(s=>s.city===c).map(s=>`<option value="${s.id}"${s.id===sel?' selected':''}>${esc(s.code)} · ${esc(siteTitle(s))}</option>`).join('')}<option value="new:${esc(c)}">+ nowa budowa w: ${esc(c)}</option></optgroup>`).join('');
+  openSheet(`${sheetHead('Import z Excela')}<div class="sh-b gut">
+    ${res.map((r,i)=>r.error?`<div class="imp"><b>${esc(r.file)}</b><p class="warn">${esc(r.error)}</p></div>`:`<div class="imp">
+      <b>Protokół nr ${r.no} · ${esc(dmy(r.date))} · ${esc(r.short)}</b>
+      <span class="hint">${esc(r.firm)} · ${r.items.length} poz. · okres ${zl(ct(r.c7items/100))} · narastająco ${zl(ct(r.c6)+r.c7items)}</span>
+      ${r.c7!=null&&Math.abs(ct(r.c7)-r.c7items)>1?`<p class="warn">Suma pozycji (${zl(r.c7items)}) różni się od kolumny 7 w pliku (${zl(ct(r.c7))}). Sprawdź po imporcie.</p>`:''}
+      <div class="fld"><label for="imp-s${i}">Budowa</label><select class="in" id="imp-s${i}" data-imp="${i}">${siteOpts(siteFor(r))}</select></div></div>`).join('')}
+    <p class="note">Wykonawca zostanie dopasowany po nazwisku albo dodany. Zaimportowane protokoły mają status „wystawiony”. Następny protokół tego wykonawcy dostanie kolejny numer, a w kolumnie 6 kwotę z kolumny 5 ostatniego.</p></div>
+    <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="imp-ok"${res.some(r=>!r.error)?'':' disabled'}>Importuj</button></div>`,{onMount:el=>{
+      $('#imp-ok',el).addEventListener('click',()=>{
+        let n=0,skip=0;
+        const list=res.map((r,i)=>({r,sel:($('#imp-s'+i,el)||{}).value})).filter(x=>!x.r.error).sort((a,b)=>a.r.no-b.r.no);
+        for(const {r,sel} of list){
+          let site=siteById(sel);
+          if(!site){const city=String(sel||'').replace(/^new:/,'')||S.settings.cities[0];site=S.sites.find(s=>s.city===city&&norm(s.code)===norm(r.code))||null;
+            if(!site){site=normSite({city,code:r.code||'?',createdAt:Date.now()});S.sites.push(site)}}
+          if(!site.address)site.address=r.address;if(!site.object)site.object=r.object;if(!site.inspector)site.inspector=r.inspector;
+          let c=consOf(site.id).find(x=>(r.contact&&norm(x.contact)===norm(r.contact))||(r.short&&norm(x.short)===norm(r.short)));
+          if(!c){c=normCon({site:site.id,short:r.short,firm:r.firm,contact:r.contact.replace(/\s+/g,' '),contractNo:r.contractNo,contractDate:r.contractDate,par:r.par,rowName:r.rowName,
+            charges:r.charges.map(x=>({name:x.name,amount:x.amount})),createdAt:Date.now()});S.contractors.push(c)}
+          if(protosOf(c.id).some(p=>+p.no===+r.no)){skip++;continue}
+          const p=normProto({contractor:c.id,no:r.no,date:r.date,from:r.from,to:r.to,items:r.items,charges:r.charges.map(x=>({name:x.name,amount:x.amount})),quality:r.quality,notes:r.notes,createdAt:Date.now(),status:'issued',issuedAt:Date.now(),imported:r.file});
+          CC.clear();const h=hdr(p);
+          p.snap=Object.assign({},h,{address:r.address||h.address,object:r.object||h.object,firm:r.firm,contact:r.contact.replace(/\s+/g,' '),manager:r.manager||h.manager,inspector:r.inspector||h.inspector,
+            contractNo:r.contractNo,contractDate:r.contractDate,par:r.par,rowName:r.rowName||h.rowName});
+          const c7=p.items.reduce((a,it)=>a+itemC(it),0),c5=ct(r.c6)+c7;
+          p.fixed={prev:ct(r.c6),c3:r.c3!=null?ct(r.c3):c5,c4:r.c4!=null?ct(r.c4):null,ret:r.ret!=null?ct(r.ret):0};
+          S.protocols.push(p);n++;
+        }
+        save();closeSheet();render();toast(`Zaimportowano: ${n}`+(skip?` · pominięto (już są): ${skip}`:''));
+      });
+    }});
+}
+
+/* ---------- icons ---------- */
+const ICONS={
+  plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',back:'<path d="M15 18l-6-6 6-6"/>',
+  doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  build:'<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-5h6v5M9 11h.01M15 11h.01"/>',
+  archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+  pdf:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  share:'<path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12"/>',
+  down:'<path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>',
+  up:'<path d="M12 21V9M7.5 13.5 12 9l4.5 4.5"/><path d="M5 3h14"/>',nas:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 17h.01"/>',
+  play:'<path d="M7 5v14l11-7z"/>'
+};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* ---------- sheet + toast ---------- */
+let sheetOnClose=null,sheetCleanup=null;
+function sheetHead(t){return `<div class="sh-h gut"><h2>${t}</h2><button class="ib" data-act="sheet-close" aria-label="Zamknij">${ic('x')}</button></div>`}
+function openSheet(html,{onMount,onClose,full}={}){
+  closeSheet();
+  const w=document.createElement('div');w.className='sheet-wrap';
+  w.innerHTML=`<div class="sheet-back" data-act="sheet-close"></div><div class="sheet${full?' full':''}" role="dialog" aria-modal="true">${html}</div>`;
+  $('#sheet-root').appendChild(w);document.body.classList.add('locked');sheetOnClose=onClose||null;
+  if(onMount)onMount($('.sheet',w));
+  requestAnimationFrame(()=>w.classList.add('in'));
+  const f=$('.sheet input:not([type=file]):not([type=checkbox]),.sheet select',w);if(f&&matchMedia('(pointer:fine)').matches)f.focus();
+}
+function closeSheet(){const w=$('.sheet-wrap');if(!w)return;w.remove();document.body.classList.remove('locked');
+  const f=sheetOnClose;sheetOnClose=null;if(f)f();if(sheetCleanup){sheetCleanup();sheetCleanup=null}
+  setTimeout(flushPending,0)}
+let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3000)}
+
+/* ---------- routing ---------- */
+function parseHash(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(h==='archiwum')return{v:'archive'};if(h==='ustawienia')return{v:'settings'};
+  if(h.startsWith('b-')&&siteById(h.slice(2)))return{v:'site',id:h.slice(2)};
+  if(h.startsWith('p-')&&protoById(h.slice(2)))return{v:'proto',id:h.slice(2)};
+  return{v:'board'};
+}
+function topBar(title,back){
+  return `<header class="top gut"><div class="top-in">
+    ${back?`<a class="ib" href="${back}" aria-label="Wstecz">${ic('back')}</a>`:''}
+    <div class="top-t">${back?'':'<img src="icon-192.png" alt="">'}<div><h1>${title}</h1><p data-sync></p></div></div>
+    <a class="ib" href="#ustawienia" aria-label="Ustawienia">${ic('gear')}</a></div></header>`;
+}
+let lastRender='';
+function render(){
+  CC.clear();const r=parseHash(),app=$('#app');
+  const key=r.v+(r.id||'');
+  const y=key===lastRender?window.scrollY:0;lastRender=key;
+  if(r.v==='board')app.innerHTML=viewBoard();
+  else if(r.v==='archive')app.innerHTML=viewArchive();
+  else if(r.v==='settings')app.innerHTML=viewSettings();
+  else if(r.v==='site')app.innerHTML=viewSite(siteById(r.id));
+  else if(r.v==='proto')app.innerHTML=viewProto(protoById(r.id));
+  if(y)window.scrollTo(0,y);
+  paintSync();
+}
+
+/* ---------- views: board ---------- */
+const statusPill=p=>p.status==='issued'?`<span class="pill issued">wystawiony</span>`:`<span class="pill draft">szkic</span>`;
+function toolbar(active){
+  return `<div class="bar"><nav class="tabs"><a class="tab" href="#"${active==='board'?' aria-current="page"':''}>${ic('build')}Budowy</a><a class="tab" href="#archiwum"${active==='archive'?' aria-current="page"':''}>${ic('archive')}Archiwum</a></nav>
+    <span class="spacer"></span><button class="btn" data-act="site-new">${ic('plus')}Nowa budowa</button><button class="btn pri" data-act="proto-pick">${ic('doc')}Nowy protokół</button></div>`;
+}
+function conBlock(c){
+  const L=protosOf(c.id),last=L.filter(p=>p.status==='issued').pop(),draft=L.filter(p=>p.status!=='issued').pop();
+  const shown=L.slice(-2).reverse();
+  const meta=last?`Ostatni protokół nr ${esc(last.no)} · ${dmy(last.date)} · do wypłaty ${zl(calc(last).pay)} · razem ${plural(L.length,'protokół','protokoły','protokołów')}`
+    :(c.startNo?`Przed aplikacją: ${c.startNo} protokołów, narastająco ${zl(ct(c.startCum))}`:'Jeszcze bez protokołów');
+  return `<div class="con"><div class="con-h"><b>${esc(conName(c))}</b><small>${esc(c.firm)}</small></div><p class="con-m">${meta}</p>
+    ${shown.length?`<div class="pchips">${shown.map(p=>`<a class="pchip" href="#p-${p.id}"><span class="n">nr ${esc(p.no)}</span><span class="d">${dm(p.date)||'—'}</span>${p.status==='issued'?'':statusPill(p)}<span class="a">${zl(calc(p).pay)}</span></a>`).join('')}</div>`:''}
+    <div class="row">${draft?`<a class="btn sm pri" href="#p-${draft.id}">${ic('edit')}Dokończ protokół nr ${esc(draft.no)}</a>`:`<button class="btn sm pri" data-act="proto-new" data-c="${c.id}">${ic('plus')}Nowy protokół nr ${nextNo(c)}</button>`}</div></div>`;
+}
+function plural(n,a,b,c){const x=n%10,y=n%100;return n+' '+(n===1?a:(x>=2&&x<=4&&(y<12||y>14))?b:c)}
+function siteCard(s){
+  const C=consOf(s.id).filter(c=>c.active!==false);
+  return `<article class="site${s.active?'':' done'}"><a class="site-h" href="#b-${s.id}"><span class="code">${esc(s.code||'?')}</span><div><h3>${esc(siteTitle(s))}</h3><p>${s.object?'Obiekt: '+esc(s.object):'Uzupełnij adres i obiekt (ołówek niżej)'}</p></div></a>
+    ${C.length?C.map(conBlock).join(''):`<p class="hint">Brak wykonawców. Dodaj pierwszego albo zaimportuj protokół z Excela (Ustawienia).</p>`}
+    <div class="site-f"><a class="btn sm" href="#b-${s.id}">${ic('doc')}Protokoły budowy</a><button class="btn sm" data-act="con-new" data-s="${s.id}">${ic('plus')}Wykonawca</button>
+    <span class="spacer"></span><span class="ibs"><button class="ib" data-act="site-edit" data-s="${s.id}" aria-label="Edytuj budowę" title="Edytuj budowę">${ic('edit')}</button><button class="ib" data-act="site-done" data-s="${s.id}" aria-label="Zakończ budowę" title="Zakończ budowę (do archiwum)">${ic('archive')}</button></span></div></article>`;
+}
+function monthPay(filter){const m=today().slice(0,7);return S.protocols.filter(p=>p.date&&p.date.slice(0,7)===m&&filter(p)).reduce((a,p)=>a+calc(p).pay,0)}
+function viewBoard(){
+  const drafts=S.protocols.filter(p=>p.status!=='issued');
+  const mon=MONTHS[new Date().getMonth()];
+  return topBar('Protokoły odbioru robót')+`<main class="main gut">${toolbar('board')}
+    ${drafts.length?`<div class="drafts"><span class="lbl">W przygotowaniu</span>${drafts.map(p=>{const h=hdr(p);return `<a class="draft" href="#p-${p.id}">${ic('edit')}<b>${esc(h.code)} · nr ${esc(p.no)}</b> ${esc(h.short)}</a>`}).join('')}</div>`:''}
+    <div class="cities">${S.settings.cities.map(city=>{
+      const sites=S.sites.filter(s=>s.city===city&&s.active);
+      const mp=monthPay(p=>{const s=siteOfProto(p);return s&&s.city===city});
+      return `<section class="city"><div class="city-h"><h2>${esc(city)}</h2><span>${plural(sites.length,'budowa','budowy','budów')}</span><span class="spacer"></span>${mp?`<span title="Do wypłaty z protokołów z tego miesiąca">${mon}: <b>${zl(mp)}</b></span>`:''}</div>
+        ${sites.map(siteCard).join('')}<button class="city-add" data-act="site-new" data-city="${esc(city)}">${ic('plus')}Budowa w: ${esc(city)}</button></section>`}).join('')}</div></main>`;
+}
+
+/* ---------- views: archive ---------- */
+let archQ='',archCity='';
+function archRows(){
+  const q=norm(archQ);
+  return S.protocols.filter(p=>{const h=hdr(p);if(archCity&&h.city!==archCity)return false;if(!q)return true;
+    return norm([h.code,h.short,h.firm,h.address,'nr '+p.no,dmy(p.date),p.items.map(i=>i.name).join(' ')].join(' ')).includes(q)})
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||((b.createdAt||0)-(a.createdAt||0)));
+}
+function protoRow(p,withSite){
+  const h=hdr(p),k=calc(p);
+  return `<a class="prow" href="#p-${p.id}"><span class="n">nr ${esc(p.no)}</span><span class="m"><b>${withSite?esc(h.code)+' · ':''}${esc(h.short)}</b> ${statusPill(p)}${p.arch?' <span class="pill arch">NAS</span>':''}<span>${dmy(p.date)||'bez daty'}${p.from||p.to?' · okres '+dm(p.from)+'–'+dmy(p.to):''}</span></span>
+    <span class="a">${zl(k.pay)}<small>narastająco ${zl(k.c5)}</small></span></a>`;
+}
+function viewArchive(){
+  const done=S.sites.filter(s=>!s.active),L=archRows();
+  return topBar('Protokoły odbioru robót')+`<main class="main gut">${toolbar('archive')}
+    ${done.length?`<section class="card"><h2>Zakończone budowy</h2><div class="plist">${done.map(s=>`<div class="prow" style="grid-template-columns:auto 1fr auto"><span class="code">${esc(s.code)}</span><span class="m"><b>${esc(siteTitle(s))}</b><span>${esc(s.city)} · ${plural(consOf(s.id).length,'wykonawca','wykonawców','wykonawców')} · ${plural(S.protocols.filter(p=>{const c=conById(p.contractor);return c&&c.site===s.id}).length,'protokół','protokoły','protokołów')}</span></span>
+      <span class="row"><a class="btn sm" href="#b-${s.id}">Otwórz</a><button class="btn sm" data-act="site-resume" data-s="${s.id}">${ic('play')}Wznów</button></span></div>`).join('')}</div></section>`:''}
+    <section class="card"><div class="card-h"><h2>Wszystkie protokoły</h2><span class="hint">${L.length}</span></div>
+      <div class="filters"><input class="in" type="search" id="arch-q" placeholder="Szukaj: nazwisko, budowa, numer, robota…" value="${esc(archQ)}">
+      <select class="in" id="arch-city" style="flex:0 1 200px"><option value="">Wszystkie miasta</option>${S.settings.cities.map(c=>`<option${c===archCity?' selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="plist" id="arch-list">${L.map(p=>protoRow(p,true)).join('')||'<p class="hint">Brak protokołów.</p>'}</div></section></main>`;
+}
+
+/* ---------- views: site ---------- */
+function viewSite(s){
+  const C=consOf(s.id);
+  const all=S.protocols.filter(p=>C.some(c=>c.id===p.contractor));
+  const cum=C.reduce((a,c)=>{const L=protosOf(c.id);return a+(L.length?calc(L[L.length-1]).c5:ct(c.startCum))},0);
+  return topBar(esc(s.code)+' · '+esc(s.city),'#')+`<main class="main narrow gut">
+    <section class="card"><div class="site-h"><span class="code">${esc(s.code)}</span><div style="flex:1;min-width:0"><h3 style="font-size:21px">${esc(siteTitle(s))}</h3><p>${s.object?'Obiekt: '+esc(s.object):''}</p></div>
+      <button class="ib" data-act="site-edit" data-s="${s.id}" aria-label="Edytuj budowę">${ic('edit')}</button></div>
+      <dl class="kv"><dt>Kierownik budowy</dt><dd>${esc(s.manager||S.settings.manager)}</dd><dt>Inspektor nadzoru</dt><dd>${esc(s.inspector)||'—'}</dd>
+      <dt>Protokoły</dt><dd>${all.length}</dd><dt>Narastająco (wszyscy)</dt><dd>${zl(cum)}</dd></dl>
+      ${s.active?'':`<p class="note">Budowa zakończona. <button class="btn sm" data-act="site-resume" data-s="${s.id}">${ic('play')}Wznów</button></p>`}
+      <div class="row"><button class="btn pri" data-act="con-new" data-s="${s.id}">${ic('plus')}Wykonawca</button></div></section>
+    ${C.map(c=>{const L=protosOf(c.id).slice().reverse(),draft=L.find(p=>p.status!=='issued');
+      return `<section class="card"><div class="card-h"><h2>${esc(conName(c))}</h2><button class="ib" data-act="con-edit" data-c="${c.id}" aria-label="Edytuj wykonawcę">${ic('edit')}</button></div>
+        <p class="hint" style="margin-top:-8px">${esc(c.firm)}${c.contractNo?' · umowa nr '+esc(c.contractNo):''}${c.retPct?' · kaucja '+num(c.retPct)+'%':''}</p>
+        <div class="row">${draft?`<a class="btn pri sm" href="#p-${draft.id}">${ic('edit')}Dokończ protokół nr ${esc(draft.no)}</a>`:`<button class="btn pri sm" data-act="proto-new" data-c="${c.id}">${ic('plus')}Nowy protokół nr ${nextNo(c)}</button>`}</div>
+        <div class="plist">${L.map(p=>protoRow(p,false)).join('')||'<p class="hint">Brak protokołów.</p>'}</div></section>`}).join('')}
+  </main>`;
+}
+
+/* ---------- views: protocol ---------- */
+function itemHints(p){
+  // names used before by this contractor (then on this site), with their last unit and price
+  const c=conById(p.contractor),map=new Map();
+  const add=L=>{for(const q of L)for(const it of q.items)if(it.name&&!map.has(norm(it.name)))map.set(norm(it.name),it)};
+  const own=protosOf(p.contractor).filter(q=>q!==p).reverse();add(own);
+  if(c)add(S.protocols.filter(q=>q!==p&&q.contractor!==p.contractor&&(conById(q.contractor)||{}).site===c.site));
+  return map;
+}
+function itemRow(it,i,lock){
+  const dis=lock?' disabled':'',hasQP=it.qty!=null&&it.price!=null;
+  return `<div class="it" data-row="${it.id}"><span class="no">${i+1}.</span>
+    <input class="in nm" list="dl-items" data-it="${it.id}" data-k="name" value="${esc(it.name)}" placeholder="Rodzaj robót"${dis}>
+    <input class="in q num" inputmode="decimal" data-it="${it.id}" data-k="qty" value="${esc(num(it.qty))}" placeholder="ilość"${dis}>
+    <input class="in u" list="dl-units" data-it="${it.id}" data-k="unit" value="${esc(it.unit)}" placeholder="jedn."${dis}>
+    <input class="in p num" inputmode="decimal" data-it="${it.id}" data-k="price" value="${esc(num(it.price))}" placeholder="cena zł"${dis}>
+    <input class="in am num" inputmode="decimal" data-it="${it.id}" data-k="amount" value="${esc(hasQP?num(itemC(it)/100):num(it.amount))}" placeholder="kwota zł"${hasQP||lock?' readonly':''}${dis} title="${hasQP?'Ilość × cena':'Kwota ryczałtowa (bez ilości i ceny)'}">
+    ${lock?'<span class="dl"></span>':`<button class="ib dng dl" data-act="item-del" data-it="${it.id}" aria-label="Usuń pozycję">${ic('trash')}</button>`}</div>`;
+}
+function calcBox(p,k,key,label,val,auto,lock){
+  const ov=p.over&&p.over[key]!=null;
+  return `<div class="cbox"><span class="k">${label}</span>${lock?`<span class="v">${val==null?'—':zl(val)}</span>`:
+    `<input class="in" inputmode="decimal" data-ov="${key}" value="${ov?esc(zlIn(p.over[key])):''}" placeholder="${val==null?'—':esc(zl(auto))}">
+    <span class="auto">${ov?'wpisane ręcznie · wyczyść = auto':'auto: '+(auto==null?'—':zl(auto))}</span>`}</div>`;
+}
+function calcHtml(p){
+  const k=calc(p),lock=p.status==='issued',saved=p.over||{};
+  // automatic values (without the manual override of this field)
+  const tmp=Object.assign({},p,{over:{}});CC.delete(p.id);const a=calc(tmp);CC.delete(p.id);calc(p);
+  const prevP=prevProto(p);
+  return `<div class="calc">
+    <div class="cbox"><span class="k">Kol. 7 · wartość robót w okresie</span><span class="v" data-c="c7">${zl(k.c7)}</span></div>
+    ${calcBox(p,k,'prev',`Kol. 6 · wg ostatniego protokołu${prevP?` (nr ${esc(prevP.no)})`:''}`,k.c6,a.c6,lock)}
+    <div class="cbox"><span class="k">Kol. 5 · od początku budowy (6+7)</span><span class="v" data-c="c5">${zl(k.c5)}</span></div>
+    ${calcBox(p,k,'c3','Kol. 3 · wg umowy 100%',k.c3,a.c3,lock)}
+    ${calcBox(p,k,'c4','Kol. 4 · bez kwoty gwarancyjnej',k.c4,a.c4,lock)}
+    ${calcBox(p,k,'ret','Wstrzymania',k.ret,a.ret,lock)}
+    <div class="cbox"><span class="k">Obciążenia (poz. II)</span><span class="v" data-c="ch">${zl(k.ch)||'0 zł'}</span></div>
+    <div class="cbox"><span class="k">Razem str. 1 (poz. III)</span><span class="v" data-c="total">${zl(k.total)}</span></div>
+    <div class="cbox big"><span class="k">Do wypłaty netto</span><span class="v" data-c="pay">${zl(k.pay)}</span></div></div>
+    ${!lock&&saved.prev==null&&!prevP&&!(conById(p.contractor)||{}).startNo&&+p.no>1?`<p class="warn">To protokół nr ${esc(p.no)}, a w aplikacji nie ma poprzedniego. Wpisz kolumnę 6 (kwota z kolumny 5 ostatniego protokołu) albo uzupełnij „Start” u wykonawcy.</p>`:''}`;
+}
+function viewProto(p){
+  const h=hdr(p),c=conById(p.contractor),s=c&&siteById(c.site),lock=p.status==='issued';
+  const dis=lock?' disabled':'';
+  const hints=itemHints(p);
+  const prevP=prevProto(p);
+  return topBar(`Protokół nr ${esc(p.no)} · ${esc(h.code)}`,s?'#b-'+s.id:'#')+`<main class="main narrow gut">
+    <datalist id="dl-items">${[...hints.values()].map(it=>`<option value="${esc(it.name)}">${it.price!=null?esc(num(it.price)+' zł/'+(it.unit||'')):''}</option>`).join('')}</datalist>
+    <div class="ph"><div><h2>${esc(h.short)} · nr ${esc(p.no)}</h2><p>${esc(h.firm)} · ${esc(h.code)} ${esc(h.address)}</p></div>${statusPill(p)}</div>
+    ${lock?`<div class="lockbar">${ic('lock')}<span>Wystawiony ${p.issuedAt?new Date(p.issuedAt).toLocaleDateString('pl-PL'):''}${p.imported?' (import z Excela)':''}${p.arch?' · PDF w archiwum NAS':''}. Dane są zamrożone.</span><button class="btn sm" data-act="proto-unlock" data-p="${p.id}">Odblokuj do poprawki</button></div>`:''}
+    <section class="card"><div class="grid4">
+      <div class="fld"><label for="f-no">Numer</label><input class="in" id="f-no" inputmode="numeric" data-pf="no" value="${esc(p.no)}"${dis}></div>
+      <div class="fld"><label for="f-date">Z dnia</label><input class="in" type="date" id="f-date" data-pf="date" value="${esc(p.date)}"${dis}></div>
+      <div class="fld"><label for="f-from">Roboty od dnia</label><input class="in" type="date" id="f-from" data-pf="from" value="${esc(p.from)}"${dis}></div>
+      <div class="fld"><label for="f-to">do dnia</label><input class="in" type="date" id="f-to" data-pf="to" value="${esc(p.to)}"${dis}></div></div></section>
+    <section class="card"><div class="card-h"><h2>I. Roboty</h2>${!lock&&prevP&&prevP.items.length?`<button class="btn sm" data-act="items-copy" data-p="${p.id}">${ic('copy')}Pozycje z nr ${esc(prevP.no)}</button>`:''}</div>
+      <div class="it it-h"><span></span><span>Rodzaj robót</span><span>Ilość</span><span>Jedn.</span><span>Cena</span><span>Kwota</span><span></span></div>
+      <div class="items" id="items">${p.items.map((it,i)=>itemRow(it,i,lock)).join('')}</div>
+      ${lock?'':`<div class="row"><button class="btn sm" data-act="item-add" data-p="${p.id}">${ic('plus')}Pozycja</button><span class="hint">Ilość × cena albo sama kwota (ryczałt). Podpowiedzi z poprzednich protokołów.</span></div>`}</section>
+    <section class="card"><div class="card-h"><h2>II. Obciążenia</h2><span class="hint">§ ${esc(h.par||'…')} umowy</span></div>
+      <div class="items" id="charges">${p.charges.map((x,i)=>`<div class="chg"><input class="in" data-ch="${i}" data-k="name" value="${esc(x.name)}" placeholder="np. Prąd, Toi-Toi"${dis}>
+        <input class="in num" inputmode="decimal" data-ch="${i}" data-k="amount" value="${esc(num(x.amount))}" placeholder="kwota zł" style="text-align:right"${dis}>
+        ${lock?'<span></span>':`<button class="ib dng" data-act="chg-del" data-i="${i}" aria-label="Usuń">${ic('trash')}</button>`}</div>`).join('')}</div>
+      ${lock?'':`<div class="row"><button class="btn sm" data-act="chg-add" data-p="${p.id}">${ic('plus')}Obciążenie</button></div>`}</section>
+    <section class="card"><h2>Rozliczenie (strona 2)</h2><div id="calc">${calcHtml(p)}</div></section>
+    <section class="card"><div class="grid2"><div class="fld"><label for="f-q">Jakość wykonanych robót</label><input class="in" id="f-q" data-pf="quality" value="${esc(p.quality)}" placeholder="np. dobra"${dis}></div>
+      <div class="fld"><label for="f-n">Uwagi stron</label><input class="in" id="f-n" data-pf="notes" value="${esc(p.notes)}"${dis}></div></div></section>
+    <div class="actions"><button class="btn" data-act="preview" data-p="${p.id}">${ic('eye')}Podgląd</button><button class="btn" data-act="pdf" data-p="${p.id}">${ic('pdf')}PDF</button><button class="btn" data-act="print" data-p="${p.id}">${ic('print')}Drukuj</button>
+      ${lock?(canSync()?`<button class="btn" data-act="proto-arch" data-p="${p.id}">${ic('nas')}${p.arch?'Wyślij ponownie do archiwum':'Zapisz PDF w archiwum NAS'}</button>`:''):`<span class="spacer"></span><button class="btn danger" data-act="proto-del" data-p="${p.id}">${ic('trash')}Usuń szkic</button><button class="btn ok" data-act="proto-issue" data-p="${p.id}">${ic('check')}Wystaw</button>`}</div>
+  </main>`;
+}
+function paintCalc(p){
+  CC.clear();const k=calc(p);
+  const box=$('#calc');if(!box)return;
+  // repaint only read-only values while typing in override fields, to keep focus
+  if(typing()&&document.activeElement.dataset.ov){for(const key of ['c7','c5','ch','total','pay']){const el=$(`[data-c="${key}"]`,box);if(el)el.textContent=key==='ch'?(zl(k.ch)||'0 zł'):zl(k[key])}return}
+  box.innerHTML=calcHtml(p);
+}
+
+/* ---------- views: settings ---------- */
+function viewSettings(){
+  const st=S.settings;
+  return topBar('Ustawienia','#')+`<main class="main narrow gut">
+    <section class="card"><h2>Serwer NAS</h2>
+      <p class="hint" data-sync></p><p class="warn" id="sync-msg" hidden></p>
+      ${!Sync.avail?`<p class="note">Aplikacja jest otwarta bez serwera, więc dane są tylko na tym urządzeniu. Po instalacji na NAS-ie (INSTALACJA.md) telefon i komputer mają te same dane, a wystawione protokoły trafiają jako PDF do archiwum w folderach Miasto / Budowa / Wykonawca.</p>`:
+      !Sync.hasPass?`<p class="note">Pierwsze uruchomienie na NAS-ie: ustal hasło (co najmniej 6 znaków). Wpiszesz je raz na każdym urządzeniu.</p>
+        <div class="grid2"><div class="fld"><label for="np1">Nowe hasło</label><input class="in" type="password" id="np1" autocomplete="new-password"></div><div class="fld"><label for="np2">Powtórz</label><input class="in" type="password" id="np2" autocomplete="new-password"></div></div>
+        <div class="row"><button class="btn pri" data-act="pass-set">Ustal hasło</button></div>`:
+      `<div class="fld"><label for="s-key">Hasło do serwera</label><input class="in" type="password" id="s-key" value="${esc(Sync.key)}" autocomplete="current-password"></div>
+        <div class="row"><button class="btn pri" data-act="sync-key">Zapisz i połącz</button><button class="btn" data-act="sync-now">Synchronizuj teraz</button></div>
+        ${Sync.key&&Sync.state==='ok'?`<details><summary class="hint" style="cursor:pointer">Zmień hasło</summary><div class="grid2" style="margin-top:10px"><div class="fld"><label for="np1">Nowe hasło</label><input class="in" type="password" id="np1" autocomplete="new-password"></div><div class="fld"><label for="np2">Powtórz</label><input class="in" type="password" id="np2" autocomplete="new-password"></div></div><div class="row" style="margin-top:10px"><button class="btn" data-act="pass-change">Zmień hasło</button></div></details>`:''}`}
+    </section>
+    <section class="card"><h2>Dane do protokołów</h2>
+      <div class="fld"><label for="s-man">Kierownik budowy (domyślnie)</label><input class="in" id="s-man" data-set="manager" value="${esc(st.manager)}"></div>
+      <div class="fld"><span class="lbl">Miasta na tablicy (kolejność kolumn)</span>${st.cities.map((c,i)=>`<div class="row" style="flex-wrap:nowrap"><input class="in" data-city="${i}" value="${esc(c)}">
+        <button class="ib" data-act="city-up" data-i="${i}" aria-label="Wyżej"${i?'':' disabled'}>${ic('up')}</button><button class="ib dng" data-act="city-del" data-i="${i}" aria-label="Usuń miasto">${ic('trash')}</button></div>`).join('')}
+        <div class="row"><button class="btn sm" data-act="city-add">${ic('plus')}Miasto</button></div></div></section>
+    <section class="card"><h2>Import protokołów z Excela</h2>
+      <p class="hint">Wybierz pliki .xlsx z protokołami zrobionymi na dotychczasowym druku (można kilka naraz). Aplikacja odczyta budowę, wykonawcę, numer, daty, pozycje, obciążenia i kwoty. Wystarczy ostatni protokół każdego wykonawcy, żeby kolejny miał dobry numer i kolumnę 6. Starych plików .xls nie odczyta: otwórz je w Excelu i zapisz jako .xlsx.</p>
+      <label class="btn" style="align-self:flex-start">${ic('up')}Wybierz pliki .xlsx<input type="file" id="imp-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden></label></section>
+    <section class="card"><h2>Kopia zapasowa</h2><p class="hint">Cała baza do jednego pliku .json${Sync.avail?'. Na NAS-ie kopia robi się też sama co dzień (30 dni).':'.'}</p>
+      <div class="row"><button class="btn" data-act="backup">${ic('down')}Zapisz kopię</button><label class="btn">${ic('up')}Wczytaj kopię<input type="file" id="restore" accept=".json,application/json" hidden></label></div></section>
+  </main>`;
+}
+
+/* ---------- sheets: site, contractor, pick ---------- */
+function siteSheet(s,city){
+  const isNew=!s;s=s||normSite({city:city||S.settings.cities[0]});
+  openSheet(`${sheetHead(isNew?'Nowa budowa':'Budowa '+esc(s.code))}<div class="sh-b gut">
+    <div class="grid2"><div class="fld"><label for="e-city">Miasto</label><select class="in" id="e-city">${S.settings.cities.map(c=>`<option${c===s.city?' selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="fld"><label for="e-code">Symbol budowy</label><input class="in" id="e-code" value="${esc(s.code)}" placeholder="np. B6" autocapitalize="characters"></div></div>
+    <div class="fld"><label for="e-adr">Budowa /adres/</label><input class="in" id="e-adr" value="${esc(s.address)}" placeholder="np. SŁUPSK NOWE MIASTO"></div>
+    <div class="fld"><label for="e-obj">Obiekt /symbol/</label><input class="in" id="e-obj" value="${esc(s.object)}" placeholder="np. BUDYNEK WIELORODZINNY B6"></div>
+    <div class="grid2"><div class="fld"><label for="e-man">Kierownik budowy</label><input class="in" id="e-man" value="${esc(s.manager)}" placeholder="${esc(S.settings.manager)}"></div>
+      <div class="fld"><label for="e-ins">Inspektor nadzoru inwestorskiego</label><input class="in" id="e-ins" value="${esc(s.inspector)}"></div></div>
+    <p class="hint">Na druku tekst jest taki, jak go wpiszesz (w dotychczasowych protokołach wielkimi literami). Zmiany nie ruszają już wystawionych protokołów.</p>
+    ${isNew?'':`<div class="row"><button class="btn" data-act="${s.active?'site-done':'site-resume'}" data-s="${s.id}">${ic(s.active?'archive':'play')}${s.active?'Zakończ budowę':'Wznów budowę'}</button>
+      ${consOf(s.id).length?'':`<button class="btn danger" id="e-del">${ic('trash')}Usuń</button>`}</div>`}</div>
+    <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="e-ok">Zapisz</button></div>`,{onMount:el=>{
+      $('#e-ok',el).addEventListener('click',()=>{
+        const code=$('#e-code',el).value.trim();if(!code){toast('Wpisz symbol budowy, np. B6.');return}
+        Object.assign(s,{city:$('#e-city',el).value,code,address:$('#e-adr',el).value.trim(),object:$('#e-obj',el).value.trim(),manager:$('#e-man',el).value.trim(),inspector:$('#e-ins',el).value.trim()});
+        if(isNew){s.createdAt=Date.now();S.sites.push(s)}save();closeSheet();render();
+      });
+      const d=$('#e-del',el);if(d)d.addEventListener('click',()=>{if(d.dataset.armed){S.sites=S.sites.filter(x=>x!==s);save();closeSheet();location.hash='';render();toast('Usunięto budowę.')}else{d.dataset.armed=1;d.textContent='Na pewno? Dotknij jeszcze raz'}});
+    }});
+}
+function chargesEditor(list){return list.map((x,i)=>`<div class="chg" data-ci="${i}"><input class="in" data-k="name" value="${esc(x.name)}" placeholder="np. Prąd, Toi-Toi"><input class="in" inputmode="decimal" data-k="amount" value="${esc(num(x.amount))}" placeholder="kwota zł" style="text-align:right"><button class="ib dng" data-cdel="${i}" aria-label="Usuń">${ic('trash')}</button></div>`).join('')}
+function conSheet(c,siteId){
+  const isNew=!c;c=c||normCon({site:siteId,charges:[{name:'Prąd, Toi-Toi',amount:null}]});
+  const s=siteById(c.site)||{};let charges=clone(c.charges||[]);
+  const has=protosOf(c.id).length;
+  openSheet(`${sheetHead(isNew?'Nowy wykonawca · '+esc(s.code||''):esc(conName(c)))}<div class="sh-b gut">
+    <div class="fld"><label for="w-short">Nazwa na tablicy i w nazwie pliku</label><input class="in" id="w-short" value="${esc(c.short)}" placeholder="np. Piotr Gnatowski albo Raven"></div>
+    <div class="fld"><label for="w-firm">1) Wykonawca (firma)</label><input class="in" id="w-firm" value="${esc(c.firm)}" placeholder="np. USŁUGI REMONTOWO-BUDOWLANE"></div>
+    <div class="fld"><label for="w-con">tel. Kontaktowy Wykonawcy (osoba / telefon)</label><input class="in" id="w-con" value="${esc(c.contact)}" placeholder="np. PIOTR GNATOWSKI"></div>
+    <div class="grid2"><div class="fld"><label for="w-un">Umowa nr</label><input class="in" id="w-un" value="${esc(c.contractNo)}"></div><div class="fld"><label for="w-ud">z dnia</label><input class="in" id="w-ud" value="${esc(c.contractDate)}" placeholder="dd.mm.rrrr"></div></div>
+    <div class="grid2"><div class="fld"><label for="w-par">§ umowy (obciążenia)</label><input class="in" id="w-par" value="${esc(c.par)}"></div>
+      <div class="fld"><label for="w-row">Rodzaj robót w zestawieniu (str. 2)</label><input class="in" id="w-row" value="${esc(c.rowName)}" placeholder="Roboty budowlano - montażowe ${esc(s.code||'')}"></div></div>
+    <div class="grid2"><div class="fld"><label for="w-ret">Kaucja gwarancyjna %</label><input class="in" id="w-ret" inputmode="decimal" value="${esc(c.retPct?num(c.retPct):'')}" placeholder="brak"></div>
+      <div class="fld"><label for="w-cv">Wartość umowy (kol. 3)</label><input class="in" id="w-cv" inputmode="decimal" value="${esc(num(c.contractValue))}" placeholder="puste = jak kol. 5"></div></div>
+    <p class="hint">Kaucja: wstrzymanie = % kolumny 7, kolumna 4 = kolumna 3 bez tego %. Bez kaucji kolumna 3 = kolumna 5, jak w dotychczasowych protokołach.</p>
+    <div class="fld"><span class="lbl">Obciążenia wpisywane do każdego nowego protokołu</span><div class="items" id="w-ch">${chargesEditor(charges)}</div><div class="row"><button class="btn sm" id="w-chadd">${ic('plus')}Obciążenie</button></div></div>
+    <div class="fld"><span class="lbl">Start (protokoły zrobione przed aplikacją)</span><div class="grid2"><div class="fld"><label for="w-sn">Ostatni numer</label><input class="in" id="w-sn" inputmode="numeric" value="${c.startNo||''}" placeholder="0"></div>
+      <div class="fld"><label for="w-sc">Jego kolumna 5 (narastająco)</label><input class="in" id="w-sc" inputmode="decimal" value="${esc(num(c.startCum||null))}" placeholder="0"></div></div>
+      <p class="hint">Np. ostatni w Excelu był nr 4 z kolumną 5 = 129 745 zł: pierwszy protokół w aplikacji dostanie nr 5, a w kolumnie 6 kwotę 129 745 zł. Zamiast tego możesz też zaimportować ostatni protokół z Excela.</p></div>
+    ${!isNew&&!has?`<div class="row"><button class="btn danger" id="w-del">${ic('trash')}Usuń wykonawcę</button></div>`:''}</div>
+    <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="w-ok">Zapisz</button></div>`,{onMount:el=>{
+      const box=$('#w-ch',el);
+      const readCh=()=>{charges=$$('.chg',box).map(r=>({name:$('[data-k=name]',r).value.trim(),amount:parseNum($('[data-k=amount]',r).value)}))};
+      $('#w-chadd',el).addEventListener('click',()=>{readCh();charges.push({name:'',amount:null});box.innerHTML=chargesEditor(charges)});
+      box.addEventListener('click',e=>{const b=e.target.closest('[data-cdel]');if(!b)return;readCh();charges.splice(+b.dataset.cdel,1);box.innerHTML=chargesEditor(charges)});
+      $('#w-ok',el).addEventListener('click',()=>{
+        readCh();const v=id=>$(id,el).value.trim();
+        if(!v('#w-short')&&!v('#w-con')&&!v('#w-firm')){toast('Wpisz nazwę wykonawcy.');return}
+        Object.assign(c,{short:v('#w-short')||titleCase(v('#w-con'))||v('#w-firm'),firm:v('#w-firm'),contact:v('#w-con'),contractNo:v('#w-un'),contractDate:v('#w-ud'),par:v('#w-par'),rowName:v('#w-row'),
+          retPct:Math.max(0,Math.min(100,parseNum(v('#w-ret'))||0)),contractValue:parseNum(v('#w-cv')),charges:charges.filter(x=>x.name||x.amount!=null),
+          startNo:Math.max(0,parseInt(v('#w-sn'),10)||0),startCum:parseNum(v('#w-sc'))||0});
+        if(isNew){c.createdAt=Date.now();S.contractors.push(c)}save();closeSheet();render();
+      });
+      const d=$('#w-del',el);if(d)d.addEventListener('click',()=>{if(d.dataset.armed){S.contractors=S.contractors.filter(x=>x!==c);save();closeSheet();render();toast('Usunięto wykonawcę.')}else{d.dataset.armed=1;d.textContent='Na pewno? Dotknij jeszcze raz'}});
+    }});
+}
+function pickSheet(){
+  const groups=S.settings.cities.map(city=>{const sites=S.sites.filter(s=>s.city===city&&s.active);
+    const inner=sites.map(s=>{const C=consOf(s.id).filter(c=>c.active!==false);if(!C.length)return '';
+      return `<p class="lbl" style="margin-top:6px">${esc(s.code)} · ${esc(siteTitle(s))}</p><div class="pick">${C.map(c=>{const d=protosOf(c.id).find(p=>p.status!=='issued');
+        return `<button data-act="${d?'go':'proto-new'}" data-c="${c.id}"${d?` data-href="#p-${d.id}"`:''}><b>${esc(conName(c))}</b><span>${esc(c.firm)}</span><span class="spacer"></span><span>${d?'dokończ nr '+esc(d.no):'nr '+nextNo(c)}</span></button>`}).join('')}</div>`}).join('');
+    return inner?`<h3 style="margin:4px 0 0;font-size:17px">${esc(city)}</h3>${inner}`:''}).join('');
+  openSheet(`${sheetHead('Nowy protokół · wybierz wykonawcę')}<div class="sh-b gut">${groups||'<p class="empty"><b>Brak wykonawców</b>Dodaj wykonawcę na karcie budowy (przycisk „+ Wykonawca”) albo zaimportuj protokół z Excela.</p>'}</div>`);
+}
+function newProto(cid){
+  const c=conById(cid);if(!c)return;
+  const L=protosOf(cid),last=L[L.length-1];
+  const p=normProto({contractor:cid,no:nextNo(c),date:today(),from:last&&last.to?addDays(last.to,1):'',to:today(),items:[{id:uid(),name:'',qty:null,unit:'',price:null,amount:null}],
+    charges:clone(c.charges||[]),createdAt:Date.now()});
+  S.protocols.push(p);save();closeSheet();location.hash='p-'+p.id;
+}
+
+/* ---------- issue ---------- */
+function issueSheet(p){
+  const k=calc(p),h=hdr(p);
+  const errs=[];
+  if(!p.date)errs.push('Wpisz datę protokołu.');
+  if(!p.items.some(it=>it.name&&itemC(it)))errs.push('Dodaj co najmniej jedną pozycję robót z kwotą.');
+  if(protosOf(p.contractor).some(q=>q!==p&&+q.no===+p.no))errs.push(`U tego wykonawcy jest już protokół nr ${p.no}.`);
+  if(p.items.some(it=>it.name&&!itemC(it)))errs.push('Któraś pozycja nie ma kwoty.');
+  openSheet(`${sheetHead('Wystawić protokół nr '+esc(p.no)+'?')}<div class="sh-b gut">
+    <dl class="kv"><dt>Wykonawca</dt><dd>${esc(h.short)} · ${esc(h.firm)}</dd><dt>Budowa</dt><dd>${esc(h.code)} · ${esc(h.address)}</dd><dt>Z dnia</dt><dd>${dmy(p.date)}</dd>
+      <dt>Roboty w okresie</dt><dd>${zl(k.c7)}</dd><dt>Narastająco</dt><dd>${zl(k.c5)}</dd><dt>Do wypłaty netto</dt><dd><b>${zl(k.pay)}</b></dd></dl>
+    ${errs.map(e=>`<p class="warn">${esc(e)}</p>`).join('')}
+    <p class="note">Po wystawieniu dane protokołu zostają zamrożone (zmiana danych budowy czy wykonawcy go nie ruszy), a następny protokół dostanie kolejny numer.${canSync()?' PDF zapisze się w archiwum na NAS-ie.':''}</p></div>
+    <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn ok grow" id="is-ok"${errs.length?' disabled':''}>${ic('check')}Wystaw</button></div>`,{onMount:el=>{
+      $('#is-ok',el).addEventListener('click',async()=>{
+        CC.clear();const kk=calc(p);
+        p.snap=clone(hdr(p));p.fixed={prev:kk.c6,c3:kk.c3,c4:kk.c4,ret:kk.ret};p.status='issued';p.issuedAt=Date.now();
+        save();closeSheet();render();toast('Protokół nr '+p.no+' wystawiony.');
+        if(canSync())await archivePdf(p,false);
+        offerAfterIssue(p);
+      });
+    }});
+}
+function offerAfterIssue(p){
+  openSheet(`${sheetHead('Protokół nr '+esc(p.no)+' wystawiony')}<div class="sh-b gut">
+    ${p.arch?`<p class="okn">PDF zapisany na NAS-ie: ${esc(p.arch.file)}</p>`:''}<p style="margin:0">Wydrukuj do podpisu albo zapisz PDF.</p></div>
+    <div class="sh-f gut"><button class="btn grow" data-act="pdf" data-p="${p.id}">${ic('pdf')}PDF</button><button class="btn pri grow" data-act="print" data-p="${p.id}">${ic('print')}Drukuj</button></div>`);
+}
+
+/* ---------- backup ---------- */
+function backup(){const b=new Blob([JSON.stringify({app:'protokoly',version:1,exportedAt:new Date().toISOString(),data:S},null,1)],{type:'application/json'});
+  const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=`protokoly-kopia-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+async function restore(file){
+  try{const j=JSON.parse(await file.text());if(!j||j.app!=='protokoly'||!j.data||!Array.isArray(j.data.protocols))throw 0;
+    openSheet(`${sheetHead('Wczytać kopię?')}<div class="sh-b gut"><p style="margin:0">Kopia z ${esc(new Date(j.exportedAt).toLocaleString('pl-PL'))}: ${j.data.sites.length} budów, ${j.data.contractors.length} wykonawców, ${j.data.protocols.length} protokołów. Obecne dane w aplikacji zostaną zastąpione${Sync.avail?' (także na NAS-ie)':''}.</p></div>
+      <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="rs-ok">Wczytaj</button></div>`,{onMount:el=>{
+        $('#rs-ok',el).addEventListener('click',()=>{S=normalize(j.data,false);save();closeSheet();location.hash='';render();toast('Wczytano kopię.')})}});
+  }catch(e){toast('To nie jest plik kopii tej aplikacji.')}
+}
+
+/* ---------- events ---------- */
+const curProto=()=>{const r=parseHash();return r.v==='proto'?protoById(r.id):null};
+document.addEventListener('click',async e=>{
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const act=a.dataset.act,p=a.dataset.p?protoById(a.dataset.p):curProto();
+  if(act==='sheet-close'){closeSheet();return}
+  if(act==='site-new'){siteSheet(null,a.dataset.city);return}
+  if(act==='site-edit'){siteSheet(siteById(a.dataset.s));return}
+  if(act==='site-done'||act==='site-resume'){const s=siteById(a.dataset.s);if(!s)return;s.active=act==='site-resume';save();closeSheet();render();toast(s.active?'Budowa '+s.code+' wróciła na tablicę.':'Budowa '+s.code+' przeniesiona do Archiwum.');return}
+  if(act==='con-new'){conSheet(null,a.dataset.s);return}
+  if(act==='con-edit'){conSheet(conById(a.dataset.c));return}
+  if(act==='proto-pick'){pickSheet();return}
+  if(act==='proto-new'){newProto(a.dataset.c);return}
+  if(act==='go'){closeSheet();location.hash=a.dataset.href;return}
+  if(act==='city-add'){S.settings.cities.push('Nowe miasto');save();render();return}
+  if(act==='city-up'){const i=+a.dataset.i,c=S.settings.cities;if(i>0){[c[i-1],c[i]]=[c[i],c[i-1]];save();render()}return}
+  if(act==='city-del'){const i=+a.dataset.i,c=S.settings.cities[i];if(S.sites.some(s=>s.city===c)){toast('W mieście '+c+' są budowy. Najpierw przenieś je albo usuń.');return}S.settings.cities.splice(i,1);save();render();return}
+  if(act==='backup'){backup();return}
+  if(act==='sync-key'){Sync.key=($('#s-key')||{}).value.trim();lsSet(PKEY,Sync.key);Sync.state='off';Sync.msg='';await syncNow(false);if(Sync.state==='ok'){toast('Połączono z NAS.');render()}return}
+  if(act==='sync-now'){syncNow(false);return}
+  if(act==='pass-set'||act==='pass-change'){
+    const a1=($('#np1')||{}).value||'',a2=($('#np2')||{}).value||'';
+    if(a1.length<6){toast('Hasło musi mieć co najmniej 6 znaków.');return}if(a1!==a2){toast('Hasła się różnią.');return}
+    try{const r=await api('haslo','POST',{nowe:a1});
+      if(r.status===200){Sync.hasPass=true;Sync.key=a1;lsSet(PKEY,a1);Sync.state='off';await syncNow(false);render();toast(act==='pass-set'?'Hasło ustalone. Wpisz je też na pozostałych urządzeniach.':'Hasło zmienione. Wpisz nowe na pozostałych urządzeniach.')}
+      else toast((r.j&&r.j.message)||'Nie udało się ustawić hasła.');
+    }catch(err){toast('Brak połączenia z serwerem.')}
+    return}
+  if(!p)return;
+  if(act==='preview'){doPreview(p);return}
+  if(act==='pdf'){doPdf(p);return}
+  if(act==='print'){closeSheet();doPrint(p);return}
+  if(act==='proto-arch'){a.disabled=true;await archivePdf(p,false);return}
+  if(act==='proto-issue'){CC.clear();issueSheet(p);return}
+  if(act==='proto-unlock'){openSheet(`${sheetHead('Odblokować protokół nr '+esc(p.no)+'?')}<div class="sh-b gut"><p style="margin:0">Protokół wróci do szkicu. Nagłówek (budowa, wykonawca) i kwoty kolumn 3, 4, 6 zostaną policzone na nowo z aktualnych danych${p.imported?'. Kolumna 6 z importu zostaje jako wpisana ręcznie':''}. Po poprawce wystaw go ponownie.</p></div>
+      <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="ul-ok">Odblokuj</button></div>`,{onMount:el=>{$('#ul-ok',el).addEventListener('click',()=>{
+        if(p.imported&&p.fixed&&p.over.prev==null)p.over.prev=p.fixed.prev;
+        p.status='draft';p.fixed=null;p.snap=null;p.issuedAt=null;save();closeSheet();render()})}});return}
+  if(act==='proto-del'){if(a.dataset.armed){const s=siteOfProto(p);S.protocols=S.protocols.filter(x=>x!==p);save();location.hash=s?'b-'+s.id:'';toast('Usunięto szkic.')}else{a.dataset.armed='1';a.textContent='Na pewno? Dotknij jeszcze raz'}return}
+  if(p.status==='issued')return;
+  if(act==='item-add'){const it={id:uid(),name:'',qty:null,unit:'',price:null,amount:null};p.items.push(it);save();render();const el=$(`[data-it="${it.id}"][data-k="name"]`);if(el)el.focus();return}
+  if(act==='item-del'){p.items=p.items.filter(x=>x.id!==a.dataset.it);save();render();return}
+  if(act==='items-copy'){const q=prevProto(p);if(!q)return;p.items=p.items.filter(it=>it.name||itemC(it));
+    for(const it of q.items)p.items.push({id:uid(),name:it.name,qty:null,unit:it.unit,price:it.price,amount:it.qty!=null?null:it.amount});
+    save();render();toast('Dodano pozycje z nr '+q.no+'. Uzupełnij ilości.');return}
+  if(act==='chg-add'){p.charges.push({name:'',amount:null});save();render();return}
+  if(act==='chg-del'){p.charges.splice(+a.dataset.i,1);save();render();return}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='arch-q'){archQ=t.value;const l=$('#arch-list');if(l){CC.clear();l.innerHTML=archRows().map(p=>protoRow(p,true)).join('')||'<p class="hint">Brak protokołów.</p>'}return}
+  if(t.dataset.set==='manager'){S.settings.manager=t.value;saveLater();return}
+  if(t.dataset.city!=null){const i=+t.dataset.city,old=S.settings.cities[i],v=t.value;S.settings.cities[i]=v;for(const s of S.sites)if(s.city===old)s.city=v;saveLater();return}
+  const p=curProto();if(!p||p.status==='issued')return;
+  if(t.dataset.pf){const k=t.dataset.pf;if(k==='no'){const n=parseInt(t.value,10);if(n>0)p.no=n}else p[k]=t.value;saveLater();if(k==='no')paintCalc(p);return}
+  if(t.dataset.it){const it=p.items.find(x=>x.id===t.dataset.it);if(!it)return;const k=t.dataset.k;
+    if(k==='name'||k==='unit')it[k]=t.value;else it[k]=parseNum(t.value);
+    if(k==='qty'||k==='price'){const row=t.closest('.it'),am=$('[data-k="amount"]',row),qp=it.qty!=null&&it.price!=null;am.readOnly=qp;if(qp){it.amount=null;am.value=num(itemC(it)/100)}}
+    saveLater();paintCalc(p);return}
+  if(t.dataset.ch!=null){const x=p.charges[+t.dataset.ch];if(!x)return;if(t.dataset.k==='name')x.name=t.value;else x.amount=parseNum(t.value);saveLater();paintCalc(p);return}
+  if(t.dataset.ov){const v=parseNum(t.value);if(v==null)delete p.over[t.dataset.ov];else p.over[t.dataset.ov]=ct(v);saveLater();paintCalc(p);return}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='restore'&&t.files&&t.files[0]){restore(t.files[0]);t.value='';return}
+  if(t.id==='imp-file'&&t.files&&t.files.length){importFiles([...t.files]);t.value='';return}
+  if(t.id==='arch-city'){archCity=t.value;render();return}
+  const p=curProto();
+  if(p&&p.status!=='issued'&&t.dataset.it&&t.dataset.k==='name'){   // known work: fill unit and price from history
+    const it=p.items.find(x=>x.id===t.dataset.it),h=itemHints(p).get(norm(t.value));
+    if(it&&h&&it.price==null&&!it.unit){it.unit=h.unit||'';it.price=h.price;save();const row=t.closest('.it');$('[data-k="unit"]',row).value=it.unit;$('[data-k="price"]',row).value=num(it.price);paintCalc(p)}
+  }
+  if(p&&t.dataset.ov){save();paintCalc(p)}
+});
+document.addEventListener('focusout',()=>{setTimeout(()=>{if(!typing()){if(saveT){clearTimeout(saveT);saveT=0;save()}flushPending()}},0)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+window.addEventListener('hashchange',()=>{closeSheet();render()});
+
+/* ---------- boot ---------- */
+load();persistLocal();render();
+detectServer().then(()=>{paintSync();if(parseHash().v==='settings')render();syncNow(false)});
+setInterval(()=>{if(document.visibilityState==='visible')syncNow(true)},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(true)});
+window.addEventListener('online',()=>syncNow(false));
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+setTimeout(()=>{ensureFonts().catch(()=>{})},1500);
+window.Protokoly={state:()=>S,calc:p=>{CC.clear();return calc(p)},makePdf,htmlPages,parseProtocol,readXlsx,importFiles};
+})();
+</script>
+</body>
+</html>

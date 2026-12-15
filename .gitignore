@@ -1,2 +1,4 @@
 delegacje/config.php
 delegacje/data/
+protokoly/config.local.php
+protokoly/data-*/
