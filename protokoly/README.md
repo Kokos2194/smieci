@@ -16,8 +16,9 @@ Protokoły odbioru etapu robót dla podwykonawców na dotychczasowym druku z Exc
 - **Wystawienie** zamraża protokół: późniejsza zmiana danych budowy czy wykonawcy go nie zmienia. Można go odblokować do poprawki.
 - **PDF i druk** odwzorowują druk z Excela (czcionka Liberation Sans o wymiarach Ariala). Na NAS-ie wystawiony protokół zapisuje się jako PDF w archiwum `Miasto/Budowa/Wykonawca/Protokół_<nr>_<budowa>_<wykonawca>.pdf`.
 - **Import z Excela (.xlsx)** dotychczasowych protokołów: budowa, wykonawca, numer, daty, pozycje, obciążenia i kwoty narastająco.
+- **Skany od innych kierowników** (zdjęcie z aparatu albo PDF): aplikacja odczytuje wydrukowany tekst (OCR w przeglądarce, Tesseract), sama dopasowuje budowę i wykonawcę, wpisuje numer, daty i kwoty do sprawdzenia. Skan wchodzi do historii wykonawcy (numeracja, kolumna 6). Pliki są na urządzeniu i w archiwum NAS obok PDF-ów.
 - **Kopia zapasowa** do pliku .json (Ustawienia).
 
 Bez serwera dane są zapisywane w przeglądarce na urządzeniu. Instalacja na Synology (wspólne dane telefonu i komputera, archiwum PDF, codzienne kopie): [INSTALACJA.md](INSTALACJA.md).
 
-Pliki: `index.html` (cała aplikacja), `sw.js` (offline), `api.php` (serwer na NAS), `vendor/pdfmake.min.js` (pdfmake 0.2.10, MIT), `vendor/liberation-sans.js` (Liberation Sans 2.1.5, SIL OFL 1.1). Na serwerze powstają `config.local.php` i `data-…/` (nie trafiają do repozytorium).
+Pliki: `index.html` (cała aplikacja), `sw.js` (offline), `api.php` (serwer na NAS), `vendor/pdfmake.min.js` (pdfmake 0.2.10, MIT), `vendor/liberation-sans.js` (Liberation Sans 2.1.5, SIL OFL 1.1), `vendor/ocr/` (Tesseract.js 5.1.1 i tesseract.js-core 5.1.1, Apache 2.0; dane języka polskiego tessdata 4.0.0_best_int, Apache 2.0), `vendor/pdfjs/` (PDF.js 3.11.174, Apache 2.0). OCR i PDF.js wczytują się dopiero przy dodawaniu skanu. Na serwerze powstają `config.local.php` i `data-…/` (nie trafiają do repozytorium).

@@ -1,6 +1,6 @@
 # Protokoły odbioru robót na NAS Synology
 
-Po co: na NAS-ie telefon i komputer mają te same budowy, wykonawców i protokoły. Wystawione protokoły zapisują się też jako PDF w archiwum, w folderach **Miasto / Budowa / Wykonawca**, np. `Słupsk/B6/Piotr Gnatowski/Protokół_5_B6_Piotr_Gnatowski.pdf`.
+Po co: na NAS-ie telefon i komputer mają te same budowy, wykonawców i protokoły. Wystawione protokoły zapisują się też jako PDF w archiwum, w folderach **Miasto / Budowa / Wykonawca**, np. `Słupsk/B6/Piotr Gnatowski/Protokół_5_B6_Piotr_Gnatowski.pdf`. Obok trafiają skany protokołów od innych kierowników, np. `Protokół_6_B6_Tadeusz_Diegner_skan_str1.jpg`.
 
 Działa tak samo jak Śmieci, Rodzina i Odbiory: Web Station + PHP, dostęp w domu i z zewnątrz przez **Tailscale**. **Nie otwieraj portów na routerze.** Nie potrzeba bazy danych ani dodatkowych rozszerzeń PHP.
 
@@ -19,7 +19,7 @@ Jeśli Śmieci albo Rodzina już działają na NAS-ie, całość zajmie około 1
 ## 2. Usługa WWW na porcie 8093
 
 1. **Web Station** → **Usługa WWW** → **Utwórz** → **Natywna witryna języka skryptowego**:
-   - profil PHP: ten sam co przy Śmieciach albo Rodzinie (PHP 8.2 lub nowszy),
+   - profil PHP: ten sam co przy Śmieciach albo Rodzinie (PHP 8.2 lub nowszy). Sprawdź w nim (**Ustawienia języka skryptowego** → **PHP** → profil → **Edytuj** → **Core**): `upload_max_filesize` = `25M`, `post_max_size` = `30M`. Bez tego większy skan PDF nie przejdzie. Rodzina i Śmieci mają to już ustawione,
    - serwer zaplecza HTTP: **Nginx**,
    - nazwa: `protokoly`,
    - katalog dokumentów: **web/protokoly**.
@@ -58,7 +58,18 @@ Starych plików `.xls` aplikacja nie czyta. Otwórz taki plik w Excelu → **Pli
 
 Zamiast importu można też przy wykonawcy wpisać **Start**: numer ostatniego protokołu z Excela i jego kolumnę 5.
 
-## 6. iPhone
+## 6. Skany od innych kierowników
+
+Na tablicy **Dodaj skan** (albo na karcie budowy przy wykonawcy **Skan od innego kierownika**):
+
+1. **Zrób zdjęcie** (każda strona osobno, cała kartka w kadrze, dobre światło) albo **Wybierz plik**: zdjęcie lub PDF, np. ze skanera w iPhonie (aplikacja Pliki → **⋯** → **Skanuj dokumenty**).
+2. Aplikacja odczytuje wydrukowany tekst (około 5–10 sekund na stronę, za pierwszym razem dłużej). Rozpoznaje budowę (symbol i adres), wykonawcę (nazwisko i firma), numer, daty i kwoty: kolumny 5, 6 i 7, obciążenia, do wypłaty. Pisma odręcznego i podpisów nie czyta.
+3. Sprawdź pola z obrazem i popraw, co trzeba. Jeśli wykonawcy jeszcze nie ma, wybierz **+ nowy wykonawca** (dane uzupełnisz później).
+4. **Zapisz skan**. Protokół jest w historii wykonawcy z oznaczeniem „skan”, a następny protokół dostanie kolejny numer i w kolumnie 6 jego kolumnę 5.
+
+Rozpoznawanie działa w aplikacji, bez wysyłania skanu do internetu. Pliki skanu trafiają na NAS do archiwum (Miasto / Budowa / Wykonawca). Bez NAS-a zostają w przeglądarce na tym urządzeniu.
+
+## 7. iPhone
 
 1. Zainstaluj aplikację **Tailscale** z App Store i zaloguj się tym samym kontem co na NAS-ie.
 2. W aplikacji Tailscale włącz **VPN On Demand**. Telefon połączy się sam, gdy otworzysz aplikację.
@@ -68,11 +79,11 @@ Zamiast importu można też przy wykonawcy wpisać **Start**: numer ostatniego p
 
 Wydruk z iPhone'a: w protokole **PDF** → **Udostępnij** → **Drukuj**, albo wyślij PDF mailem.
 
-## 7. Komputer
+## 8. Komputer
 
-Zainstaluj Tailscale (https://tailscale.com/download), zaloguj się tym samym kontem i otwórz adres z kroku 3 w Chrome albo Edge. Hasło wpisz raz, jak w kroku 6.5. W Chrome i Edge można dodać aplikację jako osobne okno: menu **⋮** → **Przesyłaj, zapisuj i udostępniaj** → **Zainstaluj stronę jako aplikację**.
+Zainstaluj Tailscale (https://tailscale.com/download), zaloguj się tym samym kontem i otwórz adres z kroku 3 w Chrome albo Edge. Hasło wpisz raz, jak w kroku 7.5. W Chrome i Edge można dodać aplikację jako osobne okno: menu **⋮** → **Przesyłaj, zapisuj i udostępniaj** → **Zainstaluj stronę jako aplikację**.
 
-## 8. Archiwum PDF jako zwykły folder (zalecane)
+## 9. Archiwum PDF jako zwykły folder (zalecane)
 
 Domyślnie PDF-y leżą w ukrytym folderze `web/protokoly/data-…/archiwum`. Wygodniej mieć je w osobnym folderze udostępnionym. Wtedy widać je w File Station, na komputerze przez sieć (SMB) i w Hyper Backup.
 
@@ -92,7 +103,7 @@ Protokoły wystawione wcześniej możesz przenieść ręcznie z `data-…/archiw
 ## Kopie
 
 - Aplikacja co dzień zapisuje kopię wszystkich danych w `data-…/kopie` (ostatnie 30 dni).
-- **Hyper Backup**: dodaj do zadania kopii folder `web/protokoly` (i `Protokoly`, jeśli zrobiłeś krok 8).
+- **Hyper Backup**: dodaj do zadania kopii folder `web/protokoly` (i `Protokoly`, jeśli zrobiłeś krok 9).
 - Ustawienia → **Zapisz kopię** robi plik `.json` z całą bazą na komputerze.
 
 ## Aktualizacja aplikacji
@@ -106,5 +117,7 @@ Pobierz nowy ZIP z GitHuba i w File Station nadpisz w folderze `protokoly` wszys
 - **„Dane na tym urządzeniu”** pod nazwą aplikacji: aplikacja jest otwarta z adresu github.io, a nie z NAS-a (krok 3), albo PHP nie działa (test z kroku 2).
 - **„Brak połączenia z NAS”:** Tailscale na telefonie albo komputerze jest wyłączony. Dane wpisane w tym czasie zostają na urządzeniu i wyślą się same, gdy połączenie wróci.
 - **„Serwer nie może zapisywać w folderze aplikacji”:** uprawnienia grupy `http` z kroku 1.
-- **„Nie mogę utworzyć folderu archiwum”:** uprawnienia grupy `http` do folderu `Protokoly` albo zła ścieżka w `config.local.php` (krok 8).
+- **„Pusty plik” albo skan nie trafia na NAS:** limity PHP z kroku 2 (`post_max_size` = `30M`).
+- **Skan źle rozpoznany:** zrób zdjęcie jeszcze raz z bliska, prosto nad kartką, bez cienia. Pola zawsze możesz poprawić ręcznie.
+- **„Nie mogę utworzyć folderu archiwum”:** uprawnienia grupy `http` do folderu `Protokoly` albo zła ścieżka w `config.local.php` (krok 9).
 - **Nie pamiętam hasła:** w File Station w folderze `protokoly/data-…` usuń plik `haslo.php`. Aplikacja poprosi o ustalenie nowego hasła. Dane zostają.

@@ -9,7 +9,7 @@ Sześć niezależnych aplikacji na telefon i komputer. Każda leży w swoim fold
 | [`harmonogram/`](harmonogram/) | **Harmonogram** | Harmonogram robót (wykres Gantta): etapy, zależności między zadaniami, dni robocze i święta, wydruk A4–A0 i PDF | https://kokos2194.github.io/smieci/harmonogram/ |
 | [`delegacje/`](delegacje/) | **Delegacje** | Polecenie wyjazdu służbowego + rachunek kosztów podróży, PDF i druk 1:1. Na NAS-ie synchronizacja telefon ↔ komputer | https://kokos2194.github.io/smieci/delegacje/ |
 | [`rodzina/`](rodzina/) | **Rodzina** | Sprawy rodzinne z notatkami i skanami, wspólny kalendarz, plany zajęć, przypomnienia i powiadomienia push. Działa na NAS-ie (na GitHub Pages tylko pokaz) | https://kokos2194.github.io/smieci/rodzina/ |
-| [`protokoly/`](protokoly/) | **Protokoły odbioru robót** | Protokoły odbioru etapu robót dla podwykonawców: tablica miast i budów, numeracja, rozliczenie narastająco (kol. 3–7), PDF i druk 1:1 z Excelem, import starych .xlsx. Na NAS-ie wspólne dane i archiwum PDF | https://kokos2194.github.io/smieci/protokoly/ |
+| [`protokoly/`](protokoly/) | **Protokoły odbioru robót** | Protokoły odbioru etapu robót dla podwykonawców: tablica miast i budów, numeracja, rozliczenie narastająco (kol. 3–7), PDF i druk 1:1 z Excelem, import starych .xlsx, skany od innych kierowników z rozpoznawaniem budowy i wykonawcy. Na NAS-ie wspólne dane i archiwum PDF | https://kokos2194.github.io/smieci/protokoly/ |
 
 Pod adresem https://kokos2194.github.io/smieci/ jest lista wszystkich sześciu.
 

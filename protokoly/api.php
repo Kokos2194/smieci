@@ -12,6 +12,8 @@
  *   GET  api.php?a=sync&rev=N           wszystkie dokumenty albo {same:true}
  *   POST api.php?a=sync   {docs:{...}}   scalone dokumenty
  *   POST api.php?a=pdf    {folder:[...], nazwa, dane(base64)}  zapis PDF w archiwum
+ *   POST api.php?a=plik&f[]=…&nazwa=…  (treść: plik)  zapis skanu (zdjęcie/PDF) w archiwum
+ *   GET  api.php?a=plik&p=Miasto/Budowa/Wykonawca/plik  odczyt skanu
  * Hasło w nagłówku X-Protokoly-Key. Instrukcja: INSTALACJA.md.
  */
 declare(strict_types=1);
@@ -162,6 +164,46 @@ if ($a === 'pdf' && $method === 'POST') {
     if (!is_dir($target) && !@mkdir($target, 0775, true)) out(500, ['error' => 'not_writable', 'message' => 'Nie mogę utworzyć folderu archiwum: ' . $target]);
     if (@file_put_contents($target . '/' . $name, $data, LOCK_EX) === false) out(500, ['error' => 'not_writable', 'message' => 'Nie mogę zapisać pliku w archiwum.']);
     out(200, ['ok' => true, 'plik' => implode('/', $rel) . '/' . $name]);
+}
+
+/* ---------- scans (photos and PDFs of protocols made by others), stored in the same archive ---------- */
+const SCAN_TYPES = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'pdf' => 'application/pdf'];
+function sniff(string $d): string
+{
+    if (strncmp($d, "\xFF\xD8\xFF", 3) === 0) return 'jpg';
+    if (strncmp($d, "\x89PNG", 4) === 0) return 'png';
+    if (strncmp($d, 'RIFF', 4) === 0 && substr($d, 8, 4) === 'WEBP') return 'webp';
+    if (strncmp($d, '%PDF', 4) === 0) return 'pdf';
+    return '';
+}
+if ($a === 'plik' && $method === 'POST') {
+    $parts = $_GET['f'] ?? [];
+    if (!is_array($parts) || count($parts) < 1 || count($parts) > 4) out(400, ['error' => 'bad_request']);
+    $rel = [];
+    foreach ($parts as $p) $rel[] = safeName(is_string($p) ? $p : '');
+    $data = file_get_contents('php://input', false, null, 0, MAX_BODY + 1);
+    if (!is_string($data) || $data === '') out(400, ['error' => 'empty', 'message' => 'Pusty plik. Jeśli skan jest duży, zwiększ post_max_size w PHP (INSTALACJA.md).']);
+    if (strlen($data) > MAX_BODY) out(413, ['error' => 'too_large', 'message' => 'Plik jest za duży (max 30 MB).']);
+    $ext = sniff($data);
+    if ($ext === '') out(400, ['error' => 'type', 'message' => 'Skan musi być zdjęciem (JPG, PNG, WEBP) albo PDF-em.']);
+    $name = safeName(is_string($_GET['nazwa'] ?? null) ? $_GET['nazwa'] : 'skan', 120) . '.' . $ext;
+    $target = $archDir . '/' . implode('/', $rel);
+    if (!is_dir($target) && !@mkdir($target, 0775, true)) out(500, ['error' => 'not_writable', 'message' => 'Nie mogę utworzyć folderu archiwum: ' . $target]);
+    if (@file_put_contents($target . '/' . $name, $data, LOCK_EX) === false) out(500, ['error' => 'not_writable', 'message' => 'Nie mogę zapisać skanu w archiwum.']);
+    out(200, ['ok' => true, 'plik' => implode('/', $rel) . '/' . $name]);
+}
+if ($a === 'plik' && $method === 'GET') {
+    $p = (string)($_GET['p'] ?? '');
+    $segs = explode('/', $p);
+    if (count($segs) < 2 || count($segs) > 5) out(400, ['error' => 'bad_request']);
+    foreach ($segs as $s) if ($s === '' || $s !== safeName($s, 200)) out(400, ['error' => 'bad_request']);   // no "..", no odd characters
+    $ext = strtolower(pathinfo($p, PATHINFO_EXTENSION));
+    $file = $archDir . '/' . $p;
+    if (!isset(SCAN_TYPES[$ext]) || !is_file($file)) out(404, ['error' => 'not_found']);
+    header('Content-Type: ' . SCAN_TYPES[$ext]);
+    header('Content-Length: ' . (string)filesize($file));
+    readfile($file);
+    exit;
 }
 
 out(400, ['error' => 'bad_request']);

@@ -118,6 +118,17 @@ h1,h2,h3{text-wrap:balance}
 .pill.draft{background:var(--accent-soft);color:var(--accent)}
 .pill.issued{background:var(--ok-soft);color:var(--ok)}
 .pill.arch{background:var(--surface-2);color:var(--ink-2)}
+.pill.scan{background:#E4ECFA;color:#2457B8}
+@media (prefers-color-scheme:dark){.pill.scan{background:#1D2A46;color:#8FB0FF}}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap}
+.thumbs:empty{display:none}
+.thumb{position:relative;width:110px;height:140px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);overflow:hidden;padding:0;display:grid;place-items:center}
+.thumbs.big .thumb{width:150px;height:200px;cursor:zoom-in}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .ib{position:absolute;top:4px;right:4px;width:32px;height:32px;background:var(--surface);box-shadow:var(--shadow)}
+.thumb .tag{position:absolute;left:4px;bottom:4px;padding:0 6px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700}
+.ph-load{color:var(--ink-2);font-size:13px;padding:8px;text-align:center}
+.sv-pg{max-width:100%;height:auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .site-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
 .ibs{display:inline-flex;margin-left:auto}
 .empty{background:var(--surface);border:1.5px dashed var(--line);border-radius:14px;padding:18px 16px;text-align:center;color:var(--ink-2)}
@@ -381,6 +392,12 @@ function hdr(p){
 }
 function calc(p,depth){
   if(CC.has(p.id))return CC.get(p.id);
+  if(p.kind==='scan'){   // scan of a protocol made by someone else: amounts typed or recognized
+    const sc=p.scan||{},c7=sc.c7||0,ch=sc.ch||0;let c6,c5;
+    if(sc.c5!=null){c5=sc.c5;c6=c5-c7}else{c6=prevOf(p,depth||0);c5=c6+c7}
+    const r={c3:c5,c4:null,c5,c6,c7,ch,ret:0,rp:0,total:c7-ch,pay:sc.pay!=null?sc.pay:c7-ch,autoPrev:sc.c5==null};
+    CC.set(p.id,r);return r;
+  }
   const h=hdr(p),fx=p.fixed||{},ov=p.over||{};
   const pick=k=>ov[k]!=null?ov[k]:fx[k]!=null?fx[k]:null;
   const c7=p.items.reduce((a,it)=>a+itemC(it),0),ch=p.charges.reduce((a,x)=>a+ct(x.amount),0);
@@ -432,7 +449,7 @@ async function syncNow(poll){
     if(res.status===200&&res.j){
       if(docs)for(const k in docs)Meta.sent[k]=Math.max(Meta.sent[k]||0,docs[k].u);
       if(!res.j.same&&res.j.docs)receive(res.j);else{Meta.rev=res.j.rev||Meta.rev;persistLocal()}
-      Sync.state='ok';Sync.last=Date.now();Sync.msg='';
+      Sync.state='ok';Sync.last=Date.now();Sync.msg='';setTimeout(uploadPending,50);
     }else if(res.status===401){Sync.state='auth';Sync.msg='Hasło nie pasuje do ustalonego na serwerze NAS.'}
     else if(res.status===403){Sync.state='config';Sync.hasPass=false;Sync.msg='Na serwerze nie ustalono jeszcze hasła.'}
     else{Sync.state='error';Sync.msg=(res.j&&res.j.message)||('Błąd serwera ('+res.status+').')}
@@ -751,6 +768,285 @@ async function importFiles(files){
     }});
 }
 
+/* ---------- scans: protocols made by other site managers (photo or PDF), recognized by OCR ---------- */
+// A scan is a protocol with kind 'scan': number, dates and amounts typed or recognized, plus the files.
+// Files live in IndexedDB on the device that added them and, with the NAS, in the archive next to the PDFs.
+const absUrl=p=>new URL(p,location.href).href;
+const deacc=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[łŁ]/g,'l').toLowerCase();
+const memFiles=new Map();   // fallback when IndexedDB is not available
+let idbP=null;
+function idb(){return idbP||(idbP=new Promise((res,rej)=>{try{const r=indexedDB.open('protokoly-pliki',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}).catch(e=>{idbP=null;throw e}))}
+async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('f',mode),rq=fn(tx.objectStore('f'));tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error)})}
+async function fileGetLocal(id){if(memFiles.has(id))return memFiles.get(id);try{return (await idbDo('readonly',st=>st.get(id)))||null}catch(e){return null}}
+async function filePutLocal(id,blob){try{await idbDo('readwrite',st=>st.put(blob,id))}catch(e){memFiles.set(id,blob)}}
+async function fileDelLocal(id){memFiles.delete(id);try{await idbDo('readwrite',st=>st.delete(id))}catch(e){}}
+const urlCache=new Map();
+async function fileBlob(f){
+  let b=await fileGetLocal(f.id);
+  if(!b&&f.nas&&canSync()){try{const r=await fetch('api.php?a=plik&p='+encodeURIComponent(f.nas),{cache:'no-store',headers:{'X-Protokoly-Key':Sync.key}});if(r.ok){b=await r.blob();filePutLocal(f.id,b)}}catch(e){}}
+  return b||null;
+}
+async function fileUrl(f){if(urlCache.has(f.id))return urlCache.get(f.id);const b=await fileBlob(f);if(!b)return null;const u=URL.createObjectURL(b);urlCache.set(f.id,u);return u}
+const scanBase=(p,i,n)=>{const h=hdr(p);return ['Protokół',p.no,fileSafe(h.code),fileSafe(h.short),'skan'+(n>1?'_str'+(i+1):'')].filter(Boolean).join('_')};
+const placeKey=(p,i,n)=>{const h=hdr(p);return [h.city,h.code,h.short,scanBase(p,i,n)].join('|')};
+let upBusy=false;
+// send scan files that are on this device and not yet in the NAS archive (or were moved to another contractor / number)
+async function uploadPending(){
+  if(upBusy||!canSync())return;upBusy=true;
+  let sent=0;
+  try{for(const p of S.protocols){if(p.kind!=='scan')continue;const h=hdr(p),F=p.files||[];
+    for(let i=0;i<F.length;i++){const f=F[i],key=placeKey(p,i,F.length);if(f.nas&&f.at===key)continue;const b=await fileGetLocal(f.id);if(!b)continue;
+      const q=new URLSearchParams({a:'plik',nazwa:scanBase(p,i,F.length)});for(const x of [h.city||'Inne',h.code||'Budowa',h.short||'Wykonawca'])q.append('f[]',x);
+      const r=await fetch('api.php?'+q,{method:'POST',cache:'no-store',headers:{'X-Protokoly-Key':Sync.key,'Content-Type':'application/octet-stream'},body:b});
+      let j=null;try{j=await r.json()}catch(e){}
+      if(r.ok&&j&&j.ok){f.nas=j.plik;f.at=key;save();sent++}else{if(j&&j.message)toast(j.message);break}}}
+  }catch(e){}
+  upBusy=false;
+  const cp=curProto();if(sent&&cp&&cp.kind==='scan'&&!typing()&&!$('.sheet-wrap'))render();
+}
+function loadImg(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),i=new Image();i.onload=()=>{res(i);setTimeout(()=>URL.revokeObjectURL(u),2000)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Nie mogę otworzyć zdjęcia'))};i.src=u})}
+// photo → smaller JPEG for storing + canvas for OCR
+async function prepImage(file){
+  const img=await loadImg(file),w=img.naturalWidth,h=img.naturalHeight,s=Math.min(1,2400/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+  return {blob:blob||file,canvases:[c]};
+}
+let pdfjsP=null;
+function ensurePdfJs(){return pdfjsP||(pdfjsP=(window.pdfjsLib?Promise.resolve():loadScript('vendor/pdfjs/pdf.min.js')).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=absUrl('vendor/pdfjs/pdf.worker.min.js')}).catch(e=>{pdfjsP=null;throw e}))}
+async function pdfCanvases(blob,maxPages,maxSide){
+  await ensurePdfJs();
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise,out=[];
+  for(let i=1;i<=Math.min(doc.numPages,maxPages||4);i++){
+    const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(4,(maxSide||2400)/Math.max(v0.width,v0.height))});
+    const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:v}).promise;out.push(c);
+  }
+  return out;
+}
+let ocrP=null,ocrLog=null;
+function ensureOcr(){
+  return ocrP||(ocrP=(window.Tesseract?Promise.resolve():loadScript('vendor/ocr/tesseract.min.js')).then(()=>Tesseract.createWorker('pol',1,{
+    workerPath:absUrl('vendor/ocr/worker.min.js'),corePath:absUrl('vendor/ocr/'),langPath:absUrl('vendor/ocr'),workerBlobURL:false,cacheMethod:'none',gzip:true,
+    logger:m=>{if(ocrLog)ocrLog(m)}})).catch(e=>{ocrP=null;throw e}));
+}
+const KW=/protok|budow|wykonaw|robot|razem|wyplat|zestawien|kierownik|inspektor|obciaz|umowy|okresie|podpis/g;
+const kwScore=t=>(deacc(t).match(KW)||[]).length;
+function rotCanvas(c,deg){const o=document.createElement('canvas'),r=deg%180!==0;o.width=r?c.height:c.width;o.height=r?c.width:c.height;
+  const x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(deg*Math.PI/180);x.drawImage(c,-c.width/2,-c.height/2);return o}
+// page 2 of the form is landscape, so its photo is often sideways: try the other directions when few known words were read
+async function ocrCanvas(c){
+  const w=await ensureOcr();let best=null;
+  for(const deg of [0,90,270]){const {data}=await w.recognize(deg?rotCanvas(c,deg):c),sc=kwScore(data.text);
+    if(!best||sc>best.sc)best={sc,text:data.text,deg};if(sc>=4)break}
+  best.canvas=best.deg?rotCanvas(c,best.deg):c;
+  return best;
+}
+// second pass for tables: text as scattered pieces with their positions; an amount belongs to the label on its line, to the right
+async function ocrWords(c){
+  const w=await ensureOcr();await w.setParameters({tessedit_pageseg_mode:'11'});
+  try{const {data}=await w.recognize(c);return (data.words||[]).map(x=>({t:x.text,b:x.bbox}))}finally{await w.setParameters({tessedit_pageseg_mode:'3'})}
+}
+function amountNear(words,labelRe){
+  const A=[];
+  for(let i=0;i<words.length;i++){const w=words[i];if(!/^z[łl1t]\.?$/i.test(w.t)&&!/\dz[łl]$/i.test(w.t))continue;
+    const h=w.b.y1-w.b.y0;let j=i,txt=w.t,x0=w.b.x0;
+    while(j>0&&/^[\d.,']+$/.test(words[j-1].t)&&Math.abs(words[j-1].b.y0-w.b.y0)<h&&x0-words[j-1].b.x1<3*h){j--;txt=words[j].t+' '+txt;x0=words[j].b.x0}
+    const a=amounts(txt);if(a.length)A.push({v:a[a.length-1],x0,cy:(w.b.y0+w.b.y1)/2})}
+  let best=null;
+  for(const l of words){if(!labelRe.test(deacc(l.t)))continue;const cy=(l.b.y0+l.b.y1)/2,h=l.b.y1-l.b.y0;
+    for(const a of A)if(a.x0>l.b.x1&&Math.abs(a.cy-cy)<h*.9){const d=a.x0-l.b.x1;if(!best||d<best.d)best={d,v:a.v}}}
+  return best?best.v:null;
+}
+// amounts written like "36 225 zł", "36.225,00 zł", "400,00 zł"
+const amounts=l=>[...String(l).matchAll(/(\d{1,3}(?:[ . ']\d{3})+|\d{1,7})(?:[,.](\d{2}))?\s*(?:z[łl1t]|zl)/gi)].map(m=>Math.round((+m[1].replace(/\D/g,'')+(m[2]?+m[2]/100:0))*100));
+function parseScanText(text){
+  const lines=String(text).split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const find=(re,not)=>lines.find(l=>re.test(deacc(l))&&!(not&&not.test(deacc(l))))||'';
+  const st=s=>String(s||'').replace(/^[\s….:,;_·\-|'"`~»«]+|[\s….:,;_·\-|'"`~»«]+$/g,'').replace(/\s+/g,' ').trim();
+  const dates=s=>[...String(s).matchAll(/(\d{1,2})\s*[.,]\s*(\d{1,2})\s*[.,]\s*(\d{4})/g)].filter(m=>+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31).map(m=>`${m[3]}-${pad(m[2])}-${pad(m[1])}`);
+  const all=deacc(lines.join('\n'));
+  const r={text};
+  const nm=all.match(/robot\s*n\s*r\s*\.?\s*(\d{1,3})/)||all.match(/protokol[^\n]{0,70}?\bnr\s*\.?\s*(\d{1,3})/);r.no=nm?+nm[1]:null;
+  r.date=dates(find(/^\W{0,3}z\s*dnia/))[0]||dates(find(/z\s*dnia/,/umowy/))[0]||'';
+  const per=dates(find(/okresie/));r.from=per[0]||'';r.to=per[1]||'';
+  r.address=st(find(/budowa\s*\/?\s*adres/).replace(/^.*?adres\s*\/?/i,''));
+  r.object=st(find(/obiekt/).replace(/^.*?symbol\s*\/?/i,'').replace(/^.*?obiekt/i,''));
+  r.firm=st(find(/wykonawca\s*[:;]/,/zglaszam/).replace(/^.*?wykonawca\s*[:;]/i,''));
+  r.contact=st(find(/kontaktow/).replace(/^.*?wykonawcy/i,''));
+  r.manager=st(find(/kierownik\s*budowy\s*[:;]/).replace(/^.*?budowy\s*[:;]/i,''));
+  r.inspector=st(find(/inspektor[^:;]*[:;]/,/stwierdzam/).replace(/^.*?[:;]/,''));
+  const last=l=>{const a=amounts(l);return a.length?a[a.length-1]:null};
+  r.pay=last(find(/wyplaty/));r.total1=last(find(/razem\s*[:;]/));r.ch=last(find(/obciazenia\s*zgodnie/))||last(find(/do\s*obciazenia/));
+  // page 2: a row with ... col 5, col 6, col 7 where 5 = 6 + 7
+  for(const l of lines){const a=amounts(l);for(let j=a.length-3;j>=0;j--)if(a[j]&&Math.abs(a[j]-a[j+1]-a[j+2])<=100){r.c5=a[j];r.c6=a[j+1];r.c7=a[j+2];break}if(r.c7!=null)break}
+  if(r.c7==null&&r.total1!=null)r.c7=r.total1+(r.ch||0);
+  return r;
+}
+const STOP=new Set(['uslugi','uslugowo','uslugowa','budowlane','budowlana','budowlany','remontowo','remontowe','firma','przedsiebiorstwo','zaklad','ogolnobudowlany','handlowo','produkcyjno','handlowa','spolka','jawna','cywilna','roboty','budowa','budynek','wielorodzinny','rozbiorkowa','montazowe','instalacje','instalacyjne','uslug']);
+const toks=s=>deacc(s).split(/[^a-z0-9]+/).filter(t=>t.length>=4&&!STOP.has(t));
+function lev1(a,b){   // edit distance is at most 1
+  if(a===b)return true;const la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;
+  let i=0,j=0,e=0;while(i<la&&j<lb){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(la>lb)i++;else if(lb>la)j++;else{i++;j++}}
+  return e+(la-i)+(lb-j)<=1;
+}
+const hasTok=(set,t)=>{if(set.has(t))return true;if(t.length<5)return false;for(const x of set)if(lev1(x,t))return true;return false};
+const tokSet=s=>new Set(deacc(s).split(/[^a-z0-9]+/).filter(Boolean));
+// which site and contractor the scan belongs to
+function recognizeScan(r){
+  const T=tokSet(r.text),TU=' '+deacc(r.text).replace(/[^a-z0-9]+/g,' ')+' ';
+  const sites=S.sites.map(s=>{let sc=0;const code=deacc(s.code).replace(/[^a-z0-9]/g,'');
+    if(code&&TU.includes(' '+code+' '))sc+=6;for(const t of toks(s.address))if(hasTok(T,t))sc+=2;for(const t of toks(s.object))if(hasTok(T,t))sc+=1;
+    if(s.active)sc+=.5;return {s,sc}}).sort((a,b)=>b.sc-a.sc);
+  const siteSc=new Map(sites.map(x=>[x.s.id,x.sc]));
+  // compare names with the "Wykonawca" lines; without them with the whole text minus the site manager's and inspectors' names
+  let src=r.contact||r.firm?tokSet(r.contact+' '+r.firm):new Set(T);
+  if(!(r.contact||r.firm))for(const n of [S.settings.manager,...S.sites.map(s=>s.inspector+' '+s.manager)])for(const t of toks(n))src.delete(t);
+  const cons=S.contractors.map(c=>{let sc=0;for(const t of new Set([...toks(c.contact),...toks(c.short)]))if(hasTok(src,t))sc+=5;for(const t of toks(c.firm))if(hasTok(src,t))sc+=2;
+    if(sc)sc+=Math.min(6,siteSc.get(c.site)||0)/2;return {c,sc}}).sort((a,b)=>b.sc-a.sc);
+  const bc=cons[0]&&cons[0].sc>=5?cons[0].c:null,bs=bc?siteById(bc.site):(sites[0]&&sites[0].sc>=2?sites[0].s:null);
+  return {site:bs,con:bc};
+}
+async function scanSheet(preCon){
+  const st={pages:[],text:'',busy:0,touched:new Set(),rec:null,parsed:null,cv:[],words:{}};
+  const pre=preCon?conById(preCon):null;
+  const siteOpts=sel=>S.settings.cities.map(c=>`<optgroup label="${esc(c)}">${S.sites.filter(s=>s.city===c).map(s=>`<option value="${s.id}"${s.id===sel?' selected':''}>${esc(s.code)} · ${esc(siteTitle(s))}${s.active?'':' (zakończona)'}</option>`).join('')}</optgroup>`).join('');
+  openSheet(`${sheetHead('Dodaj skan protokołu')}<div class="sh-b gut">
+    <p class="hint" style="margin-top:-4px">Protokół zrobiony przez innego kierownika: zdjęcie albo PDF (obie strony). Aplikacja odczyta budowę, wykonawcę, numer, daty i kwoty. Sprawdź je i zapisz.</p>
+    <div class="row"><label class="btn pri">${ic('camera')}Zrób zdjęcie<input type="file" id="sc-cam" accept="image/*" capture="environment" hidden></label>
+      <label class="btn">${ic('up')}Wybierz plik<input type="file" id="sc-file" accept="image/*,application/pdf" multiple hidden></label></div>
+    <div class="thumbs" id="sc-thumbs"></div>
+    <p class="note" id="sc-st" hidden></p>
+    <div class="grid2"><div class="fld"><label for="sc-site">Budowa</label><select class="in" id="sc-site"><option value="">— wybierz —</option>${siteOpts(pre?pre.site:'')}</select></div>
+      <div class="fld"><label for="sc-con">Wykonawca</label><select class="in" id="sc-con"></select></div></div>
+    <div class="grid4"><div class="fld"><label for="sc-no">Numer</label><input class="in" id="sc-no" inputmode="numeric"></div>
+      <div class="fld"><label for="sc-date">Z dnia</label><input class="in" type="date" id="sc-date"></div>
+      <div class="fld"><label for="sc-from">Roboty od dnia</label><input class="in" type="date" id="sc-from"></div>
+      <div class="fld"><label for="sc-to">do dnia</label><input class="in" type="date" id="sc-to"></div></div>
+    <div class="grid4"><div class="fld"><label for="sc-c7">Kol. 7 · w okresie</label><input class="in" id="sc-c7" inputmode="decimal" placeholder="zł"></div>
+      <div class="fld"><label for="sc-ch">Obciążenia</label><input class="in" id="sc-ch" inputmode="decimal" placeholder="0"></div>
+      <div class="fld"><label for="sc-pay">Do wypłaty netto</label><input class="in" id="sc-pay" inputmode="decimal"></div>
+      <div class="fld"><label for="sc-c5">Kol. 5 · narastająco</label><input class="in" id="sc-c5" inputmode="decimal"></div></div>
+    <p class="hint" id="sc-calc"></p><div id="sc-warn"></div></div>
+    <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="sc-ok">${ic('check')}Zapisz skan</button></div>`,{full:true,onMount:el=>{
+    const $e=s=>$(s,el),status=(t,warn)=>{const s=$e('#sc-st');s.hidden=!t;s.textContent=t||'';s.className=warn?'warn':'note'};
+    const conOpts=()=>{const sid=$e('#sc-site').value,cur=$e('#sc-con').value,p=st.parsed||{};
+      const C=sid?consOf(sid):[],nn=titleCase(p.contact)||p.firm||'';
+      $e('#sc-con').innerHTML=(sid?'':'<option value="">— najpierw budowa —</option>')+C.map(c=>`<option value="${c.id}">${esc(conName(c))} · ${esc(c.firm)}</option>`).join('')+(sid?`<option value="new">+ nowy wykonawca${nn?': '+esc(nn):''}</option>`:'');
+      if(C.some(c=>c.id===cur)||cur==='new')$e('#sc-con').value=cur;else if(!C.length&&sid)$e('#sc-con').value='new'};
+    const val=id=>parseNum($e(id).value),cval=id=>{const v=val(id);return v==null?null:ct(v)};
+    const set=(id,v)=>{if(st.touched.has(id)||v==null||v==='')return;$e(id).value=v};
+    const curCon=()=>conById($e('#sc-con').value);
+    const autoNo=()=>{const c=curCon();if(c&&!st.touched.has('#sc-no')&&!(st.parsed&&st.parsed.no))$e('#sc-no').value=nextNo(c)};
+    const paint=()=>{
+      const c=curCon(),no=parseInt($e('#sc-no').value,10)||0,c7=cval('#sc-c7')||0,ch=cval('#sc-ch')||0,c5=cval('#sc-c5');
+      let prev=0;if(c){const tmp=normProto({contractor:c.id,no});CC.clear();prev=prevOf(tmp,0)}
+      $e('#sc-pay').placeholder=zl(c7-ch)||'auto';$e('#sc-c5').placeholder=c?zl(prev+c7):'auto';
+      const k6=c5!=null?c5-c7:prev;
+      $e('#sc-calc').textContent=c?`Kolumna 6 (poprzedni stan): ${zl(k6)} · kolumna 5: ${zl(c5!=null?c5:prev+c7)}`+(c5!=null&&Math.abs(c5-c7-prev)>100&&(protosOf(c.id).length||c.startNo)?` · w aplikacji poprzedni stan to ${zl(prev)}`:''):'';
+      const w=[];if(c&&no&&protosOf(c.id).some(p=>+p.no===no))w.push(`Ten wykonawca ma już protokół nr ${no}.`);
+      $e('#sc-warn').innerHTML=w.map(x=>`<p class="warn">${esc(x)}</p>`).join('');
+    };
+    if(pre){conOpts();$e('#sc-con').value=pre.id;autoNo()}
+    const thumbs=()=>{$e('#sc-thumbs').innerHTML=st.pages.map((p,i)=>`<div class="thumb"><img src="${p.thumb}" alt="Strona ${i+1}"><button class="ib dng" data-sc-del="${i}" aria-label="Usuń stronę">${ic('x')}</button>${p.type==='application/pdf'?'<span class="tag">PDF</span>':''}</div>`).join('')};
+    $e('#sc-thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-sc-del]');if(!b)return;st.pages.splice(+b.dataset.scDel,1);thumbs()});
+    const apply=()=>{
+      const r=parseScanText(st.text);st.parsed=r;
+      for(const k of ['pay','ch','total1'])if(r[k]==null&&st.words[k]!=null)r[k]=st.words[k];
+      if(r.c7==null&&r.total1!=null)r.c7=r.total1+(r.ch||0);const rec=recognizeScan(r);st.rec=rec;
+      if(rec.site&&!st.touched.has('#sc-site')){$e('#sc-site').value=rec.site.id}
+      conOpts();if(!st.touched.has('#sc-con')){if(rec.con)$e('#sc-con').value=rec.con.id;else if($e('#sc-site').value)$e('#sc-con').value='new'}
+      set('#sc-no',r.no);set('#sc-date',r.date);set('#sc-from',r.from);set('#sc-to',r.to);
+      set('#sc-c7',r.c7!=null?num(r.c7/100):null);set('#sc-ch',r.ch?num(r.ch/100):null);set('#sc-pay',r.pay!=null?num(r.pay/100):null);set('#sc-c5',r.c5!=null?num(r.c5/100):null);
+      autoNo();paint();
+      const found=[rec.site&&'budowa '+rec.site.code,rec.con&&conName(rec.con),r.no&&'nr '+r.no,r.date&&dmy(r.date),r.c7!=null&&'kwoty'].filter(Boolean);
+      status(found.length?'Rozpoznano: '+found.join(' · ')+'. Sprawdź z obrazem przed zapisaniem.':'Nie udało się odczytać tekstu. Zrób wyraźniejsze zdjęcie (cała kartka, dobre światło) albo uzupełnij pola ręcznie.',!found.length);
+    };
+    const add=async files=>{
+      st.busy++;$e('#sc-ok').disabled=true;
+      try{for(const f of files){
+        const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+        status('Wczytuję '+(isPdf?'PDF':'zdjęcie')+'…');
+        let pg;
+        if(isPdf){const cs=await pdfCanvases(f,4,2400);pg={blob:f,type:'application/pdf',name:f.name,canvases:cs}}
+        else{const x=await prepImage(f);pg={blob:x.blob,type:'image/jpeg',name:f.name,canvases:x.canvases}}
+        const t=pg.canvases[0],tc=document.createElement('canvas'),s=220/Math.max(t.width,t.height);tc.width=t.width*s;tc.height=t.height*s;tc.getContext('2d').drawImage(t,0,0,tc.width,tc.height);pg.thumb=tc.toDataURL('image/jpeg',.7);
+        st.pages.push(pg);thumbs();
+        for(let i=0;i<pg.canvases.length;i++){
+          const lab=`Rozpoznaję tekst${pg.canvases.length>1?' (strona '+(i+1)+' z '+pg.canvases.length+')':''}…`;status(lab);
+          ocrLog=m=>{if(m.status==='recognizing text')status(lab+' '+Math.round(m.progress*100)+'%');else if(/load|initializ/.test(m.status))status('Przygotowuję rozpoznawanie tekstu (pierwszy raz trwa dłużej)…')};
+          const o=await ocrCanvas(pg.canvases[i]);st.text+='\n'+o.text;st.cv.push(o.canvas);
+        }
+        pg.canvases=null;apply();
+        const r=st.parsed||{};
+        if(r.pay==null||!r.ch){   // amounts in tables are often lost in the first pass
+          for(let i=0;i<st.cv.length;i++){status('Szukam kwot w tabelach…');const W=await ocrWords(st.cv[i]);
+            if(st.words.pay==null)st.words.pay=amountNear(W,/wyplaty/);if(st.words.ch==null)st.words.ch=amountNear(W,/obciazeni/);if(st.words.total1==null)st.words.total1=amountNear(W,/razem/)}
+          st.cv=[];apply();
+        }
+      }}catch(e){console.error(e);status('Nie udało się wczytać pliku: '+(e.message||e)+'. Możesz uzupełnić pola ręcznie.',true)}
+      ocrLog=null;st.busy--;$e('#sc-ok').disabled=!!st.busy;
+    };
+    for(const id of ['#sc-cam','#sc-file'])$e(id).addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)add(f)});
+    el.addEventListener('input',e=>{if(e.target.id){st.touched.add('#'+e.target.id);paint()}});
+    $e('#sc-site').addEventListener('change',()=>{st.touched.add('#sc-site');conOpts();autoNo();paint()});
+    $e('#sc-con').addEventListener('change',()=>{st.touched.add('#sc-con');autoNo();paint()});
+    $e('#sc-ok').addEventListener('click',async()=>{
+      const sid=$e('#sc-site').value,cv=$e('#sc-con').value,no=parseInt($e('#sc-no').value,10);
+      if(!st.pages.length){toast('Dodaj zdjęcie albo plik skanu.');return}
+      if(!sid){toast('Wybierz budowę.');return}if(!cv){toast('Wybierz wykonawcę.');return}if(!(no>0)){toast('Wpisz numer protokołu.');return}
+      let c=conById(cv);
+      if(cv==='new'){const p=st.parsed||{};c=normCon({site:sid,short:titleCase(p.contact)||titleCase(p.firm)||'Nowy wykonawca',firm:p.firm||'',contact:p.contact||'',
+        charges:p.ch?[{name:'Prąd, Toi-Toi',amount:p.ch/100}]:[],createdAt:Date.now()});S.contractors.push(c)}
+      if(protosOf(c.id).some(p=>+p.no===no)){toast(`${conName(c)} ma już protokół nr ${no}. Zmień numer.`);return}
+      const site=siteById(sid),p=st.parsed||{};
+      if(site){if(!site.address&&p.address)site.address=p.address;if(!site.object&&p.object)site.object=p.object;if(!site.inspector&&p.inspector)site.inspector=p.inspector}
+      const pr=normProto({contractor:c.id,no,date:$e('#sc-date').value,from:$e('#sc-from').value,to:$e('#sc-to').value,kind:'scan',status:'issued',issuedAt:Date.now(),
+        scan:{c7:cval('#sc-c7'),ch:cval('#sc-ch'),pay:cval('#sc-pay'),c5:cval('#sc-c5')},files:[],createdAt:Date.now()});
+      for(const pg of st.pages){const id=uid();await filePutLocal(id,pg.blob);pr.files.push({id,type:pg.type,name:pg.name,size:pg.blob.size})}
+      S.protocols.push(pr);save();closeSheet();location.hash='p-'+pr.id;render();
+      toast(`Dodano skan protokołu nr ${no} · ${conName(c)}${cv==='new'?' (nowy wykonawca: uzupełnij jego dane)':''}.`);
+      uploadPending();
+    });
+  }});
+}
+function viewScan(p){
+  const h=hdr(p),c=conById(p.contractor),s=c&&siteById(c.site),k=calc(p),sc=p.scan||{},F=p.files||[];
+  const conOpts=S.settings.cities.map(city=>S.sites.filter(x=>x.city===city).map(x=>{const C=consOf(x.id);return C.length?`<optgroup label="${esc(city)} · ${esc(x.code)}">${C.map(y=>`<option value="${y.id}"${y.id===p.contractor?' selected':''}>${esc(conName(y))}</option>`).join('')}</optgroup>`:''}).join('')).join('');
+  const nasTxt=F.every(f=>f.nas)?`Na NAS-ie: ${esc(F[0]&&F[0].nas||'')}${F.length>1?' i inne strony':''}`:canSync()?'Wysyłam do archiwum NAS…':Sync.avail?'Trafi do archiwum NAS po połączeniu z serwerem.':'Pliki są zapisane na tym urządzeniu.';
+  const amt=(id,label,v,ph)=>`<div class="fld"><label for="${id}">${label}</label><input class="in" id="${id}" inputmode="decimal" data-sf="${id.slice(3)}" value="${v==null?'':esc(zlIn(v))}" placeholder="${esc(ph)}"></div>`;
+  return topBar(`Skan · nr ${esc(p.no)} · ${esc(h.code)}`,s?'#b-'+s.id:'#')+`<main class="main narrow gut">
+    <div class="ph"><div><h2>${esc(h.short)} · nr ${esc(p.no)}</h2><p>${esc(h.firm)} · ${esc(h.code)} ${esc(h.address)}</p></div><span class="pill scan">skan</span></div>
+    <section class="card"><div class="card-h"><h2>Skan</h2><span class="hint">${plural(F.length,'strona','strony','stron')}</span></div>
+      <div class="thumbs big">${F.map((f,i)=>`<button class="thumb" data-act="scan-view" data-f="${f.id}" aria-label="Pokaż stronę ${i+1}"><span class="ph-load">${f.type==='application/pdf'?'PDF':'…'}</span></button>`).join('')}</div>
+      <p class="hint" style="overflow-wrap:anywhere">${nasTxt}</p></section>
+    <section class="card"><div class="grid2"><div class="fld"><label for="sf-con">Wykonawca</label><select class="in" id="sf-con" data-sf="contractor">${conOpts}</select></div>
+      <div class="fld"><label for="sf-no">Numer</label><input class="in" id="sf-no" inputmode="numeric" data-sf="no" value="${esc(p.no)}"></div></div>
+      <div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fld"><label for="sf-date">Z dnia</label><input class="in" type="date" id="sf-date" data-sf="date" value="${esc(p.date)}"></div>
+      <div class="fld"><label for="sf-from">Roboty od dnia</label><input class="in" type="date" id="sf-from" data-sf="from" value="${esc(p.from)}"></div>
+      <div class="fld"><label for="sf-to">do dnia</label><input class="in" type="date" id="sf-to" data-sf="to" value="${esc(p.to)}"></div></div></section>
+    <section class="card"><h2>Kwoty</h2><div class="grid4">${amt('sf-c7','Kol. 7 · w okresie',sc.c7,'0 zł')}${amt('sf-ch','Obciążenia',sc.ch,'0 zł')}${amt('sf-pay','Do wypłaty netto',sc.pay,'auto: '+zl(k.c7-k.ch))}${amt('sf-c5','Kol. 5 · narastająco',sc.c5,'auto: '+zl(sc.c5!=null?k.c5:k.c6+k.c7))}</div>
+      <p class="hint" id="sf-calc">${scanCalcTxt(p)}</p></section>
+    <div class="actions"><span class="spacer"></span><button class="btn danger" data-act="scan-del" data-p="${p.id}">${ic('trash')}Usuń skan</button></div></main>`;
+}
+function scanCalcTxt(p){CC.clear();const k=calc(p);return `Kolumna 6 (poprzedni stan): ${zl(k.c6)} · kolumna 5: ${zl(k.c5)} · do wypłaty: ${zl(k.pay)}. Następny protokół tego wykonawcy weźmie kolumnę 5 jako swoją kolumnę 6.`}
+async function hydrateScan(p){
+  for(const f of p.files||[]){const b=$(`[data-f="${f.id}"]`);if(!b)continue;
+    if(f.type==='application/pdf'){try{const blob=await fileBlob(f);if(!blob)continue;const cs=await pdfCanvases(blob,1,500);b.innerHTML=`<img src="${cs[0].toDataURL('image/jpeg',.7)}" alt=""><span class="tag">PDF</span>`}catch(e){}}
+    else{const u=await fileUrl(f);if(u)b.innerHTML=`<img src="${u}" alt="">`;else b.innerHTML='<span class="ph-load">brak pliku na tym urządzeniu</span>'}}
+}
+async function scanViewer(p,fid){
+  const f=(p.files||[]).find(x=>x.id===fid);if(!f)return;
+  openSheet(`${sheetHead('Skan · nr '+esc(p.no))}<div class="sh-b gut pv" id="sv"><p class="hint">Wczytuję…</p></div>`,{full:true});
+  const box=$('#sv');
+  try{
+    if(f.type==='application/pdf'){const blob=await fileBlob(f);if(!blob)throw new Error('brak pliku');const cs=await pdfCanvases(blob,10,2000);box.innerHTML='';cs.forEach(c=>{c.className='sv-pg';box.appendChild(c)})}
+    else{const u=await fileUrl(f);if(!u)throw new Error('brak pliku');box.innerHTML=`<img class="sv-pg" src="${u}" alt="Skan">`}
+  }catch(e){box.innerHTML='<p class="warn">Pliku nie ma na tym urządzeniu, a serwer NAS jest niedostępny.</p>'}
+}
+
 /* ---------- icons ---------- */
 const ICONS={
   plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',back:'<path d="M15 18l-6-6 6-6"/>',
@@ -768,7 +1064,8 @@ const ICONS={
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>',
   up:'<path d="M12 21V9M7.5 13.5 12 9l4.5 4.5"/><path d="M5 3h14"/>',nas:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 17h.01"/>',
-  play:'<path d="M7 5v14l11-7z"/>'
+  play:'<path d="M7 5v14l11-7z"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -812,16 +1109,16 @@ function render(){
   else if(r.v==='archive')app.innerHTML=viewArchive();
   else if(r.v==='settings')app.innerHTML=viewSettings();
   else if(r.v==='site')app.innerHTML=viewSite(siteById(r.id));
-  else if(r.v==='proto')app.innerHTML=viewProto(protoById(r.id));
+  else if(r.v==='proto'){const p=protoById(r.id);if(p.kind==='scan'){app.innerHTML=viewScan(p);hydrateScan(p)}else app.innerHTML=viewProto(p)}
   if(y)window.scrollTo(0,y);
   paintSync();
 }
 
 /* ---------- views: board ---------- */
-const statusPill=p=>p.status==='issued'?`<span class="pill issued">wystawiony</span>`:`<span class="pill draft">szkic</span>`;
+const statusPill=p=>p.kind==='scan'?`<span class="pill scan">skan</span>`:p.status==='issued'?`<span class="pill issued">wystawiony</span>`:`<span class="pill draft">szkic</span>`;
 function toolbar(active){
   return `<div class="bar"><nav class="tabs"><a class="tab" href="#"${active==='board'?' aria-current="page"':''}>${ic('build')}Budowy</a><a class="tab" href="#archiwum"${active==='archive'?' aria-current="page"':''}>${ic('archive')}Archiwum</a></nav>
-    <span class="spacer"></span><button class="btn" data-act="site-new">${ic('plus')}Nowa budowa</button><button class="btn pri" data-act="proto-pick">${ic('doc')}Nowy protokół</button></div>`;
+    <span class="spacer"></span><button class="btn" data-act="site-new">${ic('plus')}Nowa budowa</button><button class="btn" data-act="scan-new">${ic('camera')}Dodaj skan</button><button class="btn pri" data-act="proto-pick">${ic('doc')}Nowy protokół</button></div>`;
 }
 function conBlock(c){
   const L=protosOf(c.id),last=L.filter(p=>p.status==='issued').pop(),draft=L.filter(p=>p.status!=='issued').pop();
@@ -829,7 +1126,7 @@ function conBlock(c){
   const meta=last?`Ostatni protokół nr ${esc(last.no)} · ${dmy(last.date)} · do wypłaty ${zl(calc(last).pay)} · razem ${plural(L.length,'protokół','protokoły','protokołów')}`
     :(c.startNo?`Przed aplikacją: ${c.startNo} protokołów, narastająco ${zl(ct(c.startCum))}`:'Jeszcze bez protokołów');
   return `<div class="con"><div class="con-h"><b>${esc(conName(c))}</b><small>${esc(c.firm)}</small></div><p class="con-m">${meta}</p>
-    ${shown.length?`<div class="pchips">${shown.map(p=>`<a class="pchip" href="#p-${p.id}"><span class="n">nr ${esc(p.no)}</span><span class="d">${dm(p.date)||'—'}</span>${p.status==='issued'?'':statusPill(p)}<span class="a">${zl(calc(p).pay)}</span></a>`).join('')}</div>`:''}
+    ${shown.length?`<div class="pchips">${shown.map(p=>`<a class="pchip" href="#p-${p.id}"><span class="n">nr ${esc(p.no)}</span><span class="d">${dm(p.date)||'—'}</span>${p.kind==='scan'||p.status!=='issued'?statusPill(p):''}<span class="a">${zl(calc(p).pay)}</span></a>`).join('')}</div>`:''}
     <div class="row">${draft?`<a class="btn sm pri" href="#p-${draft.id}">${ic('edit')}Dokończ protokół nr ${esc(draft.no)}</a>`:`<button class="btn sm pri" data-act="proto-new" data-c="${c.id}">${ic('plus')}Nowy protokół nr ${nextNo(c)}</button>`}</div></div>`;
 }
 function plural(n,a,b,c){const x=n%10,y=n%100;return n+' '+(n===1?a:(x>=2&&x<=4&&(y<12||y>14))?b:c)}
@@ -892,7 +1189,7 @@ function viewSite(s){
     ${C.map(c=>{const L=protosOf(c.id).slice().reverse(),draft=L.find(p=>p.status!=='issued');
       return `<section class="card"><div class="card-h"><h2>${esc(conName(c))}</h2><button class="ib" data-act="con-edit" data-c="${c.id}" aria-label="Edytuj wykonawcę">${ic('edit')}</button></div>
         <p class="hint" style="margin-top:-8px">${esc(c.firm)}${c.contractNo?' · umowa nr '+esc(c.contractNo):''}${c.retPct?' · kaucja '+num(c.retPct)+'%':''}</p>
-        <div class="row">${draft?`<a class="btn pri sm" href="#p-${draft.id}">${ic('edit')}Dokończ protokół nr ${esc(draft.no)}</a>`:`<button class="btn pri sm" data-act="proto-new" data-c="${c.id}">${ic('plus')}Nowy protokół nr ${nextNo(c)}</button>`}</div>
+        <div class="row">${draft?`<a class="btn pri sm" href="#p-${draft.id}">${ic('edit')}Dokończ protokół nr ${esc(draft.no)}</a>`:`<button class="btn pri sm" data-act="proto-new" data-c="${c.id}">${ic('plus')}Nowy protokół nr ${nextNo(c)}</button>`}<button class="btn sm" data-act="scan-new" data-c="${c.id}">${ic('camera')}Skan od innego kierownika</button></div>
         <div class="plist">${L.map(p=>protoRow(p,false)).join('')||'<p class="hint">Brak protokołów.</p>'}</div></section>`}).join('')}
   </main>`;
 }
@@ -999,7 +1296,7 @@ function viewSettings(){
     <section class="card"><h2>Import protokołów z Excela</h2>
       <p class="hint">Wybierz pliki .xlsx z protokołami zrobionymi na dotychczasowym druku (można kilka naraz). Aplikacja odczyta budowę, wykonawcę, numer, daty, pozycje, obciążenia i kwoty. Wystarczy ostatni protokół każdego wykonawcy, żeby kolejny miał dobry numer i kolumnę 6. Starych plików .xls nie odczyta: otwórz je w Excelu i zapisz jako .xlsx.</p>
       <label class="btn" style="align-self:flex-start">${ic('up')}Wybierz pliki .xlsx<input type="file" id="imp-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden></label></section>
-    <section class="card"><h2>Kopia zapasowa</h2><p class="hint">Cała baza do jednego pliku .json${Sync.avail?'. Na NAS-ie kopia robi się też sama co dzień (30 dni).':'.'}</p>
+    <section class="card"><h2>Kopia zapasowa</h2><p class="hint">Cała baza (bez plików skanów) do jednego pliku .json${Sync.avail?'. Na NAS-ie kopia robi się też sama co dzień (30 dni).':'.'}</p>
       <div class="row"><button class="btn" data-act="backup">${ic('down')}Zapisz kopię</button><label class="btn">${ic('up')}Wczytaj kopię<input type="file" id="restore" accept=".json,application/json" hidden></label></div></section>
   </main>`;
 }
@@ -1130,6 +1427,7 @@ document.addEventListener('click',async e=>{
   if(act==='con-new'){conSheet(null,a.dataset.s);return}
   if(act==='con-edit'){conSheet(conById(a.dataset.c));return}
   if(act==='proto-pick'){pickSheet();return}
+  if(act==='scan-new'){scanSheet(a.dataset.c);return}
   if(act==='proto-new'){newProto(a.dataset.c);return}
   if(act==='go'){closeSheet();location.hash=a.dataset.href;return}
   if(act==='city-add'){S.settings.cities.push('Nowe miasto');save();render();return}
@@ -1147,6 +1445,9 @@ document.addEventListener('click',async e=>{
     }catch(err){toast('Brak połączenia z serwerem.')}
     return}
   if(!p)return;
+  if(act==='scan-view'){scanViewer(p,a.dataset.f);return}
+  if(act==='scan-del'){if(a.dataset.armed){const s=siteOfProto(p);for(const f of p.files||[])fileDelLocal(f.id);S.protocols=S.protocols.filter(x=>x!==p);save();location.hash=s?'b-'+s.id:'';toast('Usunięto skan'+((p.files||[]).some(f=>f.nas)?' (plik w archiwum NAS zostaje).':'.'))}else{a.dataset.armed='1';a.textContent='Na pewno? Dotknij jeszcze raz'}return}
+  if(p.kind==='scan')return;
   if(act==='preview'){doPreview(p);return}
   if(act==='pdf'){doPdf(p);return}
   if(act==='print'){closeSheet();doPrint(p);return}
@@ -1171,7 +1472,12 @@ document.addEventListener('input',e=>{
   if(t.id==='arch-q'){archQ=t.value;const l=$('#arch-list');if(l){CC.clear();l.innerHTML=archRows().map(p=>protoRow(p,true)).join('')||'<p class="hint">Brak protokołów.</p>'}return}
   if(t.dataset.set==='manager'){S.settings.manager=t.value;saveLater();return}
   if(t.dataset.city!=null){const i=+t.dataset.city,old=S.settings.cities[i],v=t.value;S.settings.cities[i]=v;for(const s of S.sites)if(s.city===old)s.city=v;saveLater();return}
-  const p=curProto();if(!p||p.status==='issued')return;
+  const p=curProto();
+  if(p&&p.kind==='scan'&&t.dataset.sf){const k=t.dataset.sf,sc=p.scan||(p.scan={});
+    if(k==='contractor'){if(conById(t.value)){p.contractor=t.value;save();render()}return}
+    if(k==='no'){const n=parseInt(t.value,10);if(n>0)p.no=n}else if(k==='date'||k==='from'||k==='to')p[k]=t.value;else{const v=parseNum(t.value);sc[k]=v==null?null:ct(v)}
+    saveLater();const el=$('#sf-calc');if(el)el.textContent=scanCalcTxt(p);return}
+  if(!p||p.status==='issued')return;
   if(t.dataset.pf){const k=t.dataset.pf;if(k==='no'){const n=parseInt(t.value,10);if(n>0)p.no=n}else p[k]=t.value;saveLater();if(k==='no')paintCalc(p);return}
   if(t.dataset.it){const it=p.items.find(x=>x.id===t.dataset.it);if(!it)return;const k=t.dataset.k;
     if(k==='name'||k==='unit')it[k]=t.value;else it[k]=parseNum(t.value);
@@ -1205,7 +1511,7 @@ window.addEventListener('online',()=>syncNow(false));
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(()=>{ensureFonts().catch(()=>{})},1500);
-window.Protokoly={state:()=>S,calc:p=>{CC.clear();return calc(p)},makePdf,htmlPages,parseProtocol,readXlsx,importFiles};
+window.Protokoly={parseScanText,recognizeScan,uploadPending,state:()=>S,calc:p=>{CC.clear();return calc(p)},makePdf,htmlPages,parseProtocol,readXlsx,importFiles};
 })();
 </script>
 </body>
