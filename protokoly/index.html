@@ -141,6 +141,8 @@ h1,h2,h3{text-wrap:balance}
 .fld[data-st="ocr"]>label::after{content:"· ze skanu";color:var(--ok)}
 .fld[data-st="auto"]>label::after{content:"· podpowiedź";color:var(--ink-2);font-weight:500}
 .fld[data-st="need"]>label::after{content:"· uzupełnij";color:var(--accent)}
+.fld[data-st="check"]>label::after{content:"· sprawdź";color:var(--warn)}
+.fld[data-st="check"] .in{border-color:var(--warn)}
 .fld[data-st="need"] .in{border-color:var(--accent-line);background:var(--accent-soft)}
 .site-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
 .ibs{display:inline-flex;margin-left:auto}
@@ -433,7 +435,7 @@ const itemText=it=>it.qty!=null&&it.price!=null?`${it.name}: ${num(it.qty)}${it.
 const chargesText=p=>p.charges.filter(x=>x.name||x.amount).map(x=>p.charges.length>1&&x.amount?`${x.name} ${zl(ct(x.amount))}`:x.name).filter(Boolean).join(', ');
 
 /* ---------- sync with the NAS (api.php) ---------- */
-const Sync={avail:false,hasPass:false,key:'',state:'off',busy:false,again:false,timer:0,pending:null,last:0,msg:''};
+const Sync={avail:false,hasPass:false,ai:false,key:'',state:'off',busy:false,again:false,timer:0,pending:null,last:0,msg:''};
 async function api(a,method,body,q){
   const r=await fetch('api.php?a='+a+(q||''),{method,cache:'no-store',headers:Object.assign({'X-Protokoly-Key':Sync.key},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
   let j=null;try{j=await r.json()}catch(e){}
@@ -441,7 +443,7 @@ async function api(a,method,body,q){
 }
 async function detectServer(){
   if(location.protocol==='file:')return;
-  try{const r=await fetch('api.php?a=ping',{cache:'no-store'});const j=await r.json();if(j&&j.app==='protokoly'){Sync.avail=true;Sync.hasPass=!!j.haslo}}catch(e){}
+  try{const r=await fetch('api.php?a=ping',{cache:'no-store'});const j=await r.json();if(j&&j.app==='protokoly'){Sync.avail=true;Sync.hasPass=!!j.haslo;Sync.ai=!!j.ai}}catch(e){}
 }
 function outgoing(){
   const m=docsFromState(),docs={};
@@ -943,6 +945,19 @@ function recognizeScan(r){
   const bc=cons[0]&&cons[0].sc>=5?cons[0].c:null,bs=bc?siteById(bc.site):(sites[0]&&sites[0].sc>=2?sites[0].s:null);
   return {site:bs,con:bc};
 }
+/* ---------- reading scans with Claude on the NAS (api.php?a=ai-odczyt): handwriting too ---------- */
+const aiReady=()=>canSync()&&Sync.ai;
+// known sites and contractors, so the model can pick them by id
+const aiContext=()=>({budowy:S.sites.map(s=>({id:s.id,symbol:s.code,miasto:s.city,adres:s.address,obiekt:s.object})),
+  wykonawcy:S.contractors.map(c=>({id:c.id,budowa_id:c.site,nazwa:conName(c),firma:c.firm,kontakt:c.contact,ostatni_nr:Math.max(+c.startNo||0,...protosOf(c.id).map(p=>+p.no||0))}))});
+async function aiRead(files){   // files: [{blob,type}] → fields read by the model
+  const pliki=[];for(const f of files)pliki.push({typ:f.type,dane:await blobB64(f.blob)});
+  const r=await api('ai-odczyt','POST',Object.assign({pliki},aiContext()));
+  if(r.status===200&&r.j&&r.j.ok)return r.j.dane;
+  throw new Error((r.j&&r.j.message)||('błąd '+r.status));
+}
+const aiDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&+s.slice(0,4)>=2015&&+s.slice(0,4)<=2040?s:'';
+const aiCt=v=>typeof v==='number'&&isFinite(v)&&v>=0?Math.round(v*100):null;
 const scanMissing=p=>[!p.date&&'data',(p.scan||{}).c7==null&&'kwota kol. 7'].filter(Boolean);
 function rotSrc(src,deg){return new Promise(res=>{if(!deg){res(src);return}const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);res(rotCanvas(c,deg).toDataURL('image/jpeg',.9))};i.onerror=()=>res(src);i.src=src})}
 // Add a scan: what the OCR reads is filled in and marked "ze skanu", suggestions are marked "podpowiedź",
@@ -1023,6 +1038,33 @@ async function scanSheet(preCon){
       status((got.length?`Odczytano ze skanu: ${got.join(', ')}. `:'Tekstu nie udało się odczytać (pismo odręczne albo słaba jakość), to normalne. ')+
         (miss.length?`Uzupełnij: ${miss.join(', ')}, patrząc na podgląd. `:'')+'Sprawdź wszystko z podglądem przed zapisaniem.');
     };
+    // Claude on the NAS reads all pages at once; its values fill fields the user has not touched
+    const applyAi=d=>{
+      if(st.closed||!d)return;
+      const unsure=new Set(d.niepewne||[]),how=k=>unsure.has(k)?'check':'ocr';
+      let site=siteById(d.budowa_id)||S.sites.find(x=>d.budowa_symbol&&norm(x.code)===norm(d.budowa_symbol));
+      if(site&&!st.touched.has('#sc-site')){$e('#sc-site').value=site.id;mark('#sc-site',how('budowa'))}
+      st.parsed=Object.assign(st.parsed||{},{contact:d.wykonawca_kontakt||'',firm:d.wykonawca_firma||'',address:d.budowa_adres||'',object:d.obiekt||'',inspector:d.inspektor||'',
+        ch:aiCt(d.obciazenia),items:(d.pozycje||[]).filter(x=>x&&x.nazwa).map(x=>({name:String(x.nazwa),amount:aiCt(x.kwota)}))});
+      conOpts();
+      const con=conById(d.wykonawca_id);
+      if(!st.touched.has('#sc-con')){if(con&&con.site===$e('#sc-site').value){$e('#sc-con').value=con.id;mark('#sc-con',how('wykonawca'))}
+        else if($e('#sc-site').value&&(d.wykonawca_kontakt||d.wykonawca_firma)){$e('#sc-con').value='new';mark('#sc-con',how('wykonawca'))}}
+      const amt=(id,v,k)=>{const c=aiCt(v);if(c!=null)put(id,num(c/100),how(k))};
+      if(Number.isInteger(d.numer)&&d.numer>0)put('#sc-no',d.numer,how('numer'));
+      put('#sc-date',aiDate(d.data),how('data'));put('#sc-from',aiDate(d.okres_od),how('okres_od'));put('#sc-to',aiDate(d.okres_do),how('okres_do'));
+      amt('#sc-c7',d.kol7,'kol7');amt('#sc-ch',d.obciazenia,'obciazenia');amt('#sc-pay',d.do_wyplaty,'do_wyplaty');amt('#sc-c5',d.kol5,'kol5');
+      suggest();paint();
+      const chk=$$('.fld[data-st="check"]>label',el).map(l=>l.firstChild.textContent.replace(/^Kol\. \d · /,'').toLowerCase()),miss=need();
+      status('Claude odczytał skan.'+(d.uwagi?' Uwagi: '+d.uwagi:'')+(chk.length?` Sprawdź: ${chk.join(', ')}.`:'')+(miss.length?` Uzupełnij: ${miss.join(', ')}.`:'')+' Porównaj z podglądem przed zapisaniem.');
+    };
+    let aiBusy=false,aiAgain=false;
+    const aiRun=async()=>{
+      if(aiBusy){aiAgain=true;return}aiBusy=true;
+      try{status('Claude odczytuje skan (zwykle 10–40 sekund)… Możesz już wpisywać dane.');applyAi(await aiRead(st.files.filter(f=>!f.gone)))}
+      catch(e){console.error(e);if(!st.closed){status('Odczyt przez Claude nie wyszedł ('+(e.message||e)+'). Czytam w aplikacji…');st.aiFailed=true}}
+      aiBusy=false;if(aiAgain&&!st.closed){aiAgain=false;aiRun()}
+    };
     const add=async files=>{
       st.prep++;okBtn();const fresh=[];
       try{for(const f of files){
@@ -1036,6 +1078,7 @@ async function scanSheet(preCon){
         if(st.views.length===cs.length)st.cur=0;thumbs();
       }}catch(e){console.error(e);status('Nie udało się wczytać pliku: '+(e.message||e)+'.')}
       st.prep--;okBtn();
+      if(aiReady()&&!st.aiFailed){await aiRun();if(!st.aiFailed)return}
       // recognition runs in the background: fields can be typed and the scan saved meanwhile
       st.ocr++;
       try{for(let i=0;i<fresh.length&&!st.closed;i++){
@@ -1065,14 +1108,14 @@ async function scanSheet(preCon){
       if(!files.length){toast('Dodaj zdjęcie albo plik skanu.');return}
       if(!sid){toast('Wybierz budowę.');$e('#sc-site').focus();return}if(!cv){toast('Wybierz wykonawcę.');$e('#sc-con').focus();return}if(!(no>0)){toast('Wpisz numer protokołu.');$e('#sc-no').focus();return}
       let c=conById(cv);const p=st.parsed||{};
-      if(cv==='new'){c=normCon({site:sid,short:titleCase(p.contact)||titleCase(p.firm)||'Nowy wykonawca',firm:p.firm||'',contact:p.contact||'',
+      if(cv==='new'){c=normCon({site:sid,short:titleCase(p.contact)||titleCase(p.firm)||'Nowy wykonawca',firm:(p.firm||'').toUpperCase(),contact:(p.contact||'').toUpperCase(),
         charges:p.ch?[{name:'Prąd, Toi-Toi',amount:p.ch/100}]:[],createdAt:Date.now()});S.contractors.push(c)}
       if(protosOf(c.id).some(x=>+x.no===no)){toast(`${conName(c)} ma już protokół nr ${no}. Zmień numer.`);return}
       st.closed=true;
       const site=siteById(sid);
       if(site){if(!site.address&&p.address)site.address=p.address;if(!site.object&&p.object)site.object=p.object;if(!site.inspector&&p.inspector)site.inspector=p.inspector}
       const pr=normProto({contractor:c.id,no,date:$e('#sc-date').value,from:$e('#sc-from').value,to:$e('#sc-to').value,kind:'scan',status:'issued',issuedAt:Date.now(),
-        scan:{c7:cval('#sc-c7'),ch:cval('#sc-ch'),pay:cval('#sc-pay'),c5:cval('#sc-c5')},files:[],createdAt:Date.now()});
+        scan:{c7:cval('#sc-c7'),ch:cval('#sc-ch'),pay:cval('#sc-pay'),c5:cval('#sc-c5'),items:(p.items||[]).slice(0,40)},files:[],createdAt:Date.now()});
       for(const f of files){const id=uid();await filePutLocal(id,f.blob);pr.files.push({id,type:f.type,name:f.name,size:f.blob.size})}
       S.protocols.push(pr);save();closeSheet();location.hash='p-'+pr.id;render();
       const miss=scanMissing(pr);
@@ -1098,8 +1141,9 @@ function viewScan(p){
       <div class="fld"><label for="sf-from">Roboty od dnia</label><input class="in" type="date" id="sf-from" data-sf="from" value="${esc(p.from)}"></div>
       <div class="fld"><label for="sf-to">do dnia</label><input class="in" type="date" id="sf-to" data-sf="to" value="${esc(p.to)}"></div></div></section>
     <section class="card"><h2>Kwoty</h2><div class="grid4">${amt('sf-c7','Kol. 7 · w okresie',sc.c7,'0 zł')}${amt('sf-ch','Obciążenia',sc.ch,'0 zł')}${amt('sf-pay','Do wypłaty netto',sc.pay,'auto: '+zl(k.c7-k.ch))}${amt('sf-c5','Kol. 5 · narastająco',sc.c5,'auto: '+zl(sc.c5!=null?k.c5:k.c6+k.c7))}</div>
-      <p class="hint" id="sf-calc">${scanCalcTxt(p)}</p></section>
-    <div class="actions"><span class="spacer"></span><button class="btn danger" data-act="scan-del" data-p="${p.id}">${ic('trash')}Usuń skan</button></div></main>`;
+      <p class="hint" id="sf-calc">${scanCalcTxt(p)}</p>
+      ${(sc.items||[]).length?`<div class="plist">${sc.items.map(x=>`<div class="prow" style="grid-template-columns:1fr auto"><span class="m">${esc(x.name)}</span><span class="a">${x.amount!=null?zl(x.amount):''}</span></div>`).join('')}</div>`:''}</section>
+    <div class="actions">${aiReady()?`<button class="btn" data-act="scan-ai" data-p="${p.id}">${ic('eye')}Odczytaj przez Claude</button>`:''}<span class="spacer"></span><button class="btn danger" data-act="scan-del" data-p="${p.id}">${ic('trash')}Usuń skan</button></div></main>`;
 }
 function scanCalcTxt(p){CC.clear();const k=calc(p);return `Kolumna 6 (poprzedni stan): ${zl(k.c6)} · kolumna 5: ${zl(k.c5)} · do wypłaty: ${zl(k.pay)}. Następny protokół tego wykonawcy weźmie kolumnę 5 jako swoją kolumnę 6.`}
 async function hydrateScan(p){
@@ -1359,6 +1403,11 @@ function viewSettings(){
         <div class="row"><button class="btn pri" data-act="sync-key">Zapisz i połącz</button><button class="btn" data-act="sync-now">Synchronizuj teraz</button></div>
         ${Sync.key&&Sync.state==='ok'?`<details><summary class="hint" style="cursor:pointer">Zmień hasło</summary><div class="grid2" style="margin-top:10px"><div class="fld"><label for="np1">Nowe hasło</label><input class="in" type="password" id="np1" autocomplete="new-password"></div><div class="fld"><label for="np2">Powtórz</label><input class="in" type="password" id="np2" autocomplete="new-password"></div></div><div class="row" style="margin-top:10px"><button class="btn" data-act="pass-change">Zmień hasło</button></div></details>`:''}`}
     </section>
+    ${Sync.avail&&Sync.hasPass&&Sync.key&&Sync.state==='ok'?`<section class="card"><h2>Odczyt skanów przez Claude</h2>
+      <p class="hint">Skany (także pisane ręcznie) odczytuje Claude: NAS wysyła plik do Anthropic i dostaje gotowe pola. Potrzebny jest klucz API z konta na console.anthropic.com (płatne za użycie, prepaid: około 20–40 groszy za skan dwóch stron). Klucz zostaje na NAS-ie. Bez klucza aplikacja czyta skany sama (dobrze tylko druk).</p>
+      <p class="${Sync.ai?'okn':'note'}" style="margin:0">${Sync.ai?'Włączony: skany czyta Claude.':'Wyłączony: brak klucza.'}</p>
+      <div class="fld"><label for="ai-key">${Sync.ai?'Nowy klucz API (zastąpi obecny)':'Klucz API Anthropic'}</label><input class="in" type="password" id="ai-key" placeholder="sk-ant-…" autocomplete="off"></div>
+      <div class="row"><button class="btn pri" data-act="ai-key">Zapisz klucz</button>${Sync.ai?'<button class="btn danger" data-act="ai-key-del">Usuń klucz</button>':''}</div></section>`:''}
     <section class="card"><h2>Dane do protokołów</h2>
       <div class="fld"><label for="s-man">Kierownik budowy (domyślnie)</label><input class="in" id="s-man" data-set="manager" value="${esc(st.manager)}"></div>
       <div class="fld"><span class="lbl">Miasta na tablicy (kolejność kolumn)</span>${st.cities.map((c,i)=>`<div class="row" style="flex-wrap:nowrap"><input class="in" data-city="${i}" value="${esc(c)}">
@@ -1507,6 +1556,9 @@ document.addEventListener('click',async e=>{
   if(act==='backup'){backup();return}
   if(act==='sync-key'){Sync.key=($('#s-key')||{}).value.trim();lsSet(PKEY,Sync.key);Sync.state='off';Sync.msg='';await syncNow(false);if(Sync.state==='ok'){toast('Połączono z NAS.');render()}return}
   if(act==='sync-now'){syncNow(false);return}
+  if(act==='ai-key'||act==='ai-key-del'){const k=act==='ai-key'?(($('#ai-key')||{}).value||'').trim():'';if(act==='ai-key'&&!k){toast('Wklej klucz API.');return}
+    try{const r=await api('ai-klucz','POST',{klucz:k});if(r.status===200&&r.j){Sync.ai=!!r.j.ai;render();toast(Sync.ai?'Klucz zapisany. Skany czyta teraz Claude.':'Klucz usunięty.')}else toast((r.j&&r.j.message)||'Nie zapisano klucza.')}catch(e){toast('Brak połączenia z NAS.')}
+    return}
   if(act==='pass-set'||act==='pass-change'){
     const a1=($('#np1')||{}).value||'',a2=($('#np2')||{}).value||'';
     if(a1.length<6){toast('Hasło musi mieć co najmniej 6 znaków.');return}if(a1!==a2){toast('Hasła się różnią.');return}
@@ -1517,6 +1569,18 @@ document.addEventListener('click',async e=>{
     return}
   if(!p)return;
   if(act==='scan-view'){scanViewer(p,a.dataset.f);return}
+  if(act==='scan-ai'){a.disabled=true;toast('Claude odczytuje skan…');
+    try{const files=[];for(const f of p.files||[]){const b=await fileBlob(f);if(b)files.push({blob:b,type:f.type})}
+      if(!files.length)throw new Error('pliku skanu nie ma na tym urządzeniu ani na NAS-ie');
+      const d=await aiRead(files),sc=p.scan||(p.scan={}),got=[];
+      const fill=(k,v,l)=>{if(sc[k]==null&&v!=null){sc[k]=v;got.push(l)}};
+      fill('c7',aiCt(d.kol7),'kol. 7');fill('ch',aiCt(d.obciazenia),'obciążenia');fill('pay',aiCt(d.do_wyplaty),'do wypłaty');fill('c5',aiCt(d.kol5),'kol. 5');
+      for(const [k,v,l] of [['date',aiDate(d.data),'data'],['from',aiDate(d.okres_od),'od dnia'],['to',aiDate(d.okres_do),'do dnia']])if(!p[k]&&v){p[k]=v;got.push(l)}
+      if(!(sc.items||[]).length&&(d.pozycje||[]).length)sc.items=d.pozycje.filter(x=>x&&x.nazwa).map(x=>({name:String(x.nazwa),amount:aiCt(x.kwota)}));
+      const diff=[];if(Number.isInteger(d.numer)&&d.numer!==+p.no)diff.push('numer '+d.numer);if(d.kol7!=null&&sc.c7!=null&&aiCt(d.kol7)!==sc.c7)diff.push('kol. 7 '+zl(aiCt(d.kol7)));
+      save();render();toast((got.length?'Uzupełniono: '+got.join(', ')+'.':'Nic nie brakowało.')+(diff.length?' Claude odczytał inaczej: '+diff.join(', ')+' – sprawdź.':'')+(d.uwagi?' '+d.uwagi:''));
+    }catch(e){toast('Odczyt nie wyszedł: '+(e.message||e));a.disabled=false}
+    return}
   if(act==='scan-del'){if(a.dataset.armed){const s=siteOfProto(p);for(const f of p.files||[])fileDelLocal(f.id);S.protocols=S.protocols.filter(x=>x!==p);save();location.hash=s?'b-'+s.id:'';toast('Usunięto skan'+((p.files||[]).some(f=>f.nas)?' (plik w archiwum NAS zostaje).':'.'))}else{a.dataset.armed='1';a.textContent='Na pewno? Dotknij jeszcze raz'}return}
   if(p.kind==='scan')return;
   if(act==='preview'){doPreview(p);return}

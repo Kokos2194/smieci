@@ -14,6 +14,8 @@
  *   POST api.php?a=pdf    {folder:[...], nazwa, dane(base64)}  zapis PDF w archiwum
  *   POST api.php?a=plik&f[]=…&nazwa=…  (treść: plik)  zapis skanu (zdjęcie/PDF) w archiwum
  *   GET  api.php?a=plik&p=Miasto/Budowa/Wykonawca/plik  odczyt skanu
+ *   POST api.php?a=ai-klucz {klucz}      klucz API Anthropic do odczytu skanów (pusty = usuń)
+ *   POST api.php?a=ai-odczyt {pliki:[{typ,dane}], budowy, wykonawcy}  odczyt skanu przez Claude
  * Hasło w nagłówku X-Protokoly-Key. Instrukcja: INSTALACJA.md.
  */
 declare(strict_types=1);
@@ -74,7 +76,14 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $pass = readGuarded($passFile);
 $hasPass = is_object($pass) && !empty($pass->hash);
 
-if ($a === 'ping') out(200, ['app' => 'protokoly', 'api' => 1, 'haslo' => $hasPass]);
+$aiFile = $dataDir . '/ai.php';
+function aiKey(array $cfg, string $aiFile): string
+{
+    if (!empty($cfg['anthropic_key']) && is_string($cfg['anthropic_key'])) return $cfg['anthropic_key'];
+    $j = readGuarded($aiFile);
+    return is_object($j) && isset($j->key) && is_string($j->key) ? $j->key : '';
+}
+if ($a === 'ping') out(200, ['app' => 'protokoly', 'api' => 1, 'haslo' => $hasPass, 'ai' => aiKey($cfg, $aiFile) !== '']);
 
 function body(): object
 {
@@ -204,6 +213,108 @@ if ($a === 'plik' && $method === 'GET') {
     header('Content-Length: ' . (string)filesize($file));
     readfile($file);
     exit;
+}
+
+/* ---------- reading scans with Claude (Anthropic API): handwriting included ---------- */
+// Raw HTTP on purpose: the app is a folder copied to the NAS, without Composer, so the PHP SDK is not used here.
+const AI_MODEL = 'claude-opus-5-5';
+if ($a === 'ai-klucz' && $method === 'POST') {
+    $in = body();
+    $k = trim(is_string($in->klucz ?? null) ? $in->klucz : '');
+    if ($k === '') { @unlink($aiFile); out(200, ['ok' => true, 'ai' => aiKey($cfg, $aiFile) !== '']); }
+    if (!preg_match('/^sk-ant-[A-Za-z0-9_\-]{20,}$/', $k)) out(400, ['error' => 'bad_key', 'message' => 'To nie wygląda na klucz API Anthropic (zaczyna się od sk-ant-).']);
+    if (!writeGuarded($aiFile, ['key' => $k, 'at' => date('c')])) out(500, ['error' => 'not_writable', 'message' => 'Nie mogę zapisać klucza.']);
+    out(200, ['ok' => true, 'ai' => true]);
+}
+function aiCall(string $key, string $url, array $req): array
+{
+    $body = json_encode($req, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $headers = ['Content-Type: application/json', 'x-api-key: ' . $key, 'anthropic-version: 2026-10-21', 'anthropic-beta: server-side-fallback-2026-07-01'];
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_HTTPHEADER => $headers, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 170, CURLOPT_CONNECTTIMEOUT => 15]);
+        $res = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($res === false) return [0, null, $err];
+    } else {
+        $ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $body, 'timeout' => 170, 'ignore_errors' => true]]);
+        $res = @file_get_contents($url, false, $ctx);
+        if ($res === false) return [0, null, 'brak połączenia'];
+        $code = 0;
+        foreach ($http_response_header ?? [] as $h) if (preg_match('#^HTTP/\S+\s+(\d+)#', $h, $m)) $code = (int)$m[1];
+    }
+    return [$code, json_decode((string)$res, true), ''];
+}
+if ($a === 'ai-odczyt' && $method === 'POST') {
+    @set_time_limit(200);
+    $key = aiKey($cfg, $aiFile);
+    if ($key === '') out(409, ['error' => 'no_key', 'message' => 'Brak klucza API Anthropic (Ustawienia → Odczyt skanów przez Claude).']);
+    $in = body();
+    $content = [];
+    foreach (is_array($in->pliki ?? null) ? array_slice($in->pliki, 0, 8) : [] as $f) {
+        $typ = is_string($f->typ ?? null) ? $f->typ : '';
+        $dane = is_string($f->dane ?? null) ? preg_replace('/\s+/', '', $f->dane) : '';
+        if ($dane === '') continue;
+        if ($typ === 'application/pdf') $content[] = ['type' => 'document', 'source' => ['type' => 'base64', 'media_type' => 'application/pdf', 'data' => $dane]];
+        elseif (in_array($typ, ['image/jpeg', 'image/png', 'image/webp'], true)) $content[] = ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $typ, 'data' => $dane]];
+    }
+    if (!$content) out(400, ['error' => 'empty', 'message' => 'Brak pliku skanu.']);
+    $ctxJson = json_encode(['dzisiaj' => date('Y-m-d'), 'budowy' => $in->budowy ?? [], 'wykonawcy' => $in->wykonawcy ?? []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $content[] = ['type' => 'text', 'text' => "Znane budowy i wykonawcy (wybieraj id tylko z tej listy):\n" . $ctxJson . "\n\nOdczytaj ten protokół i zwróć pola według schematu."];
+    $S = fn(string $d) => ['anyOf' => [['type' => 'string'], ['type' => 'null']], 'description' => $d];
+    $N = fn(string $d) => ['anyOf' => [['type' => 'number'], ['type' => 'null']], 'description' => $d];
+    $props = [
+        'budowa_id' => $S('id budowy z listy, gdy pasuje symbol lub adres; inaczej null'),
+        'budowa_symbol' => $S('symbol budowy z protokołu, np. B6'),
+        'budowa_adres' => $S('Budowa /adres/ jak w protokole'),
+        'obiekt' => $S('Obiekt /symbol/ jak w protokole'),
+        'wykonawca_id' => $S('id wykonawcy z listy, gdy pasuje firma lub osoba; inaczej null'),
+        'wykonawca_firma' => $S('1) Wykonawca: nazwa firmy'),
+        'wykonawca_kontakt' => $S('tel. Kontaktowy Wykonawcy: osoba lub telefon'),
+        'kierownik' => $S('2) Kierownik budowy'),
+        'inspektor' => $S('3) Inspektor nadzoru'),
+        'numer' => ['anyOf' => [['type' => 'integer'], ['type' => 'null']], 'description' => 'numer protokołu'],
+        'data' => $S('Z DNIA, format RRRR-MM-DD'),
+        'okres_od' => $S('roboty od dnia, RRRR-MM-DD'),
+        'okres_do' => $S('roboty do dnia, RRRR-MM-DD'),
+        'pozycje' => ['type' => 'array', 'description' => 'roboty z tabeli na stronie 1', 'items' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['nazwa', 'kwota'], 'properties' => ['nazwa' => ['type' => 'string'], 'kwota' => $N('kwota w zł')]]],
+        'obciazenia_opis' => $S('opis obciążeń, np. prąd, Toi-Toi'),
+        'obciazenia' => $N('obciążenia razem w zł (poz. II)'),
+        'kol3' => $N('kolumna 3, wiersz Razem, zł'),
+        'kol5' => $N('kolumna 5 (od początku budowy), wiersz Razem, zł'),
+        'kol6' => $N('kolumna 6 (wg ostatniego protokołu), wiersz Razem, zł'),
+        'kol7' => $N('kolumna 7 (w okresie rozliczeniowym), wiersz Razem, zł; gdy nie ma strony 2: suma pozycji'),
+        'wstrzymania' => $N('wstrzymania w zł'),
+        'do_wyplaty' => $N('do wypłaty netto w zł'),
+        'niepewne' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['budowa', 'wykonawca', 'numer', 'data', 'okres_od', 'okres_do', 'kol5', 'kol6', 'kol7', 'obciazenia', 'do_wyplaty']], 'description' => 'pola odczytane z wątpliwościami'],
+        'uwagi' => ['type' => 'string', 'description' => 'krótko po polsku: co było nieczytelne, przekreślone albo się nie sumuje; pusty tekst, gdy nic'],
+    ];
+    $system = "Odczytujesz zeskanowane albo sfotografowane protokoły odbioru etapu robót budowlanych (polski druk z Excela, często wypełniony ręcznie). "
+        . "Strona 1: nagłówek, tabela robót (I.), obciążenia (II.), Razem (III. = roboty minus obciążenia). Strona 2 (często obrócona): zestawienie z kolumnami 3–7, wiersz Razem, wstrzymania, obciążenia, do wypłaty netto. "
+        . "Zasady: przekreślone wartości pomijaj i bierz te ważne, dopisane obok. Kwoty to złote: „45.125,-” = 45125, „10.000,-” = 10000, „0,00” = 0. Daty zapisuj RRRR-MM-DD, rok dwucyfrowy to 20xx. "
+        . "Sprawdzaj rachunki (kol. 5 = kol. 6 + kol. 7; do wypłaty = kol. 7 − wstrzymania − obciążenia; Razem str. 1 = suma robót − obciążenia) i opisz niezgodności w uwagach. "
+        . "budowa_id i wykonawca_id wybieraj tylko z podanej listy, gdy pasują (pismo odręczne bywa niewyraźne: porównuj symbol, adres, nazwisko, firmę); gdy nie pasuje nic, daj null i przepisz nazwy. "
+        . "Nie zgaduj: czego nie da się odczytać, daj null. Wątpliwe pola wpisz do niepewne.";
+    $req = [
+        'model' => AI_MODEL,
+        'max_tokens' => 16000,
+        'fallbacks' => 'default',
+        'output_config' => ['effort' => 'medium', 'format' => ['type' => 'json_schema', 'schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => array_keys($props), 'properties' => $props]]],
+        'system' => $system,
+        'messages' => [['role' => 'user', 'content' => $content]],
+    ];
+    [$code, $j, $err] = aiCall($key, (string)($cfg['anthropic_url'] ?? 'https://api.anthropic.com/v1/messages'), $req);
+    if ($code === 0) out(502, ['error' => 'ai_offline', 'message' => 'NAS nie połączył się z Anthropic: ' . $err]);
+    if ($code === 401) out(502, ['error' => 'ai_key', 'message' => 'Klucz API Anthropic jest nieprawidłowy albo wyłączony.']);
+    if ($code !== 200 || !is_array($j)) out(502, ['error' => 'ai_error', 'message' => 'Błąd odczytu (' . $code . '): ' . (is_array($j) ? (string)($j['error']['message'] ?? '') : '')]);
+    if (($j['stop_reason'] ?? '') === 'refusal') out(502, ['error' => 'ai_refusal', 'message' => 'Model odmówił odczytu tego pliku.']);
+    $text = '';
+    foreach ($j['content'] ?? [] as $b) if (($b['type'] ?? '') === 'text') $text .= $b['text'];
+    $data = json_decode($text, true);
+    if (!is_array($data)) out(502, ['error' => 'ai_format', 'message' => ($j['stop_reason'] ?? '') === 'max_tokens' ? 'Odpowiedź za długa.' : 'Nie udało się odczytać odpowiedzi.']);
+    out(200, ['ok' => true, 'dane' => $data, 'model' => $j['model'] ?? AI_MODEL, 'usage' => $j['usage'] ?? null]);
 }
 
 out(400, ['error' => 'bad_request']);

@@ -74,6 +74,21 @@ Na tablicy **Dodaj skan** (albo na karcie budowy przy wykonawcy **Skan od innego
 
 Rozpoznawanie działa w aplikacji, bez wysyłania skanu do internetu. Pliki skanu trafiają na NAS do archiwum (Miasto / Budowa / Wykonawca). Bez NAS-a zostają w przeglądarce na tym urządzeniu.
 
+### Odczyt pisma odręcznego przez Claude (zalecane)
+
+Wbudowany odczyt radzi sobie z drukiem, ale nie z pismem odręcznym. Pismo odręczne, przekreślenia i kwoty typu „45.125,-” odczytuje Claude: NAS wysyła skan do Anthropic i dostaje gotowe pola. Claude dostaje też listę Waszych budów i wykonawców, więc sam wybiera właściwych. Pola, których nie był pewien, mają oznaczenie **sprawdź**.
+
+Potrzebny jest klucz API (jednorazowo, na komputerze):
+
+1. Wejdź na **console.anthropic.com** i załóż konto (e-mailem). To osobne konto od claude.ai.
+2. **Settings** → **Billing** → dodaj kartę i doładuj konto (np. 5 USD; rozliczenie z góry, nic nie pobiera się samo, jeśli nie włączysz automatycznego doładowania).
+3. **Settings** → **API Keys** → **Create Key** → nazwa `Protokoły NAS` → **Copy**. Klucz zaczyna się od `sk-ant-` i widać go tylko raz.
+4. W aplikacji otwartej z NAS-a: **Ustawienia** → **Odczyt skanów przez Claude** → wklej klucz → **Zapisz klucz**.
+
+Koszt: około 20–40 groszy za skan dwóch stron (model Claude Opus 5.5). Klucz zostaje na NAS-ie (`data-…/ai.php`), telefon go nie widzi. Skany wysłane do odczytu przechodzą przez serwery Anthropic. Bez klucza, bez internetu albo przy błędzie aplikacja czyta skan sama, jak dotąd.
+
+Przy zapisanym już skanie z brakami jest przycisk **Odczytaj przez Claude**: uzupełnia puste pola i mówi, jeśli odczytał coś inaczej niż jest wpisane.
+
 ## 7. iPhone
 
 1. Zainstaluj aplikację **Tailscale** z App Store i zaloguj się tym samym kontem co na NAS-ie.
@@ -122,6 +137,8 @@ Pobierz nowy ZIP z GitHuba i w File Station nadpisz w folderze `protokoly` wszys
 - **„Dane na tym urządzeniu”** pod nazwą aplikacji: aplikacja jest otwarta z adresu github.io, a nie z NAS-a (krok 3), albo PHP nie działa (test z kroku 2).
 - **„Brak połączenia z NAS”:** Tailscale na telefonie albo komputerze jest wyłączony. Dane wpisane w tym czasie zostają na urządzeniu i wyślą się same, gdy połączenie wróci.
 - **„Serwer nie może zapisywać w folderze aplikacji”:** uprawnienia grupy `http` z kroku 1.
+- **„NAS nie połączył się z Anthropic”:** w profilu PHP (Web Station → Ustawienia języka skryptowego → PHP → Edytuj → Rozszerzenia) zaznacz `openssl` i `curl` (Rodzina ma je już włączone). NAS musi mieć dostęp do internetu.
+- **„Klucz API Anthropic jest nieprawidłowy”:** utwórz nowy klucz (krok 6, „Odczyt pisma odręcznego”) i wklej go w Ustawieniach. Sprawdź też, czy konto na console.anthropic.com ma środki.
 - **„Pusty plik” albo skan nie trafia na NAS:** limity PHP z kroku 2 (`post_max_size` = `30M`).
 - **Skan źle rozpoznany:** zrób zdjęcie jeszcze raz z bliska, prosto nad kartką, bez cienia. Pola zawsze możesz poprawić ręcznie.
 - **„Nie mogę utworzyć folderu archiwum”:** uprawnienia grupy `http` do folderu `Protokoly` albo zła ścieżka w `config.local.php` (krok 9).
