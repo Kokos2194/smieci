@@ -828,9 +828,12 @@ async function pdfCanvases(blob,maxPages,maxSide){
 }
 let ocrP=null,ocrLog=null;
 function ensureOcr(){
-  return ocrP||(ocrP=(window.Tesseract?Promise.resolve():loadScript('vendor/ocr/tesseract.min.js')).then(()=>Tesseract.createWorker('pol',1,{
-    workerPath:absUrl('vendor/ocr/worker.min.js'),corePath:absUrl('vendor/ocr/'),langPath:absUrl('vendor/ocr'),workerBlobURL:false,cacheMethod:'none',gzip:true,
-    logger:m=>{if(ocrLog)ocrLog(m)}})).catch(e=>{ocrP=null;throw e}));
+  // worker-pol.js answers the language download from vendor/ocr/pol-traineddata.js (no .gz file on the server)
+  return ocrP||(ocrP=(window.Tesseract?Promise.resolve():loadScript('vendor/ocr/tesseract.min.js')).then(()=>new Promise((res,rej)=>{
+    const t=setTimeout(()=>rej(new Error('rozpoznawanie tekstu nie uruchomiło się')),120000);
+    Tesseract.createWorker('pol',1,{workerPath:absUrl('vendor/ocr/worker-pol.js'),corePath:absUrl('vendor/ocr/'),langPath:absUrl('vendor/ocr'),workerBlobURL:false,cacheMethod:'none',gzip:true,
+      logger:m=>{if(ocrLog)ocrLog(m)},errorHandler:e=>{clearTimeout(t);rej(new Error('rozpoznawanie tekstu: '+e))}}).then(w=>{clearTimeout(t);res(w)},e=>{clearTimeout(t);rej(e)});
+  })).catch(e=>{ocrP=null;throw e}));
 }
 const KW=/protok|budow|wykonaw|robot|razem|wyplat|zestawien|kierownik|inspektor|obciaz|umowy|okresie|podpis/g;
 const kwScore=t=>(deacc(t).match(KW)||[]).length;
