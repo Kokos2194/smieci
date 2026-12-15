@@ -129,6 +129,19 @@ h1,h2,h3{text-wrap:balance}
 .thumb .tag{position:absolute;left:4px;bottom:4px;padding:0 6px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700}
 .ph-load{color:var(--ink-2);font-size:13px;padding:8px;text-align:center}
 .sv-pg{max-width:100%;height:auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.sc-grid{display:flex;flex-direction:column;gap:16px}
+.sc-view,.sc-form{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (min-width:900px){.sc-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}.sc-view{position:sticky;top:0}}
+.sc-big{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
+.sc-big img{display:block;width:100%;height:auto}
+.sc-big.zoom img{width:230%;max-width:none}
+.thumbs .thumb{cursor:pointer}
+.thumb.on{outline:3px solid var(--accent);outline-offset:1px}
+.fld[data-st]>label::after{text-transform:none;letter-spacing:0;margin-left:6px;font-weight:600}
+.fld[data-st="ocr"]>label::after{content:"· ze skanu";color:var(--ok)}
+.fld[data-st="auto"]>label::after{content:"· podpowiedź";color:var(--ink-2);font-weight:500}
+.fld[data-st="need"]>label::after{content:"· uzupełnij";color:var(--accent)}
+.fld[data-st="need"] .in{border-color:var(--accent-line);background:var(--accent-soft)}
 .site-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
 .ibs{display:inline-flex;margin-left:auto}
 .empty{background:var(--surface);border:1.5px dashed var(--line);border-radius:14px;padding:18px 16px;text-align:center;color:var(--ink-2)}
@@ -863,18 +876,22 @@ function amountNear(words,labelRe){
     for(const a of A)if(a.x0>l.b.x1&&Math.abs(a.cy-cy)<h*.9){const d=a.x0-l.b.x1;if(!best||d<best.d)best={d,v:a.v}}}
   return best?best.v:null;
 }
-// amounts written like "36 225 zł", "36.225,00 zł", "400,00 zł"
-const amounts=l=>[...String(l).matchAll(/(\d{1,3}(?:[ . ']\d{3})+|\d{1,7})(?:[,.](\d{2}))?\s*(?:z[łl1t]|zl)/gi)].map(m=>Math.round((+m[1].replace(/\D/g,'')+(m[2]?+m[2]/100:0))*100));
+// amounts written like "36 225 zł", "36.225,00 zł", "400,00 zł", "8000,-"
+const amounts=l=>[...String(l).matchAll(/(\d{1,3}(?:[ . ']\d{3})+|\d{1,7})(?:[,.](\d{2}))?\s*(?:[z4][łl1t]|zl|,-|\.-)/gi)].map(m=>Math.round((+m[1].replace(/\D/g,'')+(m[2]?+m[2]/100:0))*100));
 function parseScanText(text){
   const lines=String(text).split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
   const find=(re,not)=>lines.find(l=>re.test(deacc(l))&&!(not&&not.test(deacc(l))))||'';
   const st=s=>String(s||'').replace(/^[\s….:,;_·\-|'"`~»«]+|[\s….:,;_·\-|'"`~»«]+$/g,'').replace(/\s+/g,' ').trim();
-  const dates=s=>[...String(s).matchAll(/(\d{1,2})\s*[.,]\s*(\d{1,2})\s*[.,]\s*(\d{4})/g)].filter(m=>+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31).map(m=>`${m[3]}-${pad(m[2])}-${pad(m[1])}`);
+  // 16.12.2026, 16.12.26, 16-12-2026, 16/12/26 (handwritten dates often have a short year)
+  const dates=s=>[...String(s).matchAll(/(\d{1,2})\s*[.,\-\/]\s*(\d{1,2})\s*[.,\-\/]\s*(\d{4}|\d{2})(?!\d)/g)].filter(m=>+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31).map(m=>`${m[3].length===2?'20'+m[3]:m[3]}-${pad(m[2])}-${pad(m[1])}`);
   const all=deacc(lines.join('\n'));
   const r={text};
-  const nm=all.match(/robot\s*n\s*r\s*\.?\s*(\d{1,3})/)||all.match(/protokol[^\n]{0,70}?\bnr\s*\.?\s*(\d{1,3})/);r.no=nm?+nm[1]:null;
+  const nm=all.match(/robot\s*n\s*r[\s.…:,_-]*(\d{1,3})\b/)||all.match(/protokol[^\n]{0,70}?\bnr[\s.…:,_-]*(\d{1,3})\b/);r.no=nm?+nm[1]:null;
   r.date=dates(find(/^\W{0,3}z\s*dnia/))[0]||dates(find(/z\s*dnia/,/umowy/))[0]||'';
-  const per=dates(find(/okresie/));r.from=per[0]||'';r.to=per[1]||'';
+  // period: dates before "do dnia" are "od", after it "do" (one of them may be unreadable)
+  const pl=find(/okresie/),dl=deacc(pl);let cutAt=dl.search(/\bdo\s*dnia/);
+  if(cutAt<0){const ni=[...dl.matchAll(/nia/g)].map(m=>m.index);if(ni.length>=2)cutAt=ni[1]-2}   // "do dnia" misread: the second "…nia"
+  if(cutAt>0){r.from=dates(pl.slice(0,cutAt))[0]||'';r.to=dates(pl.slice(cutAt))[0]||''}else{const per=dates(pl);r.from=per[0]||'';r.to=per[1]||''}
   r.address=st(find(/budowa\s*\/?\s*adres/).replace(/^.*?adres\s*\/?/i,''));
   r.object=st(find(/obiekt/).replace(/^.*?symbol\s*\/?/i,'').replace(/^.*?obiekt/i,''));
   r.firm=st(find(/wykonawca\s*[:;]/,/zglaszam/).replace(/^.*?wykonawca\s*[:;]/i,''));
@@ -885,7 +902,16 @@ function parseScanText(text){
   r.pay=last(find(/wyplaty/));r.total1=last(find(/razem\s*[:;]/));r.ch=last(find(/obciazenia\s*zgodnie/))||last(find(/do\s*obciazenia/));
   // page 2: a row with ... col 5, col 6, col 7 where 5 = 6 + 7
   for(const l of lines){const a=amounts(l);for(let j=a.length-3;j>=0;j--)if(a[j]&&Math.abs(a[j]-a[j+1]-a[j+2])<=100){r.c5=a[j];r.c6=a[j+1];r.c7=a[j+2];break}if(r.c7!=null)break}
-  if(r.c7==null&&r.total1!=null)r.c7=r.total1+(r.ch||0);
+  // plausibility: handwriting read as print gives odd numbers and letters, leave those fields empty
+  const okDate=d=>d&&+d.slice(0,4)>=2015&&+d.slice(0,4)<=2040;
+  for(const k of ['date','from','to'])if(!okDate(r[k]))r[k]='';
+  if(r.from&&r.to&&r.from>r.to){r.from='';r.to=''}
+  if(!(r.no>=1&&r.no<=500))r.no=null;
+  for(const k of ['c5','c6','c7','pay','ch','total1'])if(!(r[k]>0&&r[k]<1e11))r[k]=null;
+  if(r.c7==null&&r.total1!=null&&r.ch)r.c7=r.total1+r.ch;
+  if(r.c5!=null&&r.c7!=null&&r.c5<r.c7)r.c5=null;
+  if(r.pay!=null&&r.c7!=null&&r.pay>r.c7)r.pay=null;
+  for(const k of ['address','object','firm','contact','manager','inspector'])if(r[k]&&!/[a-ząćęłńóśźż]{3}/i.test(r[k]))r[k]='';
   return r;
 }
 const STOP=new Set(['uslugi','uslugowo','uslugowa','budowlane','budowlana','budowlany','remontowo','remontowe','firma','przedsiebiorstwo','zaklad','ogolnobudowlany','handlowo','produkcyjno','handlowa','spolka','jawna','cywilna','roboty','budowa','budynek','wielorodzinny','rozbiorkowa','montazowe','instalacje','instalacyjne','uslug']);
@@ -895,7 +921,12 @@ function lev1(a,b){   // edit distance is at most 1
   let i=0,j=0,e=0;while(i<la&&j<lb){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(la>lb)i++;else if(lb>la)j++;else{i++;j++}}
   return e+(la-i)+(lb-j)<=1;
 }
-const hasTok=(set,t)=>{if(set.has(t))return true;if(t.length<5)return false;for(const x of set)if(lev1(x,t))return true;return false};
+function levLE(a,b,k){   // edit distance at most k (k small)
+  if(Math.abs(a.length-b.length)>k)return false;let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const cur=[i];let min=i;for(let j=1;j<=b.length;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));if(cur[j]<min)min=cur[j]}if(min>k)return false;prev=cur}
+  return prev[b.length]<=k;
+}
+const hasTok=(set,t)=>{if(set.has(t))return true;if(t.length<5)return false;for(const x of set)if(t.length>=7?levLE(x,t,2):lev1(x,t))return true;return false};
 const tokSet=s=>new Set(deacc(s).split(/[^a-z0-9]+/).filter(Boolean));
 // which site and contractor the scan belongs to
 function recognizeScan(r){
@@ -912,105 +943,140 @@ function recognizeScan(r){
   const bc=cons[0]&&cons[0].sc>=5?cons[0].c:null,bs=bc?siteById(bc.site):(sites[0]&&sites[0].sc>=2?sites[0].s:null);
   return {site:bs,con:bc};
 }
+const scanMissing=p=>[!p.date&&'data',(p.scan||{}).c7==null&&'kwota kol. 7'].filter(Boolean);
+function rotSrc(src,deg){return new Promise(res=>{if(!deg){res(src);return}const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);res(rotCanvas(c,deg).toDataURL('image/jpeg',.9))};i.onerror=()=>res(src);i.src=src})}
+// Add a scan: what the OCR reads is filled in and marked "ze skanu", suggestions are marked "podpowiedź",
+// empty required fields "uzupełnij". Handwritten protocols are read only partly: the rest is typed from the preview.
 async function scanSheet(preCon){
-  const st={pages:[],text:'',busy:0,touched:new Set(),rec:null,parsed:null,cv:[],words:{}};
+  const st={files:[],views:[],cur:0,text:'',prep:0,ocr:0,touched:new Set(),parsed:null,cv:[],words:{},closed:false};
   const pre=preCon?conById(preCon):null;
   const siteOpts=sel=>S.settings.cities.map(c=>`<optgroup label="${esc(c)}">${S.sites.filter(s=>s.city===c).map(s=>`<option value="${s.id}"${s.id===sel?' selected':''}>${esc(s.code)} · ${esc(siteTitle(s))}${s.active?'':' (zakończona)'}</option>`).join('')}</optgroup>`).join('');
-  openSheet(`${sheetHead('Dodaj skan protokołu')}<div class="sh-b gut">
-    <p class="hint" style="margin-top:-4px">Protokół zrobiony przez innego kierownika: zdjęcie albo PDF (obie strony). Aplikacja odczyta budowę, wykonawcę, numer, daty i kwoty. Sprawdź je i zapisz.</p>
-    <div class="row"><label class="btn pri">${ic('camera')}Zrób zdjęcie<input type="file" id="sc-cam" accept="image/*" capture="environment" hidden></label>
-      <label class="btn">${ic('up')}Wybierz plik<input type="file" id="sc-file" accept="image/*,application/pdf" multiple hidden></label></div>
-    <div class="thumbs" id="sc-thumbs"></div>
-    <p class="note" id="sc-st" hidden></p>
-    <div class="grid2"><div class="fld"><label for="sc-site">Budowa</label><select class="in" id="sc-site"><option value="">— wybierz —</option>${siteOpts(pre?pre.site:'')}</select></div>
-      <div class="fld"><label for="sc-con">Wykonawca</label><select class="in" id="sc-con"></select></div></div>
-    <div class="grid4"><div class="fld"><label for="sc-no">Numer</label><input class="in" id="sc-no" inputmode="numeric"></div>
-      <div class="fld"><label for="sc-date">Z dnia</label><input class="in" type="date" id="sc-date"></div>
-      <div class="fld"><label for="sc-from">Roboty od dnia</label><input class="in" type="date" id="sc-from"></div>
-      <div class="fld"><label for="sc-to">do dnia</label><input class="in" type="date" id="sc-to"></div></div>
-    <div class="grid4"><div class="fld"><label for="sc-c7">Kol. 7 · w okresie</label><input class="in" id="sc-c7" inputmode="decimal" placeholder="zł"></div>
-      <div class="fld"><label for="sc-ch">Obciążenia</label><input class="in" id="sc-ch" inputmode="decimal" placeholder="0"></div>
-      <div class="fld"><label for="sc-pay">Do wypłaty netto</label><input class="in" id="sc-pay" inputmode="decimal"></div>
-      <div class="fld"><label for="sc-c5">Kol. 5 · narastająco</label><input class="in" id="sc-c5" inputmode="decimal"></div></div>
-    <p class="hint" id="sc-calc"></p><div id="sc-warn"></div></div>
-    <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="sc-ok">${ic('check')}Zapisz skan</button></div>`,{full:true,onMount:el=>{
-    const $e=s=>$(s,el),status=(t,warn)=>{const s=$e('#sc-st');s.hidden=!t;s.textContent=t||'';s.className=warn?'warn':'note'};
+  const F=(id,label,attrs)=>`<div class="fld" data-for="${id}"><label for="${id}">${label}</label><input class="in" id="${id}" ${attrs||''}></div>`;
+  openSheet(`${sheetHead('Dodaj skan protokołu')}<div class="sh-b gut"><div class="sc-grid">
+    <div class="sc-view">
+      <div class="row"><label class="btn pri">${ic('camera')}Zrób zdjęcie<input type="file" id="sc-cam" accept="image/*" capture="environment" hidden></label>
+        <label class="btn">${ic('up')}Wybierz plik<input type="file" id="sc-file" accept="image/*,application/pdf" multiple hidden></label></div>
+      <div class="sc-big" id="sc-big" hidden><img id="sc-img" alt="Podgląd skanu"></div>
+      <div class="row" id="sc-tools" hidden><button class="btn sm" id="sc-zoom">${ic('eye')}Powiększ</button><button class="btn sm" id="sc-rot">${ic('rot')}Obróć</button><span class="hint" id="sc-pgn"></span></div>
+      <div class="thumbs" id="sc-thumbs"></div>
+    </div>
+    <div class="sc-form">
+      <p class="note" id="sc-st">Dodaj zdjęcie albo PDF (obie strony). Aplikacja odczyta, co się da: druk dobrze, pismo odręczne słabo albo wcale. Resztę wpiszesz, patrząc na podgląd.</p>
+      <div class="grid2"><div class="fld" data-for="sc-site"><label for="sc-site">Budowa</label><select class="in" id="sc-site"><option value="">— wybierz —</option>${siteOpts(pre?pre.site:'')}</select></div>
+        <div class="fld" data-for="sc-con"><label for="sc-con">Wykonawca</label><select class="in" id="sc-con"></select></div></div>
+      <div class="grid2">${F('sc-no','Numer','inputmode="numeric"')}${F('sc-date','Z dnia','type="date"')}${F('sc-from','Roboty od dnia','type="date"')}${F('sc-to','do dnia','type="date"')}</div>
+      <div class="grid2">${F('sc-c7','Kol. 7 · roboty w okresie','inputmode="decimal" placeholder="zł"')}${F('sc-ch','Obciążenia','inputmode="decimal" placeholder="0"')}${F('sc-pay','Do wypłaty netto','inputmode="decimal"')}${F('sc-c5','Kol. 5 · narastająco','inputmode="decimal"')}</div>
+      <p class="hint" id="sc-calc"></p><div id="sc-warn"></div>
+    </div></div></div>
+    <div class="sh-f gut"><button class="btn" data-act="sheet-close">Anuluj</button><button class="btn pri grow" id="sc-ok" disabled>${ic('check')}Zapisz skan</button></div>`,{full:true,onClose:()=>{st.closed=true},onMount:el=>{
+    const $e=s=>$(s,el),status=t=>{if(!st.closed)$e('#sc-st').textContent=t};
+    const REQ={'#sc-site':'budowa','#sc-con':'wykonawca','#sc-no':'numer','#sc-date':'data','#sc-c7':'kwota kol. 7'};
+    const mark=(id,s)=>{const f=$e(`[data-for="${id.slice(1)}"]`);if(f){if(s)f.dataset.st=s;else delete f.dataset.st}};
+    const need=()=>{const miss=[];for(const id in REQ){const v=$e(id).value,f=$e(`[data-for="${id.slice(1)}"]`);
+      if(!v){miss.push(REQ[id]);if(st.files.length)f.dataset.st='need'}else if(f.dataset.st==='need')delete f.dataset.st}return miss};
+    const okBtn=()=>{$e('#sc-ok').disabled=!st.files.length||st.prep>0};
     const conOpts=()=>{const sid=$e('#sc-site').value,cur=$e('#sc-con').value,p=st.parsed||{};
       const C=sid?consOf(sid):[],nn=titleCase(p.contact)||p.firm||'';
-      $e('#sc-con').innerHTML=(sid?'':'<option value="">— najpierw budowa —</option>')+C.map(c=>`<option value="${c.id}">${esc(conName(c))} · ${esc(c.firm)}</option>`).join('')+(sid?`<option value="new">+ nowy wykonawca${nn?': '+esc(nn):''}</option>`:'');
-      if(C.some(c=>c.id===cur)||cur==='new')$e('#sc-con').value=cur;else if(!C.length&&sid)$e('#sc-con').value='new'};
+      $e('#sc-con').innerHTML=(sid?'<option value="">— wybierz —</option>':'<option value="">— najpierw budowa —</option>')+C.map(c=>`<option value="${c.id}">${esc(conName(c))} · ${esc(c.firm)}</option>`).join('')+(sid?`<option value="new">+ nowy wykonawca${nn?': '+esc(nn):''}</option>`:'');
+      if(C.some(c=>c.id===cur)||(cur==='new'&&sid))$e('#sc-con').value=cur};
     const val=id=>parseNum($e(id).value),cval=id=>{const v=val(id);return v==null?null:ct(v)};
-    const set=(id,v)=>{if(st.touched.has(id)||v==null||v==='')return;$e(id).value=v};
+    // fill a field the user has not touched: from the scan ('ocr') or as a suggestion ('auto')
+    const put=(id,v,how)=>{if(st.touched.has(id)||v==null||v==='')return false;const f=$e(`[data-for="${id.slice(1)}"]`);if(how==='auto'&&$e(id).value&&f&&f.dataset.st==='ocr')return false;$e(id).value=v;mark(id,how);return true};
     const curCon=()=>conById($e('#sc-con').value);
-    const autoNo=()=>{const c=curCon();if(c&&!st.touched.has('#sc-no')&&!(st.parsed&&st.parsed.no))$e('#sc-no').value=nextNo(c)};
+    const suggest=()=>{const c=curCon();if(!c)return;const L=protosOf(c.id),last=L[L.length-1],r=st.parsed||{};
+      if(!r.no)put('#sc-no',nextNo(c),'auto');if(!r.from&&last&&last.to)put('#sc-from',addDays(last.to,1),'auto');
+      const dch=(c.charges||[]).reduce((a,x)=>a+ct(x.amount),0);if(!r.ch&&dch)put('#sc-ch',num(dch/100),'auto')};
     const paint=()=>{
-      const c=curCon(),no=parseInt($e('#sc-no').value,10)||0,c7=cval('#sc-c7')||0,ch=cval('#sc-ch')||0,c5=cval('#sc-c5');
+      const c=curCon(),no=parseInt($e('#sc-no').value,10)||0,c7=cval('#sc-c7'),ch=cval('#sc-ch')||0,c5=cval('#sc-c5');
       let prev=0;if(c){const tmp=normProto({contractor:c.id,no});CC.clear();prev=prevOf(tmp,0)}
-      $e('#sc-pay').placeholder=zl(c7-ch)||'auto';$e('#sc-c5').placeholder=c?zl(prev+c7):'auto';
-      const k6=c5!=null?c5-c7:prev;
-      $e('#sc-calc').textContent=c?`Kolumna 6 (poprzedni stan): ${zl(k6)} · kolumna 5: ${zl(c5!=null?c5:prev+c7)}`+(c5!=null&&Math.abs(c5-c7-prev)>100&&(protosOf(c.id).length||c.startNo)?` · w aplikacji poprzedni stan to ${zl(prev)}`:''):'';
+      $e('#sc-pay').placeholder=c7!=null?'auto: '+zl(c7-ch):'auto';$e('#sc-c5').placeholder=c&&c7!=null?'auto: '+zl(prev+c7):'auto';
+      $e('#sc-calc').textContent=c&&c7!=null?`Kolumna 6 (poprzedni stan): ${zl(c5!=null?c5-c7:prev)} · kolumna 5: ${zl(c5!=null?c5:prev+c7)}`+(c5!=null&&Math.abs(c5-c7-prev)>100&&(protosOf(c.id).length||c.startNo)?` · w aplikacji poprzedni stan to ${zl(prev)}`:''):'';
       const w=[];if(c&&no&&protosOf(c.id).some(p=>+p.no===no))w.push(`Ten wykonawca ma już protokół nr ${no}.`);
       $e('#sc-warn').innerHTML=w.map(x=>`<p class="warn">${esc(x)}</p>`).join('');
+      need();
     };
-    if(pre){conOpts();$e('#sc-con').value=pre.id;autoNo()}
-    const thumbs=()=>{$e('#sc-thumbs').innerHTML=st.pages.map((p,i)=>`<div class="thumb"><img src="${p.thumb}" alt="Strona ${i+1}"><button class="ib dng" data-sc-del="${i}" aria-label="Usuń stronę">${ic('x')}</button>${p.type==='application/pdf'?'<span class="tag">PDF</span>':''}</div>`).join('')};
-    $e('#sc-thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-sc-del]');if(!b)return;st.pages.splice(+b.dataset.scDel,1);thumbs()});
+    const show=async()=>{const v=st.views[st.cur];$e('#sc-big').hidden=$e('#sc-tools').hidden=!v;if(!v)return;
+      $e('#sc-img').src=await rotSrc(v.src,v.rot||0);$e('#sc-pgn').textContent=st.views.length>1?`strona ${st.cur+1} z ${st.views.length}`:'';
+      $$('#sc-thumbs .thumb',el).forEach((t,i)=>t.classList.toggle('on',i===st.cur))};
+    const thumbs=()=>{$e('#sc-thumbs').innerHTML=st.views.map((v,i)=>`<div class="thumb" data-sc-pg="${i}"><img src="${v.thumb}" alt="Strona ${i+1}"><button class="ib dng" data-sc-del="${v.file}" aria-label="Usuń plik">${ic('x')}</button>${v.pdf?'<span class="tag">PDF</span>':''}</div>`).join('');show()};
+    $e('#sc-thumbs').addEventListener('click',e=>{const d=e.target.closest('[data-sc-del]');
+      if(d){const f=st.files[+d.dataset.scDel];if(f)f.gone=true;st.views=st.views.filter(v=>!st.files[v.file].gone);st.cur=0;thumbs();okBtn();if(!st.files.some(f=>!f.gone)){st.files=[];okBtn()}return}
+      const t=e.target.closest('[data-sc-pg]');if(t){st.cur=+t.dataset.scPg;show()}});
+    $e('#sc-zoom').addEventListener('click',()=>{const b=$e('#sc-big');b.classList.toggle('zoom');$e('#sc-zoom').lastChild.textContent=b.classList.contains('zoom')?'Pomniejsz':'Powiększ'});
+    $e('#sc-rot').addEventListener('click',()=>{const v=st.views[st.cur];if(v){v.rot=((v.rot||0)+90)%360;show()}});
     const apply=()=>{
-      const r=parseScanText(st.text);st.parsed=r;
-      for(const k of ['pay','ch','total1'])if(r[k]==null&&st.words[k]!=null)r[k]=st.words[k];
-      if(r.c7==null&&r.total1!=null)r.c7=r.total1+(r.ch||0);const rec=recognizeScan(r);st.rec=rec;
-      if(rec.site&&!st.touched.has('#sc-site')){$e('#sc-site').value=rec.site.id}
-      conOpts();if(!st.touched.has('#sc-con')){if(rec.con)$e('#sc-con').value=rec.con.id;else if($e('#sc-site').value)$e('#sc-con').value='new'}
-      set('#sc-no',r.no);set('#sc-date',r.date);set('#sc-from',r.from);set('#sc-to',r.to);
-      set('#sc-c7',r.c7!=null?num(r.c7/100):null);set('#sc-ch',r.ch?num(r.ch/100):null);set('#sc-pay',r.pay!=null?num(r.pay/100):null);set('#sc-c5',r.c5!=null?num(r.c5/100):null);
-      autoNo();paint();
-      const found=[rec.site&&'budowa '+rec.site.code,rec.con&&conName(rec.con),r.no&&'nr '+r.no,r.date&&dmy(r.date),r.c7!=null&&'kwoty'].filter(Boolean);
-      status(found.length?'Rozpoznano: '+found.join(' · ')+'. Sprawdź z obrazem przed zapisaniem.':'Nie udało się odczytać tekstu. Zrób wyraźniejsze zdjęcie (cała kartka, dobre światło) albo uzupełnij pola ręcznie.',!found.length);
+      if(st.closed)return;
+      const r=parseScanText(st.text);for(const k of ['pay','ch','total1'])if(r[k]==null&&st.words[k]!=null)r[k]=st.words[k];
+      if(r.c7==null&&r.total1!=null&&r.ch)r.c7=r.total1+r.ch;
+      st.parsed=r;const rec=recognizeScan(r);
+      if(rec.site&&!st.touched.has('#sc-site')&&!$e('#sc-site').value){$e('#sc-site').value=rec.site.id;mark('#sc-site','ocr')}
+      conOpts();
+      if(!st.touched.has('#sc-con')&&!$e('#sc-con').value){if(rec.con&&rec.con.site===$e('#sc-site').value){$e('#sc-con').value=rec.con.id;mark('#sc-con','ocr')}else if($e('#sc-site').value&&(r.contact||r.firm)){$e('#sc-con').value='new';mark('#sc-con','ocr')}}
+      put('#sc-no',r.no,'ocr');put('#sc-date',r.date,'ocr');put('#sc-from',r.from,'ocr');put('#sc-to',r.to,'ocr');
+      put('#sc-c7',r.c7!=null?num(r.c7/100):null,'ocr');put('#sc-ch',r.ch?num(r.ch/100):null,'ocr');put('#sc-pay',r.pay!=null?num(r.pay/100):null,'ocr');put('#sc-c5',r.c5!=null?num(r.c5/100):null,'ocr');
+      suggest();
+      if(r.c7==null&&r.total1!=null&&!$e('#sc-c7').value)put('#sc-c7',num((r.total1+(cval('#sc-ch')||0))/100),'auto');   // "Razem" (after charges) + charges
+      paint();
+    };
+    const summary=()=>{
+      const got=$$('.fld[data-st="ocr"]>label',el).map(l=>l.firstChild.textContent.replace(/^Kol\. \d · /,'').toLowerCase()),miss=need();
+      status((got.length?`Odczytano ze skanu: ${got.join(', ')}. `:'Tekstu nie udało się odczytać (pismo odręczne albo słaba jakość), to normalne. ')+
+        (miss.length?`Uzupełnij: ${miss.join(', ')}, patrząc na podgląd. `:'')+'Sprawdź wszystko z podglądem przed zapisaniem.');
     };
     const add=async files=>{
-      st.busy++;$e('#sc-ok').disabled=true;
+      st.prep++;okBtn();const fresh=[];
       try{for(const f of files){
-        const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
-        status('Wczytuję '+(isPdf?'PDF':'zdjęcie')+'…');
-        let pg;
-        if(isPdf){const cs=await pdfCanvases(f,4,2400);pg={blob:f,type:'application/pdf',name:f.name,canvases:cs}}
-        else{const x=await prepImage(f);pg={blob:x.blob,type:'image/jpeg',name:f.name,canvases:x.canvases}}
-        const t=pg.canvases[0],tc=document.createElement('canvas'),s=220/Math.max(t.width,t.height);tc.width=t.width*s;tc.height=t.height*s;tc.getContext('2d').drawImage(t,0,0,tc.width,tc.height);pg.thumb=tc.toDataURL('image/jpeg',.7);
-        st.pages.push(pg);thumbs();
-        for(let i=0;i<pg.canvases.length;i++){
-          const lab=`Rozpoznaję tekst${pg.canvases.length>1?' (strona '+(i+1)+' z '+pg.canvases.length+')':''}…`;status(lab);
-          ocrLog=m=>{if(m.status==='recognizing text')status(lab+' '+Math.round(m.progress*100)+'%');else if(/load|initializ/.test(m.status))status('Przygotowuję rozpoznawanie tekstu (pierwszy raz trwa dłużej)…')};
-          const o=await ocrCanvas(pg.canvases[i]);st.text+='\n'+o.text;st.cv.push(o.canvas);
+        const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);status('Wczytuję '+(isPdf?'PDF':'zdjęcie')+'…');
+        let rec,cs;
+        if(isPdf){cs=await pdfCanvases(f,4,2400);rec={blob:f,type:'application/pdf',name:f.name}}
+        else{const x=await prepImage(f);cs=x.canvases;rec={blob:x.blob,type:'image/jpeg',name:f.name}}
+        const fi=st.files.push(rec)-1;
+        for(const c of cs){const tc=document.createElement('canvas'),s=220/Math.max(c.width,c.height);tc.width=c.width*s;tc.height=c.height*s;tc.getContext('2d').drawImage(c,0,0,tc.width,tc.height);
+          st.views.push({file:fi,pdf:isPdf,thumb:tc.toDataURL('image/jpeg',.7),src:isPdf?c.toDataURL('image/jpeg',.85):URL.createObjectURL(rec.blob)});fresh.push(c)}
+        if(st.views.length===cs.length)st.cur=0;thumbs();
+      }}catch(e){console.error(e);status('Nie udało się wczytać pliku: '+(e.message||e)+'.')}
+      st.prep--;okBtn();
+      // recognition runs in the background: fields can be typed and the scan saved meanwhile
+      st.ocr++;
+      try{for(let i=0;i<fresh.length&&!st.closed;i++){
+          const lab=`Odczytuję tekst${fresh.length>1?' (strona '+(i+1)+' z '+fresh.length+')':''}… Możesz już wpisywać dane.`;status(lab);
+          ocrLog=m=>{if(st.closed)return;if(m.status==='recognizing text')status(lab.replace('…',' '+Math.round(m.progress*100)+'%…'));else if(/load|initializ/.test(m.status))status('Przygotowuję odczyt tekstu (pierwszy raz trwa dłużej)… Możesz już wpisywać dane.')};
+          const o=await ocrCanvas(fresh[i]);st.text+='\n'+o.text;st.cv.push(o.canvas);apply();
         }
-        pg.canvases=null;apply();
         const r=st.parsed||{};
-        if(r.pay==null||!r.ch){   // amounts in tables are often lost in the first pass
-          for(let i=0;i<st.cv.length;i++){status('Szukam kwot w tabelach…');const W=await ocrWords(st.cv[i]);
-            if(st.words.pay==null)st.words.pay=amountNear(W,/wyplaty/);if(st.words.ch==null)st.words.ch=amountNear(W,/obciazeni/);if(st.words.total1==null)st.words.total1=amountNear(W,/razem/)}
-          st.cv=[];apply();
+        if(!st.closed&&(r.pay==null||!r.ch||r.c7==null)){
+          for(let i=0;i<st.cv.length&&!st.closed;i++){status('Szukam kwot w tabelach…');const W=await ocrWords(st.cv[i]);
+            for(const [k,re] of [['pay',/wyplaty/],['ch',/obciazeni/],['total1',/razem/]])if(st.words[k]==null)st.words[k]=amountNear(W,re)}
+          apply();
         }
-      }}catch(e){console.error(e);status('Nie udało się wczytać pliku: '+(e.message||e)+'. Możesz uzupełnić pola ręcznie.',true)}
-      ocrLog=null;st.busy--;$e('#sc-ok').disabled=!!st.busy;
+        summary();
+      }catch(e){console.error(e);status('Odczyt tekstu nie zadziałał ('+(e.message||e)+'). Wpisz dane, patrząc na podgląd.')}
+      st.cv=[];ocrLog=null;st.ocr--;
     };
     for(const id of ['#sc-cam','#sc-file'])$e(id).addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)add(f)});
-    el.addEventListener('input',e=>{if(e.target.id){st.touched.add('#'+e.target.id);paint()}});
-    $e('#sc-site').addEventListener('change',()=>{st.touched.add('#sc-site');conOpts();autoNo();paint()});
-    $e('#sc-con').addEventListener('change',()=>{st.touched.add('#sc-con');autoNo();paint()});
+    el.addEventListener('input',e=>{const id=e.target.id&&'#'+e.target.id;if(id&&id.startsWith('#sc-')){st.touched.add(id);mark(id,'');paint()}});
+    $e('#sc-site').addEventListener('change',()=>{st.touched.add('#sc-site');mark('#sc-site','');conOpts();suggest();paint()});
+    $e('#sc-con').addEventListener('change',()=>{st.touched.add('#sc-con');mark('#sc-con','');suggest();paint()});
+    if(pre){conOpts();$e('#sc-con').value=pre.id;suggest()}
+    paint();
     $e('#sc-ok').addEventListener('click',async()=>{
       const sid=$e('#sc-site').value,cv=$e('#sc-con').value,no=parseInt($e('#sc-no').value,10);
-      if(!st.pages.length){toast('Dodaj zdjęcie albo plik skanu.');return}
-      if(!sid){toast('Wybierz budowę.');return}if(!cv){toast('Wybierz wykonawcę.');return}if(!(no>0)){toast('Wpisz numer protokołu.');return}
-      let c=conById(cv);
-      if(cv==='new'){const p=st.parsed||{};c=normCon({site:sid,short:titleCase(p.contact)||titleCase(p.firm)||'Nowy wykonawca',firm:p.firm||'',contact:p.contact||'',
+      const files=st.files.filter(f=>!f.gone);
+      if(!files.length){toast('Dodaj zdjęcie albo plik skanu.');return}
+      if(!sid){toast('Wybierz budowę.');$e('#sc-site').focus();return}if(!cv){toast('Wybierz wykonawcę.');$e('#sc-con').focus();return}if(!(no>0)){toast('Wpisz numer protokołu.');$e('#sc-no').focus();return}
+      let c=conById(cv);const p=st.parsed||{};
+      if(cv==='new'){c=normCon({site:sid,short:titleCase(p.contact)||titleCase(p.firm)||'Nowy wykonawca',firm:p.firm||'',contact:p.contact||'',
         charges:p.ch?[{name:'Prąd, Toi-Toi',amount:p.ch/100}]:[],createdAt:Date.now()});S.contractors.push(c)}
-      if(protosOf(c.id).some(p=>+p.no===no)){toast(`${conName(c)} ma już protokół nr ${no}. Zmień numer.`);return}
-      const site=siteById(sid),p=st.parsed||{};
+      if(protosOf(c.id).some(x=>+x.no===no)){toast(`${conName(c)} ma już protokół nr ${no}. Zmień numer.`);return}
+      st.closed=true;
+      const site=siteById(sid);
       if(site){if(!site.address&&p.address)site.address=p.address;if(!site.object&&p.object)site.object=p.object;if(!site.inspector&&p.inspector)site.inspector=p.inspector}
       const pr=normProto({contractor:c.id,no,date:$e('#sc-date').value,from:$e('#sc-from').value,to:$e('#sc-to').value,kind:'scan',status:'issued',issuedAt:Date.now(),
         scan:{c7:cval('#sc-c7'),ch:cval('#sc-ch'),pay:cval('#sc-pay'),c5:cval('#sc-c5')},files:[],createdAt:Date.now()});
-      for(const pg of st.pages){const id=uid();await filePutLocal(id,pg.blob);pr.files.push({id,type:pg.type,name:pg.name,size:pg.blob.size})}
+      for(const f of files){const id=uid();await filePutLocal(id,f.blob);pr.files.push({id,type:f.type,name:f.name,size:f.blob.size})}
       S.protocols.push(pr);save();closeSheet();location.hash='p-'+pr.id;render();
-      toast(`Dodano skan protokołu nr ${no} · ${conName(c)}${cv==='new'?' (nowy wykonawca: uzupełnij jego dane)':''}.`);
+      const miss=scanMissing(pr);
+      toast(`Dodano skan nr ${no} · ${conName(c)}`+(miss.length?`. Uzupełnij później: ${miss.join(', ')}.`:'.')+(cv==='new'?' Nowy wykonawca: uzupełnij jego dane.':''));
       uploadPending();
     });
   }});
@@ -1019,15 +1085,16 @@ function viewScan(p){
   const h=hdr(p),c=conById(p.contractor),s=c&&siteById(c.site),k=calc(p),sc=p.scan||{},F=p.files||[];
   const conOpts=S.settings.cities.map(city=>S.sites.filter(x=>x.city===city).map(x=>{const C=consOf(x.id);return C.length?`<optgroup label="${esc(city)} · ${esc(x.code)}">${C.map(y=>`<option value="${y.id}"${y.id===p.contractor?' selected':''}>${esc(conName(y))}</option>`).join('')}</optgroup>`:''}).join('')).join('');
   const nasTxt=F.every(f=>f.nas)?`Na NAS-ie: ${esc(F[0]&&F[0].nas||'')}${F.length>1?' i inne strony':''}`:canSync()?'Wysyłam do archiwum NAS…':Sync.avail?'Trafi do archiwum NAS po połączeniu z serwerem.':'Pliki są zapisane na tym urządzeniu.';
-  const amt=(id,label,v,ph)=>`<div class="fld"><label for="${id}">${label}</label><input class="in" id="${id}" inputmode="decimal" data-sf="${id.slice(3)}" value="${v==null?'':esc(zlIn(v))}" placeholder="${esc(ph)}"></div>`;
+  const amt=(id,label,v,ph)=>`<div class="fld"${v==null&&id==='sf-c7'?' data-st="need"':''}><label for="${id}">${label}</label><input class="in" id="${id}" inputmode="decimal" data-sf="${id.slice(3)}" value="${v==null?'':esc(zlIn(v))}" placeholder="${esc(ph)}"></div>`;
   return topBar(`Skan · nr ${esc(p.no)} · ${esc(h.code)}`,s?'#b-'+s.id:'#')+`<main class="main narrow gut">
-    <div class="ph"><div><h2>${esc(h.short)} · nr ${esc(p.no)}</h2><p>${esc(h.firm)} · ${esc(h.code)} ${esc(h.address)}</p></div><span class="pill scan">skan</span></div>
+    <div class="ph"><div><h2>${esc(h.short)} · nr ${esc(p.no)}</h2><p>${esc(h.firm)} · ${esc(h.code)} ${esc(h.address)}</p></div>${statusPill(p)}</div>
+    ${scanMissing(p).length?`<p class="warn">Uzupełnij: ${scanMissing(p).join(', ')}. Odczytaj z podglądu (dotknij strony, żeby ją powiększyć). Bez kwoty kolumna 6 następnego protokołu tego wykonawcy nie będzie się zgadzać.</p>`:''}
     <section class="card"><div class="card-h"><h2>Skan</h2><span class="hint">${plural(F.length,'strona','strony','stron')}</span></div>
       <div class="thumbs big">${F.map((f,i)=>`<button class="thumb" data-act="scan-view" data-f="${f.id}" aria-label="Pokaż stronę ${i+1}"><span class="ph-load">${f.type==='application/pdf'?'PDF':'…'}</span></button>`).join('')}</div>
       <p class="hint" style="overflow-wrap:anywhere">${nasTxt}</p></section>
     <section class="card"><div class="grid2"><div class="fld"><label for="sf-con">Wykonawca</label><select class="in" id="sf-con" data-sf="contractor">${conOpts}</select></div>
       <div class="fld"><label for="sf-no">Numer</label><input class="in" id="sf-no" inputmode="numeric" data-sf="no" value="${esc(p.no)}"></div></div>
-      <div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fld"><label for="sf-date">Z dnia</label><input class="in" type="date" id="sf-date" data-sf="date" value="${esc(p.date)}"></div>
+      <div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fld"${p.date?'':' data-st="need"'}><label for="sf-date">Z dnia</label><input class="in" type="date" id="sf-date" data-sf="date" value="${esc(p.date)}"></div>
       <div class="fld"><label for="sf-from">Roboty od dnia</label><input class="in" type="date" id="sf-from" data-sf="from" value="${esc(p.from)}"></div>
       <div class="fld"><label for="sf-to">do dnia</label><input class="in" type="date" id="sf-to" data-sf="to" value="${esc(p.to)}"></div></div></section>
     <section class="card"><h2>Kwoty</h2><div class="grid4">${amt('sf-c7','Kol. 7 · w okresie',sc.c7,'0 zł')}${amt('sf-ch','Obciążenia',sc.ch,'0 zł')}${amt('sf-pay','Do wypłaty netto',sc.pay,'auto: '+zl(k.c7-k.ch))}${amt('sf-c5','Kol. 5 · narastająco',sc.c5,'auto: '+zl(sc.c5!=null?k.c5:k.c6+k.c7))}</div>
@@ -1068,6 +1135,7 @@ const ICONS={
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>',
   up:'<path d="M12 21V9M7.5 13.5 12 9l4.5 4.5"/><path d="M5 3h14"/>',nas:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 17h.01"/>',
   play:'<path d="M7 5v14l11-7z"/>',
+  rot:'<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
   camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -1118,7 +1186,7 @@ function render(){
 }
 
 /* ---------- views: board ---------- */
-const statusPill=p=>p.kind==='scan'?`<span class="pill scan">skan</span>`:p.status==='issued'?`<span class="pill issued">wystawiony</span>`:`<span class="pill draft">szkic</span>`;
+const statusPill=p=>p.kind==='scan'?(scanMissing(p).length?`<span class="pill draft">skan · uzupełnij</span>`:`<span class="pill scan">skan</span>`):p.status==='issued'?`<span class="pill issued">wystawiony</span>`:`<span class="pill draft">szkic</span>`;
 function toolbar(active){
   return `<div class="bar"><nav class="tabs"><a class="tab" href="#"${active==='board'?' aria-current="page"':''}>${ic('build')}Budowy</a><a class="tab" href="#archiwum"${active==='archive'?' aria-current="page"':''}>${ic('archive')}Archiwum</a></nav>
     <span class="spacer"></span><button class="btn" data-act="site-new">${ic('plus')}Nowa budowa</button><button class="btn" data-act="scan-new">${ic('camera')}Dodaj skan</button><button class="btn pri" data-act="proto-pick">${ic('doc')}Nowy protokół</button></div>`;
@@ -1479,7 +1547,7 @@ document.addEventListener('input',e=>{
   if(p&&p.kind==='scan'&&t.dataset.sf){const k=t.dataset.sf,sc=p.scan||(p.scan={});
     if(k==='contractor'){if(conById(t.value)){p.contractor=t.value;save();render()}return}
     if(k==='no'){const n=parseInt(t.value,10);if(n>0)p.no=n}else if(k==='date'||k==='from'||k==='to')p[k]=t.value;else{const v=parseNum(t.value);sc[k]=v==null?null:ct(v)}
-    saveLater();const el=$('#sf-calc');if(el)el.textContent=scanCalcTxt(p);return}
+    saveLater();const el=$('#sf-calc');if(el)el.textContent=scanCalcTxt(p);const f=t.closest('.fld');if(f&&f.dataset.st==='need'&&t.value)delete f.dataset.st;return}
   if(!p||p.status==='issued')return;
   if(t.dataset.pf){const k=t.dataset.pf;if(k==='no'){const n=parseInt(t.value,10);if(n>0)p.no=n}else p[k]=t.value;saveLater();if(k==='no')paintCalc(p);return}
   if(t.dataset.it){const it=p.items.find(x=>x.id===t.dataset.it);if(!it)return;const k=t.dataset.k;

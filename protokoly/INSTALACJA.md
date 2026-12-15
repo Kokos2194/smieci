@@ -64,8 +64,13 @@ Na tablicy **Dodaj skan** (albo na karcie budowy przy wykonawcy **Skan od innego
 
 1. **Zrób zdjęcie** (każda strona osobno, cała kartka w kadrze, dobre światło) albo **Wybierz plik**: zdjęcie lub PDF, np. ze skanera w iPhonie (aplikacja Pliki → **⋯** → **Skanuj dokumenty**).
 2. Aplikacja odczytuje wydrukowany tekst (około 5–10 sekund na stronę, za pierwszym razem dłużej). Rozpoznaje budowę (symbol i adres), wykonawcę (nazwisko i firma), numer, daty i kwoty: kolumny 5, 6 i 7, obciążenia, do wypłaty. Pisma odręcznego i podpisów nie czyta.
-3. Sprawdź pola z obrazem i popraw, co trzeba. Jeśli wykonawcy jeszcze nie ma, wybierz **+ nowy wykonawca** (dane uzupełnisz później).
-4. **Zapisz skan**. Protokół jest w historii wykonawcy z oznaczeniem „skan”, a następny protokół dostanie kolejny numer i w kolumnie 6 jego kolumnę 5.
+3. Obok formularza jest podgląd skanu (**Powiększ**, **Obróć**). Przy każdym polu widać, skąd jest wartość:
+   - **ze skanu**: odczytane z kartki, sprawdź;
+   - **podpowiedź**: wyliczone, np. kolejny numer, „od dnia” jako dzień po poprzednim protokole, obciążenia z ustawień wykonawcy, kolumna 7 jako „Razem” + obciążenia;
+   - **uzupełnij**: puste i potrzebne, wpisz z podglądu.
+
+   Przy protokołach pisanych ręcznie aplikacja zwykle odczyta tylko część (budowę, wykonawcę, czasem numer i daty), a resztę wpisujesz sam. Możesz pisać i zapisać skan, zanim odczyt się skończy. Jeśli wykonawcy jeszcze nie ma, wybierz **+ nowy wykonawca** (dane uzupełnisz później).
+4. **Zapisz skan**. Wymagane są tylko budowa, wykonawca i numer. Skan bez daty albo kwoty ma na tablicy oznaczenie „skan · uzupełnij”. Protokół jest w historii wykonawcy z oznaczeniem „skan”, a następny protokół dostanie kolejny numer i w kolumnie 6 jego kolumnę 5.
 
 Rozpoznawanie działa w aplikacji, bez wysyłania skanu do internetu. Pliki skanu trafiają na NAS do archiwum (Miasto / Budowa / Wykonawca). Bez NAS-a zostają w przeglądarce na tym urządzeniu.
 
