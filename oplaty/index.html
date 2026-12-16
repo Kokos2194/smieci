@@ -123,6 +123,10 @@ h2.sec{font-size:1.15rem;font-weight:400;margin:36px 0 8px}
 .ybar .yr button{border:0;background:none;font:300 1.6rem/1 "Jost",system-ui;width:38px;height:38px;cursor:pointer}
 .ybar .yr .tod{font-size:.85rem;font-weight:400;width:auto;padding:0 8px;color:var(--mute)}
 .ybar .missing{margin:0;padding:7px 12px;font-size:.88rem}
+.anns{display:flex;flex-wrap:wrap;gap:8px 16px}
+.ann{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:var(--mute);white-space:nowrap}
+.ann input{width:92px;padding:6px 8px;border:1px solid var(--line);background:var(--card);color:var(--fg);text-align:right;font-size:.92rem;border-radius:0;-webkit-appearance:none}
+.ann input:focus{outline:2px solid var(--fg);outline-offset:-1px}
 .tacts{display:flex;flex-wrap:wrap;gap:8px}
 .tacts .btn,.tacts .btn2{padding:8px 14px;font-size:.9rem}
 .tw{overflow:auto;-webkit-overflow-scrolling:touch;margin-top:4px;max-height:78vh;max-height:calc(100dvh - 140px);border-top:1px solid var(--line)}
@@ -395,9 +399,33 @@ function status(cost,w){
   const d=w-cost;
   return d>=0?`<p class="status ok">✓ W ramach budżetu – zostaje ${zl(d)}</p>`:`<p class="status bad">⚠ Budżet przekroczony o ${zl(-d)}</p>`;
 }
+// "roczna": paid per year, the table shows 1/12 of the yearly amount in every month (tax, insurance)
+const isRoczna=k=>k.roczna??(k.id==='k-podatek'||k.id==='k-ubezp');
+const isStala=k=>k.stala&&!isRoczna(k);
+const shortName=n=>String(n).replace(/nieruchomości/i,'nier.');
 function missingStale(y,m,D){
   const t=today();if(y*12+m>t.y*12+t.m)return[];
-  return cats().filter(k=>k.stala&&!D.cellN[m+'|'+k.id]);
+  return cats().filter(k=>isStala(k)&&!D.cellN[m+'|'+k.id]);
+}
+function annualFields(y,D){
+  return cats().filter(isRoczna).map(k=>{
+    const auto=D.ents.filter(e=>e.k===k.id&&e.a),v=auto.length?auto.reduce((a,e)=>a+e.g,0):null,col=D.cat[k.id];
+    return `<label class="ann" title="Kwota za cały rok ${y}. Tabela wpisze w każdym miesiącu 1/12 tej kwoty.">${esc(shortName(k.nazwa))}<input type="text" inputmode="decimal" data-ch="annual" data-k="${k.id}" data-y="${y}" value="${esc(amtStr(v))}" placeholder="${col&&v==null?'teraz '+amtStr(col):'za rok'}" aria-label="${esc(k.nazwa)} – kwota za rok ${y}">zł/rok</label>`;
+  }).join('');
+}
+function applyAnnual(y,k,g){
+  const es=each('w-').filter(e=>e.r===y&&e.k===k),manual=es.filter(e=>!e.a);
+  const doit=()=>{
+    (g==null?es.filter(e=>e.a):es).forEach(e=>delDoc(e.id));
+    if(g!=null){const base=Math.trunc(g/12),rem=g-base*12;
+      for(let m=1;m<=12;m++)setDoc(`w-a-${k.slice(2,26)}-${y}-${pad(m)}`,{r:y,m,k,g:base+(m<=rem?1:0),o:'1/12 kwoty rocznej',a:1})}
+    commit();
+    toast(g==null?`${catName(k)} ${y}: wyczyszczono podział roczny.`:`${catName(k)} ${y}: ${zl(g)} ÷ 12 = ${zl(Math.round(g/12))} miesięcznie.`);
+  };
+  if(g!=null&&manual.length){
+    pending=true;
+    confirmDlg('Zastąpić kwoty w kolumnie?',`W kolumnie „${esc(catName(k))}” w ${y} roku są już wpisane kwoty (${manual.length} poz., razem ${zl(manual.reduce((a,e)=>a+e.g,0))}). Zastąpić je kwotą ${zl(g)} podzieloną na 12 miesięcy?`,'Zastąp',doit);
+  }else doit();
 }
 
 // month details, shown in a dialog over the table
@@ -459,8 +487,9 @@ function vRok(){
   const y=R.ry,t=today(),D=yearData(y),P=yearData(y-1),ks=tableCats(D),s=S();
   const sm=y===t.y?t.m:y<t.y?12:1,miss=missingStale(y,sm,D),sw=D.wpl[sm],da=`data-y="${y}" data-m="${sm}"`;
   let h=`<div class="ybar"><div class="yr"><button data-act="yprev" aria-label="Poprzedni rok">‹</button><h2>${y}</h2><button data-act="ynext" aria-label="Następny rok">›</button>${y===t.y?'':'<button class="tod" data-act="ynow">bieżący rok</button>'}</div>
-  <div class="tacts noprint"><button class="btn" data-act="add" ${da}>+ Dodaj koszt</button><button class="btn2" data-act="stale" ${da}>Stałe opłaty – ${MIES[sm-1].toLowerCase()}${miss.length?' ('+miss.length+')':''}</button>${sw==null&&s.wplata&&y*12+sm<=t.y*12+t.m?`<button class="btn2" data-act="wquick" ${da}>✓ Wpłata ${MIES[sm-1].toLowerCase()} ${zl(s.wplata)}</button>`:''}</div>
-  ${miss.length&&each('w-').length?`<p class="missing noprint">${MIES[sm-1]}: brakuje jeszcze ${miss.map(k=>esc(k.nazwa)).join(', ')}.</p>`:''}</div>
+  <div class="tacts noprint"><button class="btn" data-act="add" ${da}>+ Dodaj koszt</button><button class="btn2" data-act="stale" ${da} title="Stałe opłaty – ${MIES[sm-1].toLowerCase()}">Stałe opłaty${miss.length?' ('+miss.length+')':''}</button>${sw==null&&s.wplata&&y*12+sm<=t.y*12+t.m?`<button class="btn2" data-act="wquick" ${da} title="Wpłata za ${MIES[sm-1].toLowerCase()}">✓ Wpłata ${zl(s.wplata)}</button>`:''}</div>
+  ${miss.length&&each('w-').length?`<p class="missing noprint">${MIES[sm-1]}: brakuje ${miss.map(k=>esc(k.nazwa)).join(', ')}</p>`:''}
+  <div class="anns noprint">${annualFields(y,D)}</div></div>
   ${each('w-').length?'':`<div class="empty-card noprint"><p><b>Tabela jest pusta.</b> Wczytaj swój arkusz z Excela – aplikacja przeniesie kwoty, wpłaty i notatki (przed zapisaniem pokaże, co znalazła). Dane zapisują się w tej przeglądarce; na NAS-ie będą wspólne dla wszystkich urządzeń.</p><div class="acts"><label class="btn2">Wczytaj z Excela (.xlsx)<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-ch="xlsx"></label><label class="btn2">Wczytaj kopię (.json)<input type="file" accept=".json,application/json" data-ch="restore"></label></div></div>`}
   <div class="tw"><table class="y"><thead><tr><th>Miesiąc</th>${ks.map(k=>`<th>${esc(k.nazwa)}</th>`).join('')}<th class="sep">Suma</th><th>Wpłata</th><th style="text-align:left;padding-left:8px">Wynik</th><th>Przekro&shy;czenie</th></tr></thead><tbody>`;
   for(let m=1;m<=12;m++){
@@ -572,9 +601,9 @@ function vUstawienia(){
   <label class="fld">Nazwa (widoczna w nagłówku)<input type="text" data-ch="snazwa" value="${esc(s.nazwa)}" placeholder="np. Dom, Działka"></label>
   <label class="fld">Domyślna wpłata miesięczna<input type="text" inputmode="decimal" data-ch="swplata" value="${esc(amtStr(s.wplata))}" placeholder="np. 1500"></label>
   <p class="hint">Wpłata to kwota na koszty w danym miesiącu. Aplikacja porównuje ją z kosztami tak jak kolumny „Wpłata” i „Wynik” w arkuszu. Domyślna kwota podpowiada się przyciskiem „✓ Wpłynęło …”.</p></section>
-  <section class="box"><h2>Kategorie kosztów</h2><p class="hint"><b>Stała</b> – płacona co miesiąc. Przycisk <b>Stałe opłaty</b> wpisuje ją z kwotą z poprzedniego miesiąca i podpowiada, gdy jej brakuje. Kategorię z wpisami można tylko ukryć, żeby nie zginęła historia.</p>`;
+  <section class="box"><h2>Kategorie kosztów</h2><p class="hint"><b>Roczna</b> – płacona za cały rok (np. podatek, ubezpieczenie): nad tabelą jest pole na kwotę roczną, a tabela wpisuje w każdym miesiącu 1/12 tej kwoty. <b>Stała</b> – płacona co miesiąc. Przycisk <b>Stałe opłaty</b> wpisuje ją z kwotą z poprzedniego miesiąca i podpowiada, gdy jej brakuje. Kategorię z wpisami można tylko ukryć, żeby nie zginęła historia.</p>`;
   ks.forEach((k,i)=>{
-    h+=`<div class="crow${k.ukryta?' hid':''}"><input type="text" data-ch="kname" data-id="${k.id}" value="${esc(k.nazwa)}" aria-label="Nazwa kategorii"><label><input type="checkbox" data-ch="kstala" data-id="${k.id}" ${k.stala?'checked':''}>stała</label>
+    h+=`<div class="crow${k.ukryta?' hid':''}"><input type="text" data-ch="kname" data-id="${k.id}" value="${esc(k.nazwa)}" aria-label="Nazwa kategorii"><label title="Płacona co miesiąc"><input type="checkbox" data-ch="kstala" data-id="${k.id}" ${k.stala?'checked':''}>stała</label><label title="Kwota za rok dzielona na 12 miesięcy"><input type="checkbox" data-ch="kroczna" data-id="${k.id}" ${isRoczna(k)?'checked':''}>roczna</label>
     <button class="ib" data-act="kup" data-i="${i}" ${i?'':'disabled'} aria-label="W górę">↑</button><button class="ib" data-act="kdown" data-i="${i}" ${i<ks.length-1?'':'disabled'} aria-label="W dół">↓</button>
     ${used.has(k.id)?`<button class="ib" data-act="khide" data-id="${k.id}">${k.ukryta?'pokaż':'ukryj'}</button>`:`<button class="ib" data-act="kdel" data-id="${k.id}" aria-label="Usuń kategorię ${esc(k.nazwa)}">usuń</button>`}</div>`;
   });
@@ -672,7 +701,7 @@ function wplataDlg(y,m){
 }
 dlg.addEventListener('click',e=>{const b=e.target.closest('[data-fill]');if(b){const i=dlgF.querySelector('input.amt');i.value=b.dataset.fill;i.focus()}});
 function staleDlg(y,m){
-  const D=yearData(y),ks=cats().filter(k=>k.stala),miss=ks.filter(k=>!D.cellN[m+'|'+k.id]);
+  const D=yearData(y),ks=cats().filter(isStala),miss=ks.filter(k=>!D.cellN[m+'|'+k.id]);
   if(!ks.length){openDlg('Stałe opłaty','<p>Żadna kategoria nie jest oznaczona jako stała. Zaznacz „stała” przy kategoriach w Ustawieniach.</p>');return}
   if(!miss.length){openDlg('Stałe opłaty',`<p>✓ Wszystkie stałe opłaty za ${MIES[m-1].toLowerCase()} są już wpisane.</p>`);return}
   openDlg(`Stałe opłaty – ${MIES[m-1].toLowerCase()} ${y}`,`<p class="hint">Kwoty z poprzedniego miesiąca. Popraw te, które się zmieniły, i odznacz te, których jeszcze nie ma.</p>`+
@@ -753,14 +782,16 @@ const CH={
   snazwa:el=>put('settings',Object.assign(S(),{nazwa:el.value.trim()}),true),
   swplata:el=>{const g=parseKwota(el.value);if(Number.isNaN(g)){toast('Nie rozumiem kwoty.');return}put('settings',Object.assign(S(),{wplata:g}),true)},
   kname:el=>{const n=el.value.trim();if(!n){el.value=catName(el.dataset.id);return}put(el.dataset.id,Object.assign({},get(el.dataset.id),{nazwa:n}),true)},
+  kroczna:el=>put(el.dataset.id,Object.assign({},get(el.dataset.id),{roczna:el.checked})),
+  annual:el=>{const g=parseKwota(el.value);if(Number.isNaN(g)||g<0){toast('Nie rozumiem kwoty. Wpisz np. 1200.');return}el.blur();applyAnnual(+el.dataset.y,el.dataset.k,g||null)},
   kstala:el=>put(el.dataset.id,Object.assign({},get(el.dataset.id),{stala:el.checked}),true),
-  ynote:el=>{clearTimeout(noteT);put('y-'+el.dataset.y,{t:el.value},true)},
+  ynote:el=>{clearTimeout(noteT);put('y-'+el.dataset.y,Object.assign({},get('y-'+el.dataset.y),{t:el.value}),true)},
   xlsx:el=>{const f=el.files[0];el.value='';if(f)importXlsx(f)},
   restore:el=>{const f=el.files[0];el.value='';if(f)restore(f)},
 };
 document.addEventListener('change',e=>{const el=e.target.closest('[data-ch]');if(el&&CH[el.dataset.ch])CH[el.dataset.ch](el)});
 // year notes: save while typing too (the change event comes only when leaving the field)
-document.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.ch==='ynote'){clearTimeout(noteT);noteT=setTimeout(()=>put('y-'+el.dataset.y,{t:el.value},true),800)}});
+document.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.ch==='ynote'){clearTimeout(noteT);noteT=setTimeout(()=>put('y-'+el.dataset.y,Object.assign({},get('y-'+el.dataset.y),{t:el.value}),true),800)}});
 document.addEventListener('submit',e=>{
   const f=e.target;if(f.dataset.form!=='login')return;e.preventDefault();
   const p=f.p.value;
