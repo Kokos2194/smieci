@@ -23,7 +23,7 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font:400 18px/1.5 "Jost",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.005em;
 padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.wrap{max-width:1440px;margin:0 auto;padding:24px 20px 80px}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
@@ -69,6 +69,9 @@ nav a[aria-current="page"]{color:var(--fg);border-color:var(--fg)}
 a.tbtn{color:var(--fg)}
 .tbtn{border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-size:.92rem;cursor:pointer;padding:6px 0}
 .hint{color:var(--mute);font-size:.88rem;margin:6px 0 12px}
+.empty-card{border:2px dashed var(--line);padding:18px 20px;margin:0 0 16px}
+.empty-card p{margin:0 0 12px}
+.empty-card .acts{margin:0}
 .missing{background:var(--warnbg);color:var(--warnfg);padding:10px 14px;font-size:.92rem;margin:14px 0 0}
 
 h2.sec{font-size:1.15rem;font-weight:400;margin:36px 0 8px}
@@ -129,7 +132,7 @@ table.y th,table.y td{padding:0;border-bottom:1px solid var(--line);border-right
 table.y th:last-child,table.y td:last-child{border-right:0}
 table.y .st{text-align:left;padding:7px 8px;font-size:.92em}
 table.y .st.pos{color:var(--ok)}table.y .st.neg{color:var(--bad)}table.y .st.none{color:var(--mute)}
-table.y th{font-weight:500;color:var(--mute);font-size:.76rem;line-height:1.2;white-space:normal;min-width:70px;max-width:96px;vertical-align:bottom;padding:8px 8px 8px 4px}
+table.y th{font-weight:500;color:var(--mute);font-size:.76rem;line-height:1.2;white-space:normal;min-width:62px;max-width:96px;vertical-align:bottom;padding:8px 8px 8px 4px}
 table.y th:first-child,table.y td:first-child{position:sticky;left:0;background:var(--bg);text-align:left;z-index:1;min-width:0;padding-right:10px}
 table.y td:first-child{padding:8px 10px 8px 0}
 table.y .cb{display:block;width:100%;border:0;background:none;padding:9px 8px 9px 6px;text-align:right;cursor:pointer;font-variant-numeric:tabular-nums}
@@ -448,7 +451,8 @@ function vRok(){
   const sm=y===t.y?t.m:y<t.y?12:1,miss=missingStale(y,sm,D),sw=D.wpl[sm],da=`data-y="${y}" data-m="${sm}"`;
   let h=`<div class="mhead"><h2>${y}</h2><div class="ctl">${y===t.y?'':'<button class="tod" data-act="ynow">bieżący rok</button>'}<button data-act="yprev" aria-label="Poprzedni rok">‹</button><button data-act="ynext" aria-label="Następny rok">›</button></div></div>
   <div class="tacts noprint"><button class="btn" data-act="add" ${da}>+ Dodaj koszt</button><button class="btn2" data-act="stale" ${da}>Stałe opłaty – ${MIES[sm-1].toLowerCase()}${miss.length?' ('+miss.length+')':''}</button>${sw==null&&s.wplata&&y*12+sm<=t.y*12+t.m?`<button class="btn2" data-act="wquick" ${da}>✓ Wpłata ${MIES[sm-1].toLowerCase()} ${zl(s.wplata)}</button>`:''}</div>
-  ${miss.length?`<p class="missing noprint">${MIES[sm-1]}: brakuje jeszcze ${miss.map(k=>esc(k.nazwa)).join(', ')}.</p>`:''}
+  ${each('w-').length?'':`<div class="empty-card noprint"><p><b>Tabela jest pusta.</b> Wczytaj swój arkusz z Excela – aplikacja przeniesie kwoty, wpłaty i notatki (przed zapisaniem pokaże, co znalazła). Dane zapisują się w tej przeglądarce; na NAS-ie będą wspólne dla wszystkich urządzeń.</p><div class="acts"><label class="btn2">Wczytaj z Excela (.xlsx)<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-ch="xlsx"></label><label class="btn2">Wczytaj kopię (.json)<input type="file" accept=".json,application/json" data-ch="restore"></label></div></div>`}
+  ${miss.length&&each('w-').length?`<p class="missing noprint">${MIES[sm-1]}: brakuje jeszcze ${miss.map(k=>esc(k.nazwa)).join(', ')}.</p>`:''}
   <div class="tw"><table class="y"><thead><tr><th>Miesiąc</th>${ks.map(k=>`<th>${esc(k.nazwa)}</th>`).join('')}<th class="sep">Suma</th><th>Wpłata</th><th style="text-align:left;padding-left:8px">Wynik</th><th>Przekro&shy;czenie</th></tr></thead><tbody>`;
   for(let m=1;m<=12;m++){
     const w=D.wpl[m],r=w==null?null:w-D.mon[m];
@@ -486,7 +490,7 @@ function vRok(){
 }
 function niceStep(x){if(x<=0)return 1;const p=10**Math.floor(Math.log10(x)),f=x/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p}
 function chart(D){
-  const W=Math.max(300,Math.min(1060,view.clientWidth||700)),H=W<500?200:240,L=46,RR=6,T=18,B=24,pw=W-L-RR,ph=H-T-B;
+  const W=Math.max(300,Math.min(1400,view.clientWidth||700)),H=W<500?200:240,L=46,RR=6,T=18,B=24,pw=W-L-RR,ph=H-T-B;
   const vals=D.mon.slice(1).map(v=>Math.max(0,v)/100),wp=D.wpl.slice(1).map(v=>v==null?null:v/100);
   const max=Math.max(1,...vals,...wp.map(v=>v||0)),step=niceStep(max/4),top=Math.ceil(max/step)*step;
   const yv=z=>T+ph-(z/top)*ph,slot=pw/12,bw=Math.min(30,slot*.56);

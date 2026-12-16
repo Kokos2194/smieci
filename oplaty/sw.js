@@ -1,4 +1,4 @@
-const C='oplaty-v3'; // przy każdej zmianie plików aplikacji podbij numer
+const C='oplaty-v4'; // przy każdej zmianie plików aplikacji podbij numer
 const ASSETS=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 // remove only this app's old caches (the other apps keep theirs)
