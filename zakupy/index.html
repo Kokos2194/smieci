@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e1f5ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17342b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f4f0">
 <meta name="description" content="Wspólna lista zakupów">
 <title>Zakupy</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -275,6 +274,134 @@ header.top.hero { display: grid; grid-template-columns: 1fr auto; align-items: c
 .dock { grid-template-columns: minmax(0, 1fr); }
 .dock .scan .btn-add { width: auto; height: auto; padding: 10px 16px; border-radius: 10px; display: inline-block; box-shadow: none; }
 .dock .row input { width: 0; }
+/* ---------- look "papier" (like the Opłaty app): paper background, ink, hairlines, Jost ---------- */
+:root, :root:not([data-theme="light"]) {
+  --bg: #f5f4f0; --surface: #ffffff; --fg: #1b1b19; --muted: #7b776f; --line: #e4e1d9; --line-2: #cfcbc1;
+  --accent: #1b1b19; --accent-fg: #ffffff; --accent-soft: #f5f4f0; --accent-ink: #1b1b19;
+  --live: #2f9a6a; --note: #fbf1d2; --note-ink: #7a5b14;
+  --veg: #5c8a35;  --veg-soft: #eaf1e0;
+  --dairy: #c2892a; --dairy-soft: #f8eed8;
+  --meat: #b4513e; --meat-soft: #f6e3de;
+  --chem: #3c78b4; --chem-soft: #e3edf7;
+  --other: #7666bd; --other-soft: #ebe8f7;
+  --danger: #b4513e;
+  --card-shadow: none; --dock-shadow: none; --add-shadow: none;
+  --f-display: "Jost", "Futura", system-ui, sans-serif;
+  --f-body: "Jost", "Futura", system-ui, sans-serif;
+  --r: 4px;
+  color-scheme: light;
+}
+@font-face { font-family: "Jost"; font-weight: 100 900; src: url(vendor/jost-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Jost"; font-weight: 100 900; src: url(vendor/jost-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+body { background: var(--bg); font-size: 16.5px; letter-spacing: .005em; }
+body::before { background: var(--bg); }
+
+/* --- header --- */
+header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns: 1fr auto; align-items: end; }
+.hero-art { width: 66px; height: 50px; margin-bottom: 2px; }
+.hero .top-right { display: none; }
+/* compact summary: 11 do kupienia · 4 w koszyku · 27% gotowe */
+.stats { display: flex; gap: 18px; align-items: baseline; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--fg); font-variant-numeric: tabular-nums; }
+.stats div { display: flex; align-items: baseline; gap: 6px; }
+.stats b { font-family: var(--f-display); font-weight: 300; font-size: 1.65rem; line-height: 1; letter-spacing: -.01em; }
+.stats span { color: var(--muted); font-size: .86rem; }
+.stats div:last-child { margin-left: auto; }
+.today { font-weight: 400; color: var(--muted); font-size: .92rem; }
+.hero h1 { font-family: var(--f-display); font-weight: 500; font-size: 1.7rem; letter-spacing: -.005em; line-height: 1.1; margin-top: 2px; }
+.progress { height: 2px; border-radius: 0; background: var(--line); box-shadow: none; margin: 8px 0 0; }
+.progress > div { background: var(--fg); border-radius: 0; }
+.status:not(.warn) { color: var(--muted); font-size: .84rem; margin-top: 7px; }
+.status:not(.warn)::before { background: var(--live); }
+.status.warn { background: #f8e6e1; border: 0; border-left: 3px solid var(--danger); border-radius: 0 var(--r) var(--r) 0; font-weight: 500; }
+.notice { background: var(--note); color: var(--note-ink); box-shadow: none; border-radius: var(--r); font-size: .93rem; padding: 10px 8px 10px 14px; }
+.notice .btn-add { background: var(--note-ink); }
+.notice .icon-btn { color: var(--note-ink); }
+
+/* --- departments (cards) --- */
+.groups { gap: 12px; margin-top: 16px; }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: none; }
+.group h2 { background: var(--surface); border-bottom: 1.5px solid var(--fg); padding: 10px 12px; font-family: var(--f-display); font-weight: 500; font-size: 1.02rem; letter-spacing: 0; gap: 12px; }
+.group h2 .ic { width: 34px; height: 34px; border-radius: 6px; background: var(--s); color: var(--c); }
+.group h2 .ic svg { width: 21px; height: 21px; }
+.group h2 .n { background: none; color: var(--muted); font-family: var(--f-display); font-weight: 400; font-size: .95rem; padding: 0; }
+.group h2 .n::after { content: " do kupienia"; display: none; }
+.list li { border-top: 1px solid var(--line); }
+.item { padding: 0 6px 0 58px; }
+.item .name { font-size: 1.06rem; font-weight: 400; padding: 12px 0; }
+.item.done .name { color: #aaa69d; }
+.item .icon-btn { opacity: .4; border-radius: var(--r); }
+.item input[type=checkbox] { width: 24px; height: 24px; border-width: 1.5px; border-radius: 50%; }
+.item input[type=checkbox]:checked { background: var(--c); border-color: var(--c); }
+.empty-g { padding: 12px 14px 12px 58px; color: #aaa69d; }
+.mover { padding: 0 12px 12px 58px; justify-content: flex-start; }
+
+/* --- list view (like a table) --- */
+.groups.as-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: none; padding: 0 0 6px; }
+.as-list .sec { margin: 0; padding: 14px 14px 7px; border-bottom: 1.5px solid var(--fg) !important; font-size: .78rem; font-weight: 500; letter-spacing: .1em; color: var(--muted); border-top: 1px solid var(--line); }
+.as-list .sec:first-child { border-top: 0; }
+.as-list .sec::after { display: none; }
+.as-list .sec .d { width: 18px; height: 18px; border-radius: 4px; background: var(--s); position: relative; }
+.as-list .sec .d::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--c); }
+.as-list .list li { border-top: 1px solid var(--line); }
+.as-list .list li:first-child { border-top: 0; }
+.as-list .item { padding-left: 6px; }
+.as-list .item .name { padding: 10px 0; }
+.as-list .num { color: #aaa69d; font-weight: 400; width: 28px; }
+
+/* --- footer --- */
+.footer { margin-top: 16px; }
+.ghost { border-radius: var(--r); border: 1.5px solid var(--fg); background: transparent; color: var(--fg); font-weight: 500; }
+.ghost.danger { border-color: var(--danger); color: var(--danger); }
+.hint { color: var(--muted); }
+
+/* --- bottom bar --- */
+.dock { left: 0; right: 0; bottom: 0; max-width: none; border-radius: 0; border-top: 1px solid var(--line-2); padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: #fff; }
+.dock > * { max-width: 560px; margin-inline: auto; width: 100%; }
+.dock .row input { height: 50px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); font-size: 1.05rem; }
+.dock .row input:focus { box-shadow: none; border-color: var(--fg); }
+.dock .btn-add { width: 54px; height: 50px; border-radius: var(--r); background: var(--fg); box-shadow: none; }
+.dock .btn-add:disabled { opacity: 1; background: #d9d6ce; }
+.dock .btn-send, .dock .btn-scan { width: 46px; height: 50px; border-radius: var(--r); border: 1.5px solid var(--fg); background: transparent; color: var(--fg); }
+.dock .btn-send[aria-expanded="true"] { background: var(--fg); color: #fff; }
+.dock .chip { border: 1px solid var(--line); box-shadow: none; border-radius: var(--r); background: var(--surface); color: var(--fg); font-weight: 400; padding: 6px 11px 6px 7px; }
+.dock .chip svg { width: 20px; height: 20px; padding: 2px; border-radius: 4px; background: var(--s); color: var(--c); box-sizing: content-box; }
+.dock .chip[aria-pressed="true"] { background: var(--s); border-color: var(--c); color: var(--fg); box-shadow: inset 0 0 0 .5px var(--c); }
+.dock .chip[aria-pressed="true"] svg { background: var(--c); color: #fff; }
+.dock .chip[aria-pressed="true"] .auto { color: var(--c); }
+.dock .scan { background: var(--bg); border-radius: var(--r); border: 1px solid var(--line); }
+
+/* --- panels (send, settings) --- */
+.scan h3 { font-weight: 500; }
+.share .label, .set .label { font-weight: 500; letter-spacing: .1em; }
+.share .chip { border-radius: var(--r); }
+.btn-wa { border-radius: var(--r); background: #1f8f4e; font-weight: 500; }
+.share textarea { border-radius: var(--r); background: #fff; }
+.scan .btn-add, .set .btn-add { border-radius: var(--r); }
+
+/* --- login --- */
+.gate { background: var(--bg); }
+.gate-card { gap: 12px; }
+.gate-logo { display: none; }
+.gate-art { width: 150px; height: 113px; margin: 0 0 4px -6px; }
+.gate-art svg, .hero-art svg { display: block; width: 100%; height: 100%; }
+.gate h1 { font-weight: 500; font-size: 2rem; }
+.gate .label { font-weight: 500; letter-spacing: .1em; }
+.gate input[type=text], .gate input[type=password] { border-radius: var(--r); padding: 13px 14px; }
+.gate input:focus { border-color: var(--fg); box-shadow: none; }
+.gate .btn-add { border-radius: var(--r); box-shadow: none; background: var(--fg); font-weight: 500; }
+.gate .chip { border-radius: var(--r); }
+.gate .chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: #fff; }
+
+/* view switch Karty / Lista: big segmented buttons (easy to hit), gear next to it */
+.viewbar { display: flex; gap: 8px; align-items: stretch; margin: 10px 0 0; }
+.seg { flex: 1; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 3px; box-shadow: none; }
+.seg button { border-radius: 4px; font-weight: 500; font-size: .95rem; padding: 9px 0; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: #fff; }
+.btn-gear { margin: 0; width: 48px; height: auto; border-radius: 6px; box-shadow: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.btn-gear svg { width: 20px; height: 20px; }
+.btn-gear[aria-expanded="true"] { background: var(--fg); color: #fff; border-color: var(--fg); }
 </style>
 </head>
 <body>
@@ -283,19 +410,26 @@ header.top.hero { display: grid; grid-template-columns: 1fr auto; align-items: c
 <div class="wrap" id="main" hidden>
   <header class="top hero">
     <div><div class="today" id="today"></div><h1>Lista zakupów</h1></div>
-    <div class="left-count" id="leftCount" title="Do kupienia">0</div>
+    <div class="hero-art" id="heroArt"></div>
     <div class="top-right">
       <span class="summary" id="summary"></span>
       <button class="btn-send" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/></svg><span>Wyślij</span></button>
-      <button class="btn-gear" id="setBtn" type="button" aria-label="Ustawienia" title="Ustawienia" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </header>
-  <p class="status" id="status" role="status">Łączę z listą…</p>
+  <div class="stats" id="stats" aria-label="Podsumowanie">
+    <div><b id="sLeft">0</b><span>do kupienia</span></div>
+    <div><b id="sDone">0</b><span>w koszyku</span></div>
+    <div><b id="sPct">0%</b><span>gotowe</span></div>
+  </div>
   <div class="progress" aria-hidden="true"><div id="progress"></div></div>
+  <p class="status" id="status" role="status">Łączę z listą…</p>
   <div class="notice" id="notice" hidden></div>
+  <div class="viewbar">
   <div class="seg" id="viewSeg" role="group" aria-label="Widok listy">
     <button type="button" data-v="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg>Karty</button>
     <button type="button" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v5"/><path d="M3.8 14.2a1.4 1.4 0 0 1 2.4 1L4 18.2h2.5"/></svg>Lista</button>
+  </div>
+  <button class="btn-gear" id="setBtn" type="button" aria-label="Ustawienia" title="Ustawienia" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 
   <form class="adder" id="adder" autocomplete="off">
@@ -397,6 +531,8 @@ header.top.hero { display: grid; grid-template-columns: 1fr auto; align-items: c
   const LS_CACHE = "zk-cache", LS_OUT = "zk-outbox", LS_DEMO = "zk-demo";
 
   const $ = id => document.getElementById(id);
+  // line drawing of a paper bag with shopping (header and login screen)
+  const ART = '<svg viewBox="0 0 96 72" fill="none" stroke="#1b1b19" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="44" y="1" width="11" height="44" rx="5.5" transform="rotate(16 49.5 23)" fill="#ecc27a"/><path d="M47.5 9.5l4.6 2.4M45.6 15.6l4.6 2.4M43.7 21.7l4.6 2.4" stroke-width="1.2"/><path d="M62 31V15.5c0-1.6.8-2.6 2-3.4V7.5h5v4.6c1.2.8 2 1.8 2 3.4V31" fill="#cfe2f4"/><path d="M63.6 7.5h5.8"/><path d="M62 21h9" stroke-width="1.2"/><path d="M33 31C25 25 22.5 15 26.5 8.5c7 4.5 9.5 13.5 6.5 22.5z" fill="#a9cb7c"/><path d="M36 31c-.5-9.5 4.5-16.5 11-19 .5 9-4 16-11 19z" fill="#87b85b"/><path d="M29.5 14.5c1.5 5 2.5 10 3.4 16.3M43 16.5c-3 4-5.4 8.6-7 14.4" stroke-width="1.1"/><circle cx="76" cy="33" r="7" fill="#f4c64f"/><path d="M76 26c.4-2 1.6-3.3 3.4-3.8" stroke-width="1.2"/><path d="M20 31h56l-3.2 38.5H23.2z" fill="#ecd9b4"/><path d="M20 31l2 5.5h52l2-5.5" fill="#e2cb9e"/><path d="M40 50h16" stroke-width="1.2"/><circle cx="48" cy="56" r="1.6" fill="#1b1b19" stroke="none"/></svg>';
   const input = $("newItem"), addBtn = $("addBtn"), statusEl = $("status");
 
   (function layout() {
@@ -408,6 +544,7 @@ header.top.hero { display: grid; grid-template-columns: 1fr auto; align-items: c
     row.append($("scanBtn"), addBtn);
     addBtn.setAttribute("aria-label", "Dodaj"); addBtn.title = "Dodaj";
     addBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    $("heroArt").innerHTML = ART;
     try { $("today").textContent = new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" }); } catch (_) {}
   })();
 
@@ -477,7 +614,8 @@ header.top.hero { display: grid; grid-template-columns: 1fr auto; align-items: c
     groups.textContent = "";
     const left = items.filter(i => !i.done).length;
     $("summary").textContent = items.length ? `${left} do kupienia · ${items.length - left} w koszyku` : "";
-    $("leftCount").textContent = left;
+    const pct = items.length ? Math.round((items.length - left) / items.length * 100) : 0;
+    $("sLeft").textContent = left; $("sDone").textContent = items.length - left; $("sPct").textContent = pct + "%";
     $("progress").style.width = items.length ? Math.round((items.length - left) / items.length * 100) + "%" : "0%";
     groups.classList.toggle("as-list", view === "list");
     if (view === "list") { renderNumbered(groups); renderClear(); onItemsChanged(); return; }
@@ -1292,7 +1430,7 @@ header.top.hero { display: grid; grid-template-columns: 1fr auto; align-items: c
     const g = $("gate");
     $("main").hidden = true; $("dock").hidden = true; g.hidden = false; g.textContent = "";
     const card = el("div", "gate-card");
-    const logo = document.createElement("img"); logo.className = "gate-logo"; logo.src = "icon-192.png"; logo.alt = "";
+    const logo = el("div", "gate-art"); logo.innerHTML = ART;
     card.append(logo, el("h1", null, "Lista zakupów"));
     if (kind === "offline") {
       card.appendChild(el("p", "sub", "Nie mogę połączyć się z NAS-em. Sprawdź, czy Tailscale jest włączony, i spróbuj jeszcze raz."));

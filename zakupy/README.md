@@ -4,13 +4,14 @@ Wspólna lista zakupów na telefon: odświeża się na żywo u obu osób, wysył
 
 Pod adresem GitHub Pages (https://kokos2194.github.io/smieci/zakupy/) działa **pokaz**: lista zapisuje się tylko w tej przeglądarce, bez powiadomień i skanowania.
 
-Aplikacja powstała z artefaktu na claude.ai. Wygląd i działanie są takie same, zmieniło się tylko to, czego poza claude.ai nie da się użyć (baza, odczyt zdjęć, pobieranie plików, logowanie).
+Aplikacja powstała z artefaktu na claude.ai. Działa tak samo, a wygląd dostała w stylu aplikacji Opłaty. Zmieniło się też to, czego poza claude.ai nie da się użyć (baza, odczyt zdjęć, pobieranie plików, logowanie).
 
 ## Co robi
 
 - **Działy:** Warzywa i owoce, Nabiał, Mięso, Pozostałe, Chemia. Dział dobiera się sam po słowie (np. „mleko” → Nabiał, „płyn do naczyń” → Chemia). Można go zmienić ręcznie przed dodaniem (kategorie nad polem tekstowym) albo później (strzałki przy pozycji).
-- **Pod prawy kciuk:** pasek dodawania jest przyklejony do dołu (kategorie, Wyślij, pole tekstowe, aparat, duży zielony „+”). Kółka do odhaczania są po prawej.
-- **Nagłówek:** data, kółko z liczbą rzeczy do kupienia, pasek postępu. Zębatka otwiera ustawienia.
+- **Pod prawy kciuk:** pasek dodawania jest przyklejony do dołu (kategorie, Wyślij, pole tekstowe, aparat, duży czarny „+”). Kółka do odhaczania są po prawej.
+- **Nagłówek:** data, rysunek torby z zakupami, liczby „do kupienia · w koszyku · gotowe” i cienki pasek postępu. Zębatka obok przełącznika Karty / Lista otwiera ustawienia.
+- **Wygląd:** jasne „papierowe” tło, czarne przyciski, cienkie linie i czcionka Jost (jak w aplikacji Opłaty). Kolory i piktogramy mają działy.
 - **Karty / Lista:** Lista to ciągła numeracja 1, 2, 3… w kolejności działów. Wybór zostaje zapamiętany na telefonie.
 - **Odhaczanie, przenoszenie, usuwanie, „Wyczyść kupione”** (z potwierdzeniem). Gdy dopiszesz coś, co już jest na liście, aplikacja to powie. Gdy było już kupione, wraca na listę.
 - **Wyślij:** wybór działów, gotowa wiadomość, WhatsApp, kopiowanie, PDF i obrazek. PDF i obrazek otwierają na telefonie menu udostępniania (WhatsApp, Gmail…), a na komputerze zapisują się w Pobranych.

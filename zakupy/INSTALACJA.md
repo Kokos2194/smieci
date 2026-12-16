@@ -209,7 +209,7 @@ Jeśli Rodzina działa Ci na telefonie, to jej adres różni się tylko końców
 
 Gotowy adres wyślij sobie na iPhone'a (np. przez iMessage, WhatsApp albo Notatki), żeby nie przepisywać go ręcznie. Wyślesz go też żonie.
 
-✅ **Sprawdź:** na telefonie z włączonym Tailscale otwórz ten adres w Safari. Pojawia się ekran **Lista zakupów** z zielonym koszykiem, a przy adresie jest kłódka. Pierwsze otwarcie może trwać do minuty (Tailscale pobiera certyfikat).
+✅ **Sprawdź:** na telefonie z włączonym Tailscale otwórz ten adres w Safari. Pojawia się ekran **Lista zakupów** z rysunkiem torby z zakupami, a przy adresie jest kłódka. Pierwsze otwarcie może trwać do minuty (Tailscale pobiera certyfikat).
 
 ---
 
@@ -259,7 +259,7 @@ Dopóki otwierasz Zakupy w samym Safari, u góry listy jest karta z przypomnieni
 **d) Włącz powiadomienia (w aplikacji otwartej z ikony):**
 
 1. Dotknij karty **„Włącz powiadomienia”** → **Włącz** → w okienku iPhone'a **Zezwól**.
-    (Albo: zębatka w prawym górnym rogu → **Powiadomienia** → **Włącz powiadomienia**.)
+    (Albo: zębatka obok przełącznika Karty / Lista → **Powiadomienia** → **Włącz powiadomienia**.)
 2. Zębatka → **Wyślij próbne**.
 
 ✅ **Sprawdź:** w ciągu kilku sekund przychodzi powiadomienie **„🔔 Działa!”**.
@@ -359,7 +359,7 @@ Powiadomienia z Zakupów przychodzą także wtedy, gdy Tailscale akurat nie dzia
 **Powiadomienia:**
 
 1. W aplikacji dotknij karty **„Włącz powiadomienia”** → **Włącz** → w okienku telefonu **Zezwól**.
-    (Albo: zębatka w prawym górnym rogu → **Powiadomienia** → **Włącz powiadomienia**.)
+    (Albo: zębatka obok przełącznika Karty / Lista → **Powiadomienia** → **Włącz powiadomienia**.)
 2. Zębatka → **Wyślij próbne**.
 
 ✅ **Sprawdź:** w ciągu kilku sekund przychodzi powiadomienie **„🔔 Działa!”**.
@@ -421,7 +421,7 @@ Aplikacja sama robi raz dziennie spójną kopię bazy w `web/zakupy/data-…/bac
 
 ## Codzienne używanie – ściągawka
 
-- **Dopisywanie:** wpisz na dole i dotknij zielonego **+**. Dział dobiera się sam (napis AUTO na kategorii). Inny dział: dotknij kategorii przed dodaniem.
+- **Dopisywanie:** wpisz na dole i dotknij czarnego **+**. Dział dobiera się sam (napis AUTO na kategorii). Inny dział: dotknij kategorii przed dodaniem.
 - **Odhaczanie:** kółko po prawej. Odhaczone spadają na dół działu.
 - **Zmiana działu:** strzałki ⇄ przy pozycji → wybierz dział. **Usunięcie:** ✕.
 - **Karty / Lista:** przełącznik u góry. Lista ma numerację 1, 2, 3…
