@@ -125,7 +125,10 @@ dialog .hero{padding:10px 0 18px}
 dialog .big{font-size:2.6rem}
 dialog .acts{margin-top:16px}
 table.y{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:.86rem;min-width:100%}
-table.y th,table.y td{padding:0;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
+table.y th,table.y td{padding:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;text-align:right}
+table.y th:last-child,table.y td:last-child{border-right:0}
+table.y .st{text-align:left;padding:7px 8px;font-size:.92em}
+table.y .st.pos{color:var(--ok)}table.y .st.neg{color:var(--bad)}table.y .st.none{color:var(--mute)}
 table.y th{font-weight:500;color:var(--mute);font-size:.76rem;line-height:1.2;white-space:normal;min-width:70px;max-width:96px;vertical-align:bottom;padding:8px 8px 8px 4px}
 table.y th:first-child,table.y td:first-child{position:sticky;left:0;background:var(--bg);text-align:left;z-index:1;min-width:0;padding-right:10px}
 table.y td:first-child{padding:8px 10px 8px 0}
@@ -147,7 +150,7 @@ table.y tr.cur td{background:color-mix(in srgb,var(--fg) 4%,var(--bg))}
 table.y tfoot td{font-weight:500;border-top:1px solid var(--fg);padding:9px 8px 9px 6px}
 table.y .sum{font-weight:500}
 table.y td.sum,table.y td.res{padding:9px 8px 9px 10px}
-table.y .sep{border-left:1px solid var(--line)}
+table.y .sep{border-left:2px solid var(--axis)}
 
 .kats{border-top:1px solid var(--line)}
 .kat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:.95rem}
@@ -428,6 +431,13 @@ function monthDlg(y,m){
 }
 
 /* ---------- table (main view) ---------- */
+// the spreadsheet's formulas: Wynik =IF(Suma>Wpłata;"Budżet przekroczony";"W ramach budżetu"),
+// Przekroczenie (Kolumna2) =IF(Wpłata<Suma;Wpłata-Suma;0). A month without a payment yet shows "brak wpłaty".
+function wynikTd(cost,w,overSum){
+  if(w==null)return `<td class="st none">${cost?'brak wpłaty':''}</td><td class="res"></td>`;
+  const o=overSum!=null?overSum:(w<cost?w-cost:0);
+  return `<td class="st ${cost>w?'neg">⚠ Budżet przekroczony':'pos">✓ W ramach budżetu'}</td><td class="res ${o<0?'neg':''}">${o<0?'−'+num(o):'<span class="e">–</span>'}</td>`;
+}
 function tableCats(D){
   const list=cats(true).filter(k=>!k.ukryta||D.cat[k.id]);
   for(const id in D.cat)if(!get(id))list.push({id,nazwa:'(usunięta kategoria)'});
@@ -439,20 +449,20 @@ function vRok(){
   let h=`<div class="mhead"><h2>${y}</h2><div class="ctl">${y===t.y?'':'<button class="tod" data-act="ynow">bieżący rok</button>'}<button data-act="yprev" aria-label="Poprzedni rok">‹</button><button data-act="ynext" aria-label="Następny rok">›</button></div></div>
   <div class="tacts noprint"><button class="btn" data-act="add" ${da}>+ Dodaj koszt</button><button class="btn2" data-act="stale" ${da}>Stałe opłaty – ${MIES[sm-1].toLowerCase()}${miss.length?' ('+miss.length+')':''}</button>${sw==null&&s.wplata&&y*12+sm<=t.y*12+t.m?`<button class="btn2" data-act="wquick" ${da}>✓ Wpłata ${MIES[sm-1].toLowerCase()} ${zl(s.wplata)}</button>`:''}</div>
   ${miss.length?`<p class="missing noprint">${MIES[sm-1]}: brakuje jeszcze ${miss.map(k=>esc(k.nazwa)).join(', ')}.</p>`:''}
-  <div class="tw"><table class="y"><thead><tr><th>Miesiąc</th>${ks.map(k=>`<th>${esc(k.nazwa)}</th>`).join('')}<th class="sep">Suma</th><th>Wpłata</th><th>Wynik</th></tr></thead><tbody>`;
+  <div class="tw"><table class="y"><thead><tr><th>Miesiąc</th>${ks.map(k=>`<th>${esc(k.nazwa)}</th>`).join('')}<th class="sep">Suma</th><th>Wpłata</th><th style="text-align:left;padding-left:8px">Wynik</th><th>Przekro&shy;czenie</th></tr></thead><tbody>`;
   for(let m=1;m<=12;m++){
     const w=D.wpl[m],r=w==null?null:w-D.mon[m];
     h+=`<tr class="${y===t.y&&m===t.m?'cur':''}"><td><button class="mb" data-act="month" data-y="${y}" data-m="${m}" aria-label="${MIES[m-1]}"><span class="ml">${MIES[m-1]}</span><span class="ms">${MIES[m-1].slice(0,3)}</span></button></td>`;
     for(const k of ks){const c=m+'|'+k.id,v=D.cell[c],n=D.cellN[c]||0;h+=`<td><button class="cb${v==null?' e':''}" data-act="cell" data-m="${m}" data-k="${k.id}" aria-label="${MIES[m-1]}, ${esc(k.nazwa)}">${v==null?'·':(v<0?'−':'')+num(v)}${n>1?'<sup>'+n+'</sup>':''}</button></td>`}
-    h+=`<td class="sum sep">${D.mon[m]?num(D.mon[m]):''}</td><td><button class="cb${w==null?' e':''}" data-act="wplata" data-y="${y}" data-m="${m}" aria-label="Wpłata, ${MIES[m-1]}">${w==null?'·':num(w)}</button></td><td class="res ${r==null?'':r<0?'neg':''}">${r==null?'':(r<0?'−':'')+num(r)}</td></tr>`;
+    h+=`<td class="sum sep">${D.mon[m]?num(D.mon[m]):''}</td><td><button class="cb${w==null?' e':''}" data-act="wplata" data-y="${y}" data-m="${m}" aria-label="Wpłata, ${MIES[m-1]}">${w==null?'·':num(w)}</button></td>${wynikTd(D.mon[m],w)}</tr>`;
   }
-  const rr=D.wsum-D.tot;
-  h+=`</tbody><tfoot><tr><td>RAZEM</td>${ks.map(k=>`<td>${D.cat[k.id]?num(D.cat[k.id]):''}</td>`).join('')}<td class="sep">${num(D.tot)}</td><td>${num(D.wsum)}</td><td class="${rr<0?'neg':''}">${rr<0?'−':''}${num(rr)}</td></tr></tfoot></table></div>
+  const rr=D.wsum-D.tot,over=[...Array(12)].reduce((a,_,i)=>a+(D.wpl[i+1]!=null&&D.wpl[i+1]<D.mon[i+1]?D.wpl[i+1]-D.mon[i+1]:0),0);
+  h+=`</tbody><tfoot><tr><td>RAZEM</td>${ks.map(k=>`<td>${D.cat[k.id]?num(D.cat[k.id]):''}</td>`).join('')}<td class="sep">${num(D.tot)}</td><td>${num(D.wsum)}</td>${wynikTd(D.tot,D.used.length?D.wsum:null,over)}</tr></tfoot></table></div>
   <p class="hint noprint">Dotknij kwoty, żeby ją wpisać lub zmienić (także wpłatę). Dotknij nazwy miesiąca, żeby zobaczyć jego podsumowanie. Mała cyfra przy kwocie = kilka pozycji w tej komórce.</p>`;
   // summary
   const upto=y===t.y?t.m:12;
   let prev=0,cur=0;for(let m=1;m<=upto;m++){prev+=P.mon[m];cur+=D.mon[m]}
-  const nMon=D.used.length||1,over=[...Array(12)].reduce((a,_,i)=>a+(D.wpl[i+1]!=null&&D.wpl[i+1]<D.mon[i+1]?D.wpl[i+1]-D.mon[i+1]:0),0);
+  const nMon=D.used.length||1;
   const pct=prev?Math.round((cur-prev)/prev*100):null;
   h+=`<h2 class="sec">Podsumowanie ${y}</h2><section class="tiles">
     <div><span class="lab">Koszty</span><span class="v">${zl(D.tot)}</span>${prev?`<small>${upto<12?'styczeń–'+MIES[upto-1].toLowerCase()+' ':''}${y-1}: ${zl(prev)} (${pct>0?'+':pct<0?'−':''}${Math.abs(pct)}%)</small>`:''}</div>
@@ -757,9 +767,11 @@ function csv(rows){return '﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n
 const fileName=()=>(S().nazwa||'dom').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').toLowerCase()||'dom';
 function csvYear(y){
   const D=yearData(y),ks=tableCats(D);
-  const rows=[[(S().nazwa?S().nazwa+' – ':'')+'rok '+y],[],['Miesiąc',...ks.map(k=>k.nazwa),'Suma','Wpłata','Wynik']];
-  for(let m=1;m<=12;m++)rows.push([MIES[m-1],...ks.map(k=>csvNum(D.cell[m+'|'+k.id])),csvNum(D.mon[m]),csvNum(D.wpl[m]),D.wpl[m]==null?'':csvNum(D.wpl[m]-D.mon[m])||'0']);
-  rows.push(['RAZEM',...ks.map(k=>csvNum(D.cat[k.id])),csvNum(D.tot),csvNum(D.wsum),csvNum(D.wsum-D.tot)||'0']);
+  const wyn=(c,w)=>w==null?(c?'brak wpłaty':''):c>w?'Budżet przekroczony':'W ramach budżetu';
+  const rows=[[(S().nazwa?S().nazwa+' – ':'')+'rok '+y],[],['Miesiąc',...ks.map(k=>k.nazwa),'Suma','Wpłata','Wynik','Przekroczenie']];
+  let over=0;
+  for(let m=1;m<=12;m++){const c=D.mon[m],w=D.wpl[m],o=w!=null&&w<c?w-c:0;over+=o;rows.push([MIES[m-1],...ks.map(k=>csvNum(D.cell[m+'|'+k.id])),csvNum(c),csvNum(w),wyn(c,w),w==null?'':csvNum(o)||'0'])}
+  rows.push(['RAZEM',...ks.map(k=>csvNum(D.cat[k.id])),csvNum(D.tot),csvNum(D.wsum),wyn(D.tot,D.wsum),csvNum(over)||'0']);
   const n=(get('y-'+y)||{}).t;if(n){rows.push([]);n.split('\n').forEach(l=>rows.push([l]))}
   download(`oplaty-${fileName()}-${y}.csv`,csv(rows),'text/csv;charset=utf-8');
 }
