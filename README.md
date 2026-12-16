@@ -8,7 +8,7 @@ Sześć niezależnych aplikacji na telefon i komputer. Każda leży w swoim fold
 | [`odbiory/`](odbiory/) | **Protokół usterek** | Odbiory budynków: usterki, zdjęcia, zestawienia, PDF. Na NAS-ie praca zespołowa z kontami | https://kokos2194.github.io/smieci/odbiory/ |
 | [`harmonogram/`](harmonogram/) | **Harmonogram** | Harmonogram robót (wykres Gantta): etapy, zależności między zadaniami, dni robocze i święta, wydruk A4–A0 i PDF | https://kokos2194.github.io/smieci/harmonogram/ |
 | [`delegacje/`](delegacje/) | **Delegacje** | Polecenie wyjazdu służbowego + rachunek kosztów podróży, PDF i druk 1:1. Na NAS-ie synchronizacja telefon ↔ komputer | https://kokos2194.github.io/smieci/delegacje/ |
-| [`oplaty/`](oplaty/) | **Opłaty** | Koszty eksploatacji domu: opłaty w miesiącu, wpłata i budżet, tabela roku jak w Excelu, odczyty liczników, import z .xlsx. Na NAS-ie wspólne dane telefon ↔ telefon ↔ komputer | https://kokos2194.github.io/smieci/oplaty/ |
+| [`oplaty/`](oplaty/) | **Opłaty** | Koszty eksploatacji domu: tabela roku jak w Excelu, wpłata i budżet, podsumowanie miesiąca, odczyty liczników, import z .xlsx. Na NAS-ie wspólne dane telefon ↔ telefon ↔ komputer | https://kokos2194.github.io/smieci/oplaty/ |
 | [`rodzina/`](rodzina/) | **Rodzina** | Sprawy rodzinne z notatkami i skanami, wspólny kalendarz, plany zajęć, przypomnienia i powiadomienia push. Działa na NAS-ie (na GitHub Pages tylko pokaz) | https://kokos2194.github.io/smieci/rodzina/ |
 
 Pod adresem https://kokos2194.github.io/smieci/ jest lista wszystkich sześciu.

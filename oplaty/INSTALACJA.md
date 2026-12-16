@@ -71,8 +71,9 @@ Potrzebny jest **Tailscale**, bo bez niego telefon nie połączy się z NAS-em. 
 
 ## Na co dzień
 
-- **Przyszedł rachunek:** zakładka **Miesiąc** → dotknij kategorii (np. Energia elektryczna) → kwota → **Zapisz**. Jeśli rachunek dotyczy innego miesiąca, zmień miesiąc w okienku.
-- **Początek miesiąca:** **Stałe opłaty** → sprawdź kwoty → **Dodaj zaznaczone**. Potem **✓ Wpłynęło 1500 zł**, gdy przyjdzie wpłata.
+- **Przyszedł rachunek:** w **Tabeli** dotknij komórki (miesiąc × kategoria, np. grudzień × Energia elektryczna) → kwota → **Zapisz**. Albo **+ Dodaj koszt** nad tabelą.
+- **Początek miesiąca:** **Stałe opłaty** nad tabelą → sprawdź kwoty → **Dodaj zaznaczone**. Potem **✓ Wpłata …**, gdy przyjdzie wpłata.
+- **Podsumowanie miesiąca:** dotknij nazwy miesiąca w tabeli.
 - **Nadpłata / zwrot:** jak zwykły koszt, z zaznaczonym **Zwrot / nadpłata**.
 - **Nowy rodzaj kosztu** (np. kominiarz, gaz): **Ustawienia** → **+ Nowa kategoria**.
 - **Odczyt licznika:** zakładka **Liczniki** → **+ Dodaj odczyt**. Zużycie policzy się samo.

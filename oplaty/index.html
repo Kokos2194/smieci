@@ -55,7 +55,7 @@ nav a[aria-current="page"]{color:var(--fg);border-color:var(--fg)}
 .big{display:block;font-size:clamp(2.8rem,11vw,4.4rem);font-weight:300;letter-spacing:-.03em;line-height:1.05;margin-top:2px}
 .mid{display:block;font-size:1.7rem;font-weight:300;letter-spacing:-.01em;line-height:1.2;margin-top:4px}
 .kbtn{border:0;background:none;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:var(--line)}
-.quick{display:inline-block;margin-top:8px;border:1px solid var(--fg);background:none;padding:8px 12px;font-size:.88rem;cursor:pointer}
+.quick{display:inline-block;white-space:nowrap;margin-top:8px;border:1px solid var(--fg);background:none;padding:8px 12px;font-size:.88rem;cursor:pointer}
 .status{grid-column:1/-1;margin:0;font-weight:500;font-size:1.02rem}
 .status.ok{color:var(--ok)}.status.bad{color:var(--bad)}.status.none{color:var(--mute);font-weight:400}
 .pos{color:var(--ok)}.neg{color:var(--bad)}
@@ -112,14 +112,35 @@ h2.sec{font-size:1.15rem;font-weight:400;margin:36px 0 8px}
 .tip{position:fixed;z-index:30;background:var(--inv);color:var(--invfg);padding:8px 12px;font-size:.85rem;line-height:1.4;pointer-events:none;max-width:260px}
 .tip b{font-weight:500}
 
-.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:6px}
+.tacts{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px}
+.tacts .btn,.tacts .btn2{padding:11px 16px;font-size:.92rem}
+.tw{overflow:auto;-webkit-overflow-scrolling:touch;margin-top:12px;max-height:78vh;max-height:calc(100dvh - 140px);border-top:1px solid var(--line)}
+table.y thead th{position:sticky;top:0;background:var(--bg);z-index:2}
+table.y tfoot td{position:sticky;bottom:0;background:var(--bg);z-index:2}
+table.y thead th:first-child,table.y tfoot td:first-child{z-index:3}
+table.y .mb{border:0;background:none;padding:0;cursor:pointer;font:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--axis)}
+table.y sup{font-size:.68em;color:var(--mute);margin-left:2px}
+.mnav{display:flex;justify-content:space-between;margin:-10px 0 0}
+dialog .hero{padding:10px 0 18px}
+dialog .big{font-size:2.6rem}
+dialog .acts{margin-top:16px}
 table.y{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:.86rem;min-width:100%}
 table.y th,table.y td{padding:0;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
 table.y th{font-weight:500;color:var(--mute);font-size:.76rem;line-height:1.2;white-space:normal;min-width:70px;max-width:96px;vertical-align:bottom;padding:8px 8px 8px 4px}
 table.y th:first-child,table.y td:first-child{position:sticky;left:0;background:var(--bg);text-align:left;z-index:1;min-width:0;padding-right:10px}
 table.y td:first-child{padding:8px 10px 8px 0}
 table.y .cb{display:block;width:100%;border:0;background:none;padding:9px 8px 9px 6px;text-align:right;cursor:pointer;font-variant-numeric:tabular-nums}
-table.y .cb:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+@media (hover:hover){table.y .cb:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}}
+table.y .ms{display:none}
+@media (max-width:600px){
+  .tacts{gap:8px}.tacts .btn,.tacts .btn2{padding:9px 12px;font-size:.86rem}
+  table.y{font-size:.8rem;line-height:1.3}
+  table.y th{min-width:56px;font-size:.68rem;padding:6px 5px 6px 2px}
+  table.y .cb{padding:7px 5px 7px 3px}
+  table.y td:first-child{padding:7px 8px 7px 0}
+  table.y td.sum,table.y td.res,table.y tfoot td{padding:7px 5px 7px 6px}
+  table.y .ml{display:none}table.y .ms{display:inline}
+}
 table.y .e{color:var(--line)}
 table.y tr.cur td:first-child{font-weight:500}
 table.y tr.cur td{background:color-mix(in srgb,var(--fg) 4%,var(--bg))}
@@ -197,7 +218,8 @@ dialog h2{font-size:1.3rem;font-weight:400;margin:0 0 16px}
   body{font-size:12px;background:#fff;color:#000}
   nav,.noprint,.sync,.banner,#toast,.mhead button{display:none!important}
   .wrap{padding:0;max-width:none}
-  .tw{overflow:visible}
+  .tw{overflow:visible;max-height:none}
+  table.y thead th,table.y tfoot td{position:static}
   table.y{font-size:10px}
   table.y th:first-child,table.y td:first-child{position:static}
   .chart{break-inside:avoid}
@@ -211,8 +233,7 @@ dialog h2{font-size:1.3rem;font-weight:400;margin:0 0 16px}
   <button class="sync" id="sync" type="button" data-act="syncnow"></button>
 </header>
 <nav id="nav" aria-label="Widoki">
-  <a href="#miesiac" data-v="miesiac">Miesiąc</a>
-  <a href="#rok" data-v="rok">Rok</a>
+  <a href="#rok" data-v="rok">Tabela</a>
   <a href="#liczniki" data-v="liczniki">Liczniki</a>
   <a href="#ustawienia" data-v="ustawienia">Ustawienia</a>
 </nav>
@@ -320,13 +341,15 @@ function lastAmount(k,y,m){
 function years(){const s=new Set([today().y]);for(const e of each('w-'))s.add(e.r);for(const k in st.docs)if(k.startsWith('m-')&&!st.docs[k].deleted)s.add(+k.slice(2,6));return[...s].sort()}
 
 /* ---------- routing ---------- */
-let R={v:'miesiac',y:today().y,m:today().m,ry:today().y};
+let R={v:'rok',ry:today().y};
 function route(){
   const [v,a]=decodeURIComponent(location.hash.slice(1)).split('/');
-  R.v=['miesiac','rok','liczniki','ustawienia'].includes(v)?v:'miesiac';
-  if(R.v==='miesiac'&&/^\d{4}-\d\d$/.test(a||'')){R.y=+a.slice(0,4);R.m=Math.min(12,Math.max(1,+a.slice(5)))}
+  R.v=['rok','liczniki','ustawienia'].includes(v)?v:'rok';
+  let open=null;
+  if(v==='miesiac'&&/^\d{4}-\d\d$/.test(a||'')){R.ry=+a.slice(0,4);open=Math.min(12,Math.max(1,+a.slice(5)));history.replaceState(null,'','#rok/'+R.ry)}
   if(R.v==='rok'&&/^\d{4}$/.test(a||''))R.ry=+a;
   render(true);window.scrollTo(0,0);
+  if(open)monthDlg(R.ry,open);
 }
 function go(h){history.replaceState(null,'','#'+h);route()}
 window.addEventListener('hashchange',route);
@@ -344,9 +367,9 @@ function doRender(){
   renderHeader();
   document.querySelectorAll('#nav a').forEach(a=>{
     a.toggleAttribute('aria-current',a.dataset.v===R.v);if(a.dataset.v===R.v)a.setAttribute('aria-current','page');
-    a.href='#'+a.dataset.v+(a.dataset.v==='miesiac'?'/'+R.y+'-'+pad(R.m):a.dataset.v==='rok'?'/'+R.ry:'');
+    a.href='#'+a.dataset.v+(a.dataset.v==='rok'?'/'+R.ry:'');
   });
-  view.innerHTML=R.v==='rok'?vRok():R.v==='liczniki'?vLiczniki():R.v==='ustawienia'?vUstawienia():vMiesiac();
+  view.innerHTML=R.v==='liczniki'?vLiczniki():R.v==='ustawienia'?vUstawienia():vRok();
   $('#banner').innerHTML=srv.mode==='nas'&&!pass&&R.v!=='ustawienia'?'<p class="banner">Aplikacja jest otwarta z NAS-a, ale ten telefon nie jest jeszcze połączony. <a href="#ustawienia">Wpisz hasło w Ustawieniach</a>, żeby widzieć wspólne dane.</p>':'';
 }
 view.addEventListener('focusout',()=>{if(pending)setTimeout(()=>{if(pending&&!busyField())doRender()},400)});
@@ -362,77 +385,82 @@ function missingStale(y,m,D){
   return cats().filter(k=>k.stala&&!D.cellN[m+'|'+k.id]);
 }
 
-function vMiesiac(){
-  const {y,m}=R,t=today(),D=yearData(y),cost=D.mon[m],w=D.wpl[m],isNow=y===t.y&&m===t.m;
-  const s=S(),miss=missingStale(y,m,D);
+// month details, shown in a dialog over the table
+function monthBody(y,m){
+  const t=today(),D=yearData(y),cost=D.mon[m],w=D.wpl[m],s=S(),miss=missingStale(y,m,D);
+  const da=`data-y="${y}" data-m="${m}" data-ret="1"`;
   let saldo=0;for(let i=1;i<=m;i++)saldo+=(D.wpl[i]||0)-D.mon[i];
   const showQuick=w==null&&s.wplata&&y*12+m<=t.y*12+t.m;
-  let h=`<div class="mhead"><h2>${MIES[m-1]} ${y}</h2><div class="ctl">${isNow?'':'<button class="tod" data-act="mnow">dziś</button>'}<button data-act="mprev" aria-label="Poprzedni miesiąc">‹</button><button data-act="mnext" aria-label="Następny miesiąc">›</button></div></div>
+  const pm=m===1?[y-1,12]:[y,m-1],nm=m===12?[y+1,1]:[y,m+1];
+  let h=`<div class="mnav"><button type="button" class="tbtn" data-act="month" data-y="${pm[0]}" data-m="${pm[1]}">‹ ${MIES[pm[1]-1]}</button><button type="button" class="tbtn" data-act="month" data-y="${nm[0]}" data-m="${nm[1]}">${MIES[nm[1]-1]} ›</button></div>
   <section class="hero">
     <div class="k1"><span class="lab">Koszty w ${MLOC[m-1]}</span><span class="big">${zl(cost)}</span></div>
-    <div><span class="lab">Wpłata</span><button class="kbtn mid" data-act="wplata" data-y="${y}" data-m="${m}">${w==null?'wpisz':zl(w)}</button>${showQuick?`<br><button class="quick" data-act="wquick" data-y="${y}" data-m="${m}">✓ Wpłynęło ${zl(s.wplata)}</button>`:''}</div>
+    <div><span class="lab">Wpłata</span><button type="button" class="kbtn mid" data-act="wplata" ${da}>${w==null?'wpisz':zl(w)}</button>${showQuick?`<br><button type="button" class="quick" data-act="wquick" ${da}>✓ Wpłynęło ${zl(s.wplata)}</button>`:''}</div>
     <div><span class="lab">Wynik</span><span class="mid ${w==null?'':w-cost<0?'neg':'pos'}">${w==null?'—':zl(w-cost,true)}</span></div>
     ${status(cost,w)}
   </section>
-  <div class="acts noprint"><button class="btn" data-act="add" data-y="${y}" data-m="${m}">+ Dodaj koszt</button>
-  <button class="btn2" data-act="stale" data-y="${y}" data-m="${m}">Stałe opłaty${miss.length?' ('+miss.length+')':''}</button></div>`;
-  if(miss.length)h+=`<p class="missing">Brakuje jeszcze: ${miss.map(k=>esc(k.nazwa)).join(', ')}. Przycisk <b>Stałe opłaty</b> wpisze je jednym ruchem.</p>`;
+  <div class="acts"><button type="button" class="btn" data-act="add" ${da}>+ Dodaj koszt</button>
+  <button type="button" class="btn2" data-act="stale" ${da}>Stałe opłaty${miss.length?' ('+miss.length+')':''}</button></div>`;
+  if(miss.length)h+=`<p class="missing">Brakuje jeszcze: ${miss.map(k=>esc(k.nazwa)).join(', ')}.</p>`;
   h+='<div class="klist">';
   const list=cats(true).filter(k=>!k.ukryta||D.cellN[m+'|'+k.id]);
-  const orphan=D.ents.filter(e=>e.m===m&&!get(e.k)).map(e=>e.k);
-  for(const id of new Set(orphan))list.push({id,nazwa:'(usunięta kategoria)'});
+  for(const id of new Set(D.ents.filter(e=>e.m===m&&!get(e.k)).map(e=>e.k)))list.push({id,nazwa:'(usunięta kategoria)'});
   for(const k of list){
     const es=D.ents.filter(e=>e.m===m&&e.k===k.id).sort((a,b)=>(a.o||'').localeCompare(b.o||'','pl')||a.id.localeCompare(b.id));
     const sum=es.reduce((a,e)=>a+e.g,0);
-    const tag=k.stala&&!es.length&&miss.some(x=>x.id===k.id)?'<span class="tag warn">brak</span>':'';
+    const tag=miss.some(x=>x.id===k.id)?'<span class="tag warn">brak</span>':'';
+    const plus=`<button type="button" class="plus" data-act="add" data-k="${k.id}" ${da} aria-label="Dodaj kolejny koszt: ${esc(k.nazwa)}">+</button>`;
     if(es.length<=1){
       const e=es[0];
-      h+=`<div class="krow"><button class="main" data-act="${e?'edit':'add'}" ${e?`data-id="${e.id}"`:`data-k="${k.id}" data-y="${y}" data-m="${m}"`}><span class="nm">${esc(k.nazwa)}${tag}${e&&e.o?`<small>${esc(e.o)}</small>`:''}</span><span class="val ${e?'':'empty'}">${e?zl(sum):'—'}</span></button>${e?`<button class="plus" data-act="add" data-k="${k.id}" data-y="${y}" data-m="${m}" aria-label="Dodaj kolejny koszt: ${esc(k.nazwa)}">+</button>`:'<span class="plus" aria-hidden="true"></span>'}</div>`;
+      h+=`<div class="krow"><button type="button" class="main" data-act="${e?'edit':'add'}" ${e?`data-id="${e.id}"`:`data-k="${k.id}"`} ${da}><span class="nm">${esc(k.nazwa)}${tag}${e&&e.o?`<small>${esc(e.o)}</small>`:''}</span><span class="val ${e?'':'empty'}">${e?zl(sum):'—'}</span></button>${e?plus:'<span class="plus" aria-hidden="true"></span>'}</div>`;
     }else{
-      h+=`<div class="krow"><button class="main" data-act="add" data-k="${k.id}" data-y="${y}" data-m="${m}"><span class="nm">${esc(k.nazwa)}<small>${es.length} pozycje</small></span><span class="val">${zl(sum)}</span></button><button class="plus" data-act="add" data-k="${k.id}" data-y="${y}" data-m="${m}" aria-label="Dodaj kolejny koszt: ${esc(k.nazwa)}">+</button></div><ul class="ents">`;
-      for(const e of es)h+=`<li><button data-act="edit" data-id="${e.id}"><span class="o">${esc(e.o||'bez opisu')}</span><span>${zl(e.g)}</span></button></li>`;
+      h+=`<div class="krow"><button type="button" class="main" data-act="add" data-k="${k.id}" ${da}><span class="nm">${esc(k.nazwa)}<small>${es.length} pozycje</small></span><span class="val">${zl(sum)}</span></button>${plus}</div><ul class="ents">`;
+      for(const e of es)h+=`<li><button type="button" data-act="edit" data-id="${e.id}" ${da}><span class="o">${esc(e.o||'bez opisu')}</span><span>${zl(e.g)}</span></button></li>`;
       h+='</ul>';
     }
   }
-  h+='</div>';
-  h+=`<p class="saldo">Saldo ${y} roku (wpłaty minus koszty, styczeń–${MIES[m-1].toLowerCase()}): <b class="${saldo<0?'neg':''}">${zl(saldo,true)}</b> · <a href="#rok/${y}" class="tbtn">cały rok</a></p>`;
+  h+=`</div><p class="saldo">Saldo ${y} roku (wpłaty minus koszty, styczeń–${MIES[m-1].toLowerCase()}): <b class="${saldo<0?'neg':''}">${zl(saldo,true)}</b></p>`;
   return h;
 }
+function monthDlg(y,m){
+  if(R.v!=='rok'||R.ry!==y){R.ry=y;history.replaceState(null,'','#rok/'+y);if(R.v==='rok')render(true)}
+  openDlg(`${MIES[m-1]} ${y}`,monthBody(y,m),{kind:'month',y,m});
+}
 
-/* ---------- year ---------- */
+/* ---------- table (main view) ---------- */
 function tableCats(D){
   const list=cats(true).filter(k=>!k.ukryta||D.cat[k.id]);
   for(const id in D.cat)if(!get(id))list.push({id,nazwa:'(usunięta kategoria)'});
   return list;
 }
 function vRok(){
-  const y=R.ry,t=today(),D=yearData(y),P=yearData(y-1),ks=tableCats(D);
-  // compare with the same months of the previous year while the year is still running
-  const upto=y===t.y?t.m:12;
-  let prev=0;for(let m=1;m<=upto;m++)prev+=P.mon[m];
-  let cur=0;for(let m=1;m<=upto;m++)cur+=D.mon[m];
-  const nMon=D.used.length||1, over=[...Array(12)].reduce((a,_,i)=>a+(D.wpl[i+1]!=null&&D.wpl[i+1]<D.mon[i+1]?D.wpl[i+1]-D.mon[i+1]:0),0);
-  const pct=prev?Math.round((cur-prev)/prev*100):null;
-  let h=`<div class="mhead"><h2>Rok ${y}</h2><div class="ctl">${y===t.y?'':'<button class="tod" data-act="ynow">bieżący</button>'}<button data-act="yprev" aria-label="Poprzedni rok">‹</button><button data-act="ynext" aria-label="Następny rok">›</button></div></div>
-  <section class="tiles">
-    <div><span class="lab">Koszty</span><span class="v">${zl(D.tot)}</span>${prev?`<small>${upto<12?'styczeń–'+MIES[upto-1].toLowerCase()+' ':''}${y-1}: ${zl(prev)} (${pct>0?'+':pct<0?'−':''}${Math.abs(pct)}%)</small>`:''}</div>
-    <div><span class="lab">Wpłaty</span><span class="v">${zl(D.wsum)}</span></div>
-    <div><span class="lab">Saldo</span><span class="v ${D.wsum-D.tot<0?'neg':''}">${zl(D.wsum-D.tot,true)}</span>${over?`<small>suma przekroczeń w miesiącach: ${zl(over)}</small>`:''}</div>
-    <div><span class="lab">Średnio na miesiąc</span><span class="v">${zl(Math.round(D.tot/nMon/100)*100)}</span><small>z ${D.used.length} mies. z wpisami</small></div>
-  </section>`;
-  if(D.used.length){
-    h+=`<div class="legend" aria-hidden="true"><span><i class="lb"></i>koszty</span><span><i class="lw"></i>wpłata</span></div><div class="chart" id="chart">${chart(D)}</div>`;
-  }
-  h+=`<h2 class="sec">Tabela ${y}</h2><p class="hint noprint">Dotknij kwoty, żeby ją zmienić. Wpłatę też.</p><div class="tw"><table class="y"><thead><tr><th>Miesiąc</th>${ks.map(k=>`<th>${esc(k.nazwa)}</th>`).join('')}<th class="sep">Suma</th><th>Wpłata</th><th>Wynik</th></tr></thead><tbody>`;
+  const y=R.ry,t=today(),D=yearData(y),P=yearData(y-1),ks=tableCats(D),s=S();
+  const sm=y===t.y?t.m:y<t.y?12:1,miss=missingStale(y,sm,D),sw=D.wpl[sm],da=`data-y="${y}" data-m="${sm}"`;
+  let h=`<div class="mhead"><h2>${y}</h2><div class="ctl">${y===t.y?'':'<button class="tod" data-act="ynow">bieżący rok</button>'}<button data-act="yprev" aria-label="Poprzedni rok">‹</button><button data-act="ynext" aria-label="Następny rok">›</button></div></div>
+  <div class="tacts noprint"><button class="btn" data-act="add" ${da}>+ Dodaj koszt</button><button class="btn2" data-act="stale" ${da}>Stałe opłaty – ${MIES[sm-1].toLowerCase()}${miss.length?' ('+miss.length+')':''}</button>${sw==null&&s.wplata&&y*12+sm<=t.y*12+t.m?`<button class="btn2" data-act="wquick" ${da}>✓ Wpłata ${MIES[sm-1].toLowerCase()} ${zl(s.wplata)}</button>`:''}</div>
+  ${miss.length?`<p class="missing noprint">${MIES[sm-1]}: brakuje jeszcze ${miss.map(k=>esc(k.nazwa)).join(', ')}.</p>`:''}
+  <div class="tw"><table class="y"><thead><tr><th>Miesiąc</th>${ks.map(k=>`<th>${esc(k.nazwa)}</th>`).join('')}<th class="sep">Suma</th><th>Wpłata</th><th>Wynik</th></tr></thead><tbody>`;
   for(let m=1;m<=12;m++){
     const w=D.wpl[m],r=w==null?null:w-D.mon[m];
-    h+=`<tr class="${y===t.y&&m===t.m?'cur':''}"><td><a class="tbtn" href="#miesiac/${y}-${pad(m)}">${MIES[m-1]}</a></td>`;
-    for(const k of ks){const c=m+'|'+k.id,v=D.cell[c];h+=`<td><button class="cb${v==null?' e':''}" data-act="cell" data-m="${m}" data-k="${k.id}" aria-label="${MIES[m-1]}, ${esc(k.nazwa)}">${v==null?'·':(v<0?'−':'')+num(v)}</button></td>`}
+    h+=`<tr class="${y===t.y&&m===t.m?'cur':''}"><td><button class="mb" data-act="month" data-y="${y}" data-m="${m}" aria-label="${MIES[m-1]}"><span class="ml">${MIES[m-1]}</span><span class="ms">${MIES[m-1].slice(0,3)}</span></button></td>`;
+    for(const k of ks){const c=m+'|'+k.id,v=D.cell[c],n=D.cellN[c]||0;h+=`<td><button class="cb${v==null?' e':''}" data-act="cell" data-m="${m}" data-k="${k.id}" aria-label="${MIES[m-1]}, ${esc(k.nazwa)}">${v==null?'·':(v<0?'−':'')+num(v)}${n>1?'<sup>'+n+'</sup>':''}</button></td>`}
     h+=`<td class="sum sep">${D.mon[m]?num(D.mon[m]):''}</td><td><button class="cb${w==null?' e':''}" data-act="wplata" data-y="${y}" data-m="${m}" aria-label="Wpłata, ${MIES[m-1]}">${w==null?'·':num(w)}</button></td><td class="res ${r==null?'':r<0?'neg':''}">${r==null?'':(r<0?'−':'')+num(r)}</td></tr>`;
   }
   const rr=D.wsum-D.tot;
-  h+=`</tbody><tfoot><tr><td>Razem</td>${ks.map(k=>`<td>${D.cat[k.id]?num(D.cat[k.id]):''}</td>`).join('')}<td class="sep">${num(D.tot)}</td><td>${num(D.wsum)}</td><td class="${rr<0?'neg':''}">${rr<0?'−':''}${num(rr)}</td></tr></tfoot></table></div>`;
-  // categories
+  h+=`</tbody><tfoot><tr><td>RAZEM</td>${ks.map(k=>`<td>${D.cat[k.id]?num(D.cat[k.id]):''}</td>`).join('')}<td class="sep">${num(D.tot)}</td><td>${num(D.wsum)}</td><td class="${rr<0?'neg':''}">${rr<0?'−':''}${num(rr)}</td></tr></tfoot></table></div>
+  <p class="hint noprint">Dotknij kwoty, żeby ją wpisać lub zmienić (także wpłatę). Dotknij nazwy miesiąca, żeby zobaczyć jego podsumowanie. Mała cyfra przy kwocie = kilka pozycji w tej komórce.</p>`;
+  // summary
+  const upto=y===t.y?t.m:12;
+  let prev=0,cur=0;for(let m=1;m<=upto;m++){prev+=P.mon[m];cur+=D.mon[m]}
+  const nMon=D.used.length||1,over=[...Array(12)].reduce((a,_,i)=>a+(D.wpl[i+1]!=null&&D.wpl[i+1]<D.mon[i+1]?D.wpl[i+1]-D.mon[i+1]:0),0);
+  const pct=prev?Math.round((cur-prev)/prev*100):null;
+  h+=`<h2 class="sec">Podsumowanie ${y}</h2><section class="tiles">
+    <div><span class="lab">Koszty</span><span class="v">${zl(D.tot)}</span>${prev?`<small>${upto<12?'styczeń–'+MIES[upto-1].toLowerCase()+' ':''}${y-1}: ${zl(prev)} (${pct>0?'+':pct<0?'−':''}${Math.abs(pct)}%)</small>`:''}</div>
+    <div><span class="lab">Wpłaty</span><span class="v">${zl(D.wsum)}</span></div>
+    <div><span class="lab">Saldo</span><span class="v ${rr<0?'neg':''}">${zl(rr,true)}</span>${over?`<small>suma przekroczeń w miesiącach: ${zl(over)}</small>`:''}</div>
+    <div><span class="lab">Średnio na miesiąc</span><span class="v">${zl(Math.round(D.tot/nMon/100)*100)}</span><small>z ${D.used.length} mies. z wpisami</small></div>
+  </section>`;
+  if(D.used.length)h+=`<div class="legend" aria-hidden="true"><span><i class="lb"></i>koszty</span><span><i class="lw"></i>wpłata</span></div><div class="chart" id="chart">${chart(D)}</div>`;
   const kk=ks.filter(k=>D.cat[k.id]||P.cat[k.id]).sort((a,b)=>(D.cat[b.id]||0)-(D.cat[a.id]||0));
   if(kk.length){
     const mx=Math.max(1,...kk.map(k=>Math.abs(D.cat[k.id]||0)));
@@ -557,11 +585,13 @@ function syncBox(){
 }
 
 /* ---------- dialog ---------- */
-const dlg=$('#dlg'),dlgF=$('#dlgF');let dlgOk=null,dlgDel=null;
-function openDlg(title,body,{ok='Zapisz',onOk,onDel,delLabel='Usuń'}={}){
+const dlg=$('#dlg'),dlgF=$('#dlgF');let dlgOk=null,dlgDel=null,dlgKind=null,dlgRet=null;
+function openDlg(title,body,{ok='Zapisz',onOk,onDel,delLabel='Usuń',kind=null,y,m}={}){
+  // one dialog element: opening another one only replaces the content (the month view comes back afterwards, see dlgRet)
+  dlgKind=kind?{kind,y,m}:null;
   $('#dlgT').textContent=title;$('#dlgB').innerHTML=body;$('#dlgE').hidden=true;
   $('#dlgBtns').innerHTML=`${onOk?`<button class="btn" value="ok">${ok}</button>`:''}<button class="btn2" value="cancel" formnovalidate>${onOk?'Anuluj':'Zamknij'}</button><span class="sp"></span>${onDel?`<button type="button" class="btn2 del" data-dlg="del">${delLabel}</button>`:''}`;
-  dlgOk=onOk;dlgDel=onDel;dlg.showModal();
+  dlgOk=onOk;dlgDel=onDel;if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
   const f=dlg.querySelector('[autofocus]');if(f){f.focus();if(f.select&&!matchMedia('(pointer:coarse)').matches)f.select()}
 }
 function dlgErr(m){const e=$('#dlgE');e.textContent=m;e.hidden=false}
@@ -572,7 +602,10 @@ dlgF.addEventListener('submit',e=>{
   if(typeof r==='string')dlgErr(r);else dlg.close();
 });
 $('#dlgBtns').addEventListener('click',e=>{if(e.target.dataset.dlg==='del'&&dlgDel){const r=dlgDel();if(r!==false)dlg.close()}});
-dlg.addEventListener('close',()=>{if(pending)doRender()});
+dlg.addEventListener('close',()=>{
+  if(pending)doRender();
+  if(dlgRet){const r=dlgRet;dlgRet=null;setTimeout(r,0)}
+});
 function confirmDlg(title,text,ok,fn){openDlg(title,`<p>${text}</p>`,{ok,onOk:()=>{fn()}})}
 
 function catOptions(sel){
@@ -652,15 +685,14 @@ function readingDlg(r,l){
 }
 
 /* ---------- actions ---------- */
-function shiftMonth(d){let y=R.y,m=R.m+d;if(m<1){m=12;y--}if(m>12){m=1;y++}go('miesiac/'+y+'-'+pad(m))}
 const ACT={
-  mprev:()=>shiftMonth(-1),mnext:()=>shiftMonth(1),mnow:()=>{const t=today();go('miesiac/'+t.y+'-'+pad(t.m))},
+  month:b=>monthDlg(+b.dataset.y,+b.dataset.m),
   yprev:()=>go('rok/'+(R.ry-1)),ynext:()=>go('rok/'+(R.ry+1)),ynow:()=>go('rok/'+today().y),
-  add:b=>entryDlg({r:+b.dataset.y||R.y,m:+b.dataset.m||R.m,k:b.dataset.k||''}),
+  add:b=>entryDlg({r:+b.dataset.y||R.ry,m:+b.dataset.m||today().m,k:b.dataset.k||''}),
   edit:b=>{const d=get(b.dataset.id);if(d)entryDlg(Object.assign({},d,{id:b.dataset.id}))},
   cell:b=>{
     const m=+b.dataset.m,k=b.dataset.k,es=each('w-').filter(e=>e.r===R.ry&&e.m===m&&e.k===k);
-    if(es.length===1)entryDlg(es[0]);else if(!es.length)entryDlg({r:R.ry,m,k});else go('miesiac/'+R.ry+'-'+pad(m));
+    if(es.length===1)entryDlg(es[0]);else if(!es.length)entryDlg({r:R.ry,m,k});else monthDlg(R.ry,m);
   },
   wplata:b=>wplataDlg(+b.dataset.y,+b.dataset.m),
   wquick:b=>{const y=+b.dataset.y,m=+b.dataset.m;put(mk(y,m),{w:S().wplata});toast(`Wpłata ${zl(S().wplata)} wpisana.`)},
@@ -680,8 +712,13 @@ const ACT={
     {onOk:f=>{if(f.p.value.length<6)return 'Hasło musi mieć co najmniej 6 znaków.';if(f.p.value!==f.p2.value)return 'Hasła się różnią.';
       const n=f.p.value;api('zmien',{nowe:n}).then(()=>{pass=n;localStorage.setItem(PK,n);toast('Hasło zmienione.')}).catch(e=>toast(e.message))}}),
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b,e)}});
-view.addEventListener('click',e=>{const h=e.target.closest('#chart .hit');if(h)go('miesiac/'+R.ry+'-'+pad(+h.dataset.m))});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||!ACT[b.dataset.act])return;
+  e.preventDefault();ACT[b.dataset.act](b,e);
+  // actions started in the month dialog return to it
+  if(b.dataset.ret){const y=+b.dataset.y,m=+b.dataset.m;if(dlgKind&&dlgKind.kind==='month')monthDlg(y,m);else if(dlg.open)dlgRet=()=>monthDlg(y,m)}
+});
+view.addEventListener('click',e=>{const h=e.target.closest('#chart .hit');if(h)monthDlg(R.ry,+h.dataset.m)});
 function moveCat(i,d){
   const ks=cats(true),j=i+d;if(j<0||j>=ks.length)return;
   [ks[i],ks[j]]=[ks[j],ks[i]];
@@ -946,7 +983,7 @@ addEventListener('online',()=>detect());
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)}
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-if(!location.hash)history.replaceState(null,'','#miesiac/'+R.y+'-'+pad(R.m));
+if(!location.hash)history.replaceState(null,'','#rok/'+R.ry);
 route();
 detect();
 </script>

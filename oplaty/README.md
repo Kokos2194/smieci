@@ -4,13 +4,12 @@ Zastępuje arkusz Excela z opłatami (miesiące × rodzaje kosztów, wpłata, wy
 
 ## Co jest w aplikacji
 
-- **Miesiąc**: koszty w miesiącu, wpłata, wynik i stan budżetu („✓ W ramach budżetu – zostaje …” / „⚠ Budżet przekroczony o …”). Pod spodem lista kategorii z kwotami. Dotknięcie kategorii dodaje albo zmienia koszt.
-  - **✓ Wpłynęło 1500 zł**: wpłata jednym dotknięciem (kwota domyślna z Ustawień).
-  - **Stałe opłaty**: wpisuje naraz wszystkie kategorie oznaczone jako stałe (woda, ścieki, śmieci, internet, ubezpieczenie). Kwoty bierze z poprzedniego miesiąca i można je poprawić przed zapisaniem. Gdy którejś brakuje, aplikacja to podpowiada („Brakuje jeszcze: Woda, Ścieki”).
-  - W jednej kategorii może być kilka pozycji w miesiącu, np. dwie faktury za prąd. Każda pozycja ma opcjonalny opis.
-  - **Zwrot / nadpłata**: wpisuje się jako koszt z minusem, np. nadpłatę z rozliczenia prądu.
-  - **Saldo roku narastająco**: wpłaty minus koszty od stycznia do danego miesiąca.
-- **Rok**: tabela jak w arkuszu (dotknij kwoty, żeby ją zmienić), wykres kosztów z linią wpłaty, podsumowanie (koszty, wpłaty, saldo, suma przekroczeń, średnio na miesiąc) i porównanie z tym samym okresem poprzedniego roku. Kategorie są posortowane od największego kosztu, z udziałem procentowym i średnią. Są też notatki roku, np. podatek czy polisa. Eksport tabeli do Excela (.csv) i wydruk / PDF.
+- **Tabela** (ekran główny): rok w tabeli jak w arkuszu – miesiące w wierszach, kategorie w kolumnach, potem Suma, Wpłata i Wynik, na dole RAZEM. Nagłówek, kolumna miesięcy i wiersz RAZEM stoją w miejscu przy przewijaniu (jak zablokowane okienka w Excelu). Na telefonie tabelę przesuwa się palcem w bok; w poziomie mieści się więcej kolumn.
+  - **Dotknięcie kwoty** wpisuje lub zmienia koszt w tej komórce (także wpłatę). Mała cyfra przy kwocie = kilka pozycji w komórce, np. dwie faktury za prąd.
+  - **Dotknięcie nazwy miesiąca** otwiera okienko miesiąca nad tabelą: koszty, wpłata, wynik i stan budżetu („✓ W ramach budżetu – zostaje …” / „⚠ Budżet przekroczony o …”), lista kategorii z pozycjami i opisami, saldo roku narastająco. Strzałki przechodzą do sąsiednich miesięcy.
+  - Nad tabelą przyciski dla bieżącego miesiąca: **+ Dodaj koszt**, **Stałe opłaty** (wpisuje naraz kategorie oznaczone jako stałe – woda, ścieki, śmieci, internet, ubezpieczenie – z kwotami z poprzedniego miesiąca do poprawienia) i **✓ Wpłata 1500 zł**. Gdy brakuje stałej opłaty, aplikacja to podpowiada.
+  - **Zwrot / nadpłata** wpisuje się jako koszt z minusem.
+  - Pod tabelą: podsumowanie roku (koszty, wpłaty, saldo, suma przekroczeń, średnio na miesiąc, porównanie z tym samym okresem poprzedniego roku), wykres kosztów z linią wpłaty, kategorie od największego kosztu, notatki roku (np. podatek, polisa), eksport tabeli do Excela (.csv) i wydruk / PDF.
 - **Liczniki**: odczyty prądu, wody i dowolnych innych liczników. Aplikacja liczy zużycie między odczytami, średnio na dzień i na miesiąc oraz od początku roku.
 - **Ustawienia**: nazwa domu, domyślna wpłata, własne kategorie (zmiana nazwy, kolejność, „stała”, ukrywanie), import z Excela, eksport, kopia zapasowa i synchronizacja z NAS-em.
 
