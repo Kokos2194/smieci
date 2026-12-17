@@ -457,6 +457,14 @@ function short(string $s, int $n = 120): string
 }
 
 /* ---------- reminders that are due (cron every few minutes + on every refresh) ---------- */
+function reminderOfDoneCase(PDO $db, array $r): bool
+{
+    $cid = $r['case_id'];
+    if (!$cid && $r['event_id'] && ($e = eventRow($db, $r['event_id']))) $cid = $e['case_id'] ?? null;
+    if (!$cid) return false;
+    $c = caseRow($db, $cid);
+    return $c && $c['status'] === 'done';
+}
 function runDue(PDO $db): int
 {
     $now = now_ms();
@@ -467,6 +475,7 @@ function runDue(PDO $db): int
         $upd = $db->prepare('UPDATE reminders SET sent_at = ? WHERE id = ? AND sent_at IS NULL');
         $upd->execute([$now, $r['id']]);
         if ($upd->rowCount() !== 1) continue; // another request took it
+        if (reminderOfDoneCase($db, $r)) continue; // the case is done: nothing to remind about any more
         $what = '';
         $url = './';
         if ($r['case_id'] && ($c = caseRow($db, $r['case_id']))) {

@@ -609,6 +609,8 @@ function caseDir(c){ // who the case is about
   const tgt=c.to.includes(me)?`<span class="dim">${esc(c.toLabel||(c.to.length>1?c.to.map(meOr).join(', '):'Ty'))}</span>`:(c.toLabel?ppGroup(c.toLabel):c.to.map(pp).join(''));
   return `${pp(c.from)}<span class="ar">→</span>${tgt}`;
 }
+const evDone=e=>{const c=e.case&&CS[e.case];return !!(c&&c.status==='done')}; // entry of a case that is already done
+const calEvents=()=>S.events.filter(e=>!evDone(e)); // what the calendar shows: done cases' entries are hidden
 function dueOf(c){ // the case's date: its next calendar entry (or the last one, if all are past)
   const evs=S.events.filter(e=>e.case===c.id).sort((a,b)=>a.d1.localeCompare(b.d1));
   return evs.find(e=>e.d2>=today())||evs[evs.length-1]||null;
@@ -643,7 +645,7 @@ function dayHead(s){const n=dayDiff(today(),s),d=pd(s),l=`${d.getDate()} ${MGEN[
 function agenda(days){ // today and the next days, grouped by day; a multi-day entry shows once, on its first visible day
   const t=today(),out=[];
   for(let i=0;i<days;i++){const day=iso(addD(pd(t),i));
-    const l=S.events.filter(e=>(i===0?e.d1<=day&&e.d2>=day:e.d1===day)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
+    const l=calEvents().filter(e=>(i===0?e.d1<=day&&e.d2>=day:e.d1===day)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
     if(l.length||i===0)out.push(`<div class="dh${i===0?' today':''}">${esc(dayHead(day))}</div>${l.length?l.map(evLine).join(''):'<p class="none">Nic w kalendarzu.</p>'}`);}
   return out.join('');
 }
@@ -679,8 +681,8 @@ function vSprawy(){
   if(WIDE())return vHomeWide();
   const me=ME(),d=new Date(),t=today();
   const mine=openFor(me);
-  const evs=S.events.filter(e=>e.d1<=t&&e.d2>=t).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
-  const tm=iso(addD(d,1)),evT=S.events.filter(e=>e.d1===tm).length;
+  const evs=calEvents().filter(e=>e.d1<=t&&e.d2>=t).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
+  const tm=iso(addD(d,1)),evT=calEvents().filter(e=>e.d1===tm).length;
   const hour=d.getHours(),hi=hour<5?'Dobranoc':hour<12?'Dzień dobry':hour<18?'Cześć':'Dobry wieczór';
   const fam=active().filter(u=>u.id!==me).map(u=>{
     const l=openFor(u.id),top=l[0],e=top&&dueOf(top),un=l.some(c=>c.unread);
@@ -743,7 +745,7 @@ function vCal(){
   const last=new Date(y,m,0),weeks=Math.ceil((((first.getDay()+6)%7)+last.getDate())/7);
   const wide=innerWidth>=760,lanes=wide?4:3,lh=wide?23:21,top=30;
   const day=R.calDay&&R.calDay.slice(0,7)===R.calM?R.calDay:(R.calM===t.slice(0,7)?t:null);
-  const EVS=S.events.filter(e=>!R.calWho||isAll(e.who)||e.who.includes(R.calWho));
+  const EVS=calEvents().filter(e=>!R.calWho||isAll(e.who)||e.who.includes(R.calWho));
   let html='';
   for(let w=0;w<weeks;w++){
     const ws=addD(start,w*7),wsI=iso(ws),weI=iso(addD(ws,6));
@@ -794,6 +796,7 @@ function showEvent(id){
   sheet(e.title,`<p style="margin:0;font-size:1.05rem"><b>${esc(evWhen(e))}</b>${e.d1!==e.d2?` <span class="mute">(${dayDiff(e.d1,e.d2)+1} dni)</span>`:''}</p>
   <div class="dir" style="margin-top:12px;font-size:.95rem">${whoPills(e.who)}</div>
   ${e.note?`<p class="body" style="white-space:pre-wrap">${linkify(e.note)}</p>`:''}
+  ${c&&c.status==='done'?`<p class="small mute" style="margin:12px 0 0">Sprawa jest załatwiona, więc tego wpisu nie ma już w kalendarzu. Wróci, jeśli przywrócisz sprawę.</p>`:''}
   <div class="links">${c?`<button class="lnk" data-act="case" data-id="${c.id}">${IC.chat}<span class="grow"><b>Sprawa:</b> ${esc(c.title)}</span>${IC.right}</button>`:''}
   ${rems.map(remRow).join('')}</div>
   <p class="small mute" style="margin-top:16px">${vb(e.by,'Dodał','Dodała')}: ${esc(name(e.by))}${e.private?' · prywatny wpis':''}</p>`,
@@ -923,6 +926,7 @@ function caseBody(c){
   <div class="seg">${['new','doing','done'].map(s=>`<button class="s-${s}" data-act="status" data-s="${s}" aria-pressed="${c.status===s}">${{new:'Nowa',doing:'W toku',done:'Załatwione'}[s]}</button>`).join('')}</div>
   <div class="acts"><button data-act="case-ev" data-id="${c.id}">${IC.cal}Kalendarz</button><button data-act="case-rem" data-id="${c.id}">${IC.bell}Przypomnij</button>
   <button data-act="nudge" data-id="${c.id}">${IC.nudge}Szturchnij</button><button data-act="attach">${IC.clip}Załącz</button></div>
+  ${evs.length&&c.status==='done'?`<p class="small mute" style="margin:14px 0 -6px">Sprawa załatwiona: ${evs.length>1?'jej wpisów nie ma':'jej wpisu nie ma'} już w kalendarzu.</p>`:''}
   ${evs.length||rems.length?`<div class="links">${evs.map(e=>`<button class="lnk" data-act="event" data-id="${e.id}"><span class="dot" style="background:${evColor(e)}"></span><span class="grow"><b>${esc(evWhen(e,1))}</b> · ${esc(e.title)}</span>${IC.right}</button>`).join('')}${rems.map(remRow).join('')}</div>`:''}
   ${files.length>1?`<h2 style="margin-top:22px">Załączniki <span class="n">${files.length}</span></h2><div class="gallery">${files.map(f=>thumb(f)).join('')}</div>`:''}
   <p class="small mute" style="margin-top:14px">${c.shared?'Widzi cała rodzina':'Widzą tylko: '+people.map(meOr).map(esc).join(', ')}</p>
