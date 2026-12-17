@@ -10,7 +10,7 @@ Siedem niezależnych aplikacji na telefon i komputer. Każda leży w swoim folde
 | [`delegacje/`](delegacje/) | **Delegacje** | Polecenie wyjazdu służbowego + rachunek kosztów podróży, PDF i druk 1:1. Na NAS-ie synchronizacja telefon ↔ komputer | https://kokos2194.github.io/smieci/delegacje/ |
 | [`oplaty/`](oplaty/) | **Opłaty** | Koszty eksploatacji domu: tabela roku jak w Excelu, wpłata i budżet, podsumowanie miesiąca, odczyty liczników, import z .xlsx. Na NAS-ie wspólne dane telefon ↔ telefon ↔ komputer | https://kokos2194.github.io/smieci/oplaty/ |
 | [`rodzina/`](rodzina/) | **Rodzina** | Sprawy rodzinne z notatkami i skanami, wspólny kalendarz, plany zajęć, przypomnienia i powiadomienia push. Działa na NAS-ie (na GitHub Pages tylko pokaz) | https://kokos2194.github.io/smieci/rodzina/ |
-| [`zakupy-praca/`](zakupy-praca/) | **Zakupy w pracy** | Dwa działy: Fimal (lista do odhaczenia i wysłania) oraz Inne (zamówione → dostarczone, linki, notatki). Na NAS-ie wspólna lista na żywo z powiadomieniami (na GitHub Pages pokaz) | https://kokos2194.github.io/smieci/zakupy-praca/ |
+| [`zakupy-praca/`](zakupy-praca/) | **Zakupy w pracy** | Dwa działy: Fimal (lista do odhaczenia i wysłania) oraz Inne (zamówione → dostarczone, linki, notatki). Na NAS-ie ta sama lista na telefonie i komputerze (na GitHub Pages pokaz) | https://kokos2194.github.io/smieci/zakupy-praca/ |
 
 Pod adresem https://kokos2194.github.io/smieci/ jest lista wszystkich siedmiu.
 

@@ -25,25 +25,27 @@ Użyj tego samego profilu PHP co Rodzina (**Web Station** → **Ustawienia języ
 2. DSM → **File Station** → folder **web** → **Prześlij** → wgraj cały folder **`smieci`** (ten z `index.html`, `api.php` i podfolderem `harmonogramy`).
 3. Prawy przycisk na folderze `smieci` → **Właściwości** → **Uprawnienia** → **Utwórz**: grupa **`http`**, **Odczyt** i **Zapis**, zaznacz „Zastosuj do tego folderu, podfolderów i plików” → **OK**.
 
-## 3. Usługa WWW na porcie 8092
+## 3. Usługa WWW na porcie 8094
+
+Port 8092 (i 8445 w kroku 4) zajmują już Zakupy, dlatego Śmieci dostają 8094 i 8447.
 
 1. **Web Station** → **Usługa WWW** → **Utwórz** → **Natywna witryna języka skryptowego**:
    - profil PHP: ten z kroku 1,
    - serwer zaplecza HTTP: **Nginx**,
    - nazwa: `smieci`,
    - katalog dokumentów: **web/smieci**.
-2. **Web Station** → **Portal usług WWW** → **Utwórz**: usługa **smieci**, typ **oparty na porcie**, port HTTP **8092**.
+2. **Web Station** → **Portal usług WWW** → **Utwórz**: usługa **smieci**, typ **oparty na porcie**, port HTTP **8094**.
 
-Szybki test na komputerze w domu: `http://ADRES-IP-NAS:8092/api.php?a=stan` powinien pokazać tekst zaczynający się od `{"ok":true,"app":"smieci"`.
+Szybki test na komputerze w domu: `http://ADRES-IP-NAS:8094/api.php?a=stan` powinien pokazać tekst zaczynający się od `{"ok":true,"app":"smieci"`.
 
 ## 4. Adres https przez Tailscale
 
 1. DSM → **Panel sterowania** → **Harmonogram zadań** → otwórz zadanie przy uruchomieniu, w którym są już linie `tailscale serve` dla Odbiorów i Rodziny → **Ustawienia zadania** → **dopisz linię**:
    ```
-   /var/packages/Tailscale/target/bin/tailscale serve --bg --https=8445 http://127.0.0.1:8092
+   /var/packages/Tailscale/target/bin/tailscale serve --bg --https=8447 http://127.0.0.1:8094
    ```
 2. Zaznacz zadanie → **Uruchom**.
-3. Adres aplikacji: **`https://NAZWA-NAS.TWOJA-SIEC.ts.net:8445/`**, ta sama nazwa co przy Rodzinie, tylko port 8445.
+3. Adres aplikacji: **`https://NAZWA-NAS.TWOJA-SIEC.ts.net:8447/`**, ta sama nazwa co przy Rodzinie, tylko port 8447.
 
 ## 5. Pierwsze uruchomienie: hasło do zmian
 
