@@ -16,7 +16,7 @@ NAS: Tailscale ──► Web Station, port 8095 ──► PHP (api.php) ──�
 ```
 
 - Z pracy wchodzisz przez **Tailscale**, tak jak do Zakupów i Rodziny. **Nie otwieraj żadnych portów na routerze.**
-- Porty aplikacji na NAS-ie: Odbiory 8090/8443, Rodzina 8091/8444, Śmieci 8092/8445, Opłaty 8093/8446, **Zakupy w pracy 8095/8448**.
+- Porty aplikacji na NAS-ie: Odbiory 8090/8443, Rodzina 8091/8444, Zakupy 8092/8445, Opłaty 8093/8446, Śmieci 8094/8447, **Zakupy w pracy 8095/8448**.
 - Lista w pracy jest **osobna** od domowych Zakupów: ma własną bazę i własne hasło.
 
 ## Co będzie potrzebne
@@ -116,7 +116,7 @@ Teraz w **File Station** odśwież folder **web/zakupy-praca**.
 
 ## Krok 4. Adres https przez Tailscale (port 8448)
 
-Ikona w osobnym oknie, powiadomienia i praca bez zasięgu działają **tylko** pod adresem `https://`.
+Ikona w osobnym oknie i praca bez zasięgu działają **tylko** pod adresem `https://`.
 
 **a) Dopisz aplikację do zadania startowego.** Linia do dopisania (skopiuj ją w całości):
 
@@ -151,7 +151,7 @@ Gotowy adres wyślij sobie na iPhone'a (np. przez iMessage albo Notatki), żeby 
 Na iPhonie, w Safari, pod adresem z kroku 4:
 
 1. Ekran pokaże „Pierwsze uruchomienie”.
-2. **Nowe hasło listy** – wpisz dwa razy. Co najmniej 4 znaki. Może być inne niż w domowych Zakupach.
+2. **Nowe hasło listy** – wpisz dwa razy. Co najmniej 4 znaki. Może być inne niż w domowych Zakupach. Listy używasz tylko Ty, więc hasło znasz tylko Ty.
 3. **Kto używa tego telefonu?** – wpisz `Patryk`.
 4. **Utwórz listę**.
 
@@ -183,27 +183,7 @@ Jeśli na służbowym komputerze nie wolno instalować Tailscale, używaj tylko 
 
 ---
 
-## Krok 8. Ktoś jeszcze z pracy (opcjonalnie)
-
-Listy może używać np. osoba, która robi zamówienia. Wtedy przydają się powiadomienia: dostaniesz „Marek zamówił: …”, a on „Patryk dodał: …”.
-
-1. Ta osoba instaluje **Tailscale** (App Store albo Sklep Play) i loguje się swoim kontem (najprościej **Sign in with Google**).
-2. Ty na komputerze: **login.tailscale.com** → **Machines** → przy NAS-ie **⋯** → **Share…** → jej e-mail → wyślij. Zobaczy tylko NAS, nie Twoje inne urządzenia. Dostęp cofniesz w tym samym miejscu.
-3. Ona przyjmuje zaproszenie z e-maila (sprawdźcie też Spam) i w Tailscale dotyka **Connect**.
-4. Otwiera adres z kroku 4: iPhone w **Safari**, Android w **Chrome**. Wpisuje hasło listy i **swoje imię** (inne niż Twoje, inaczej powiadomienia do niej nie dojdą).
-5. Ikona: iPhone tak jak w kroku 6, Android: karta **„Zainstaluj aplikację”** → **Zainstaluj** (albo **⋮** → **Dodaj do ekranu głównego**).
-
-Pamiętaj: ta osoba zobaczy całą listę w pracy, ale nie Twoje domowe aplikacje – każda ma osobne hasło.
-
-**Powiadomienia** (na każdym telefonie, w aplikacji otwartej z ikony): zębatka obok zakładek → **Powiadomienia** → **Włącz powiadomienia** → **Zezwól** → **Wyślij próbne**.
-
-✅ **Sprawdź:** w ciągu kilku sekund przychodzi powiadomienie **„🔔 Działa!”**.
-
-Jeśli używasz listy sam, powiadomień nie trzeba włączać.
-
----
-
-## Krok 9. Skanowanie kartek (opcjonalnie)
+## Krok 8. Skanowanie kartek (opcjonalnie)
 
 Przycisk aparatu odczytuje zdjęcie odręcznej listy. Możesz użyć **tego samego klucza Claude API** co w Zakupach (albo utworzyć nowy w **console.anthropic.com** → **API Keys** → **Create Key**, nazwa `zakupy-praca`).
 
@@ -213,7 +193,7 @@ Użycie: aparat → zdjęcie kartki → sprawdź pozycje, przy każdej wybierz *
 
 ---
 
-## Krok 10. Kopie zapasowe
+## Krok 9. Kopie zapasowe
 
 **Hyper Backup** → zadanie, w którym jest już `web/rodzina` → **Edytuj** → **Folder** → zaznacz też **web/zakupy-praca** → **Zastosuj**.
 
@@ -263,6 +243,5 @@ Aplikacja sama robi raz dziennie kopię bazy w `web/zakupy-praca/data-…/backup
 
 - **„Brak połączenia z NAS-em”** → Tailscale wyłączony albo brak internetu. Odhaczenia i dopisane rzeczy wyślą się same po połączeniu.
 - **Link nie chce się dodać** („To nie wygląda na link”) → skopiuj cały adres ze strony (w Safari: przytrzymaj pasek adresu → **Kopiuj**).
-- **iPhone: brak przycisku „Włącz powiadomienia”** → aplikacja jest otwarta w Safari, a nie z ikony. Zrób krok 6.
-- **Próbne powiadomienie przychodzi, a o zmianach nie** → czy na telefonach są **różne imiona**? Imię zmienisz w zębatce → **Kto używa tego telefonu**.
+- **iPhone: aplikacja otwiera się z paskiem adresu Safari** → usuń ikonę i dodaj ją jeszcze raz (krok 6), z włączonym **Otwórz jako aplikację internetową**.
 - **Zapomniane hasło listy** → zalogowany telefon może je zmienić: zębatka → **Zmień hasło listy**. Jeśli żaden telefon nie jest zalogowany, usuń w File Station plik `web/zakupy-praca/data-…/praca.sqlite`: lista i hasło znikną, a przy następnym otwarciu ustawisz nowe hasło (krok 5).

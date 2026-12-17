@@ -5,7 +5,7 @@ Lista zakupów do pracy, na telefon i komputer. Są w niej dwa działy:
 - **Fimal**: zwykła lista do odhaczenia, jak w aplikacji Zakupy. Kupione spadają na dół. Przycisk wysyłania przygotowuje wiadomość „Dzień dobry, proszę o przygotowanie: …” na WhatsAppa, jako tekst, PDF albo obrazek.
 - **Inne**: rzeczy zamawiane gdzie indziej (Allegro, hurtownie, biuro). Każda pozycja ma dwa kółka: **Zamówione** i **Dostarczone**. Lista dzieli się sama na *Do zamówienia*, *Zamówione – czekam* i *Dostarczone*. Przy pozycji widać datę i kto zamówił albo odebrał.
 
-Działa na NAS-ie Synology tak jak Zakupy: wspólna lista, zmiany na żywo, działanie bez zasięgu, powiadomienia. Instalacja: [`INSTALACJA.md`](INSTALACJA.md).
+Działa na NAS-ie Synology tak jak Zakupy: ta sama lista na telefonie i komputerze, zmiany na żywo, działanie bez zasięgu. Instalacja: [`INSTALACJA.md`](INSTALACJA.md).
 
 Pod adresem GitHub Pages (https://kokos2194.github.io/smieci/zakupy-praca/) działa **pokaz** z przykładowymi pozycjami. Lista zapisuje się tylko w tej przeglądarce, bez powiadomień i skanowania.
 
@@ -19,7 +19,7 @@ Pod adresem GitHub Pages (https://kokos2194.github.io/smieci/zakupy-praca/) dzia
 - **Wyczyść kupione** (Fimal) i **Wyczyść dostarczone** (Inne), z potwierdzeniem.
 - **Wyślij:** w Fimalu lista do przygotowania, w Inne wybrane grupy (do zamówienia, zamówione, dostarczone) z notatkami i linkami. WhatsApp, kopiowanie, PDF i obrazek.
 - **Skanowanie kartki** (opcjonalne, klucz Claude API): zdjęcie → lista do sprawdzenia → wybór działu → dodanie.
-- **Powiadomienia**, gdy listy używa ktoś jeszcze: „Marek zamówił: Wkrętarka”, „Patryk dodał: Pianka, Kołki”. Idą do pozostałych osób, nie do tej, która coś zmieniła.
+- **Powiadomienia** są gotowe na wypadek, gdyby kiedyś listy używał ktoś jeszcze („Marek zamówił: Wkrętarka”). Dopóki korzysta tylko jedna osoba, aplikacja ich nie proponuje.
 - **Bez zasięgu** (np. na budowie albo w hurtowni) widać ostatnią wersję listy, a zmiany wyślą się same, gdy wróci zasięg.
 
 ## Logowanie
