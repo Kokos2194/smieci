@@ -35,6 +35,16 @@ Przed zapisaniem pokazuje, co znalazła: liczbę kwot, sumę i dopasowanie kolum
   - Dane chroni hasło, które wpisuje się raz na każdym urządzeniu.
 - **Kopia zapasowa**: Ustawienia → **Pobierz kopię (.json)**. **Wczytaj kopię** niczego nie kasuje: dokłada brakujące wpisy i przy różnicach zostawia nowszą wersję. W ten sposób przeniesiesz dane z wersji z GitHuba na NAS.
 
+## Wersja dla innych (bez NAS-a)
+
+Ta sama aplikacja dla kogoś, kto nie korzysta z Twojego NAS-a. Dane są tylko na jego urządzeniu (w przeglądarce). W Ustawieniach zamiast „Wspólne dane (NAS)” jest „Gdzie są dane”, a aplikacja nie łączy się z `api.php`.
+
+```bash
+python3 oplaty/narzedzia/wersja_bez_nas.py oplaty-dla-innych
+```
+
+Skrypt robi folder `oplaty-dla-innych/Oplaty/` (6 plików) i `Oplaty-aplikacja.zip`. Bierze aktualny `index.html` i włącza w nim przełącznik `SOLO`, więc poprawki trafiają do obu wersji. Tę paczkę wgrywa się na GitHub Pages osoby, która będzie z aplikacji korzystać (własne repozytorium `oplaty`, Settings → Pages). Potem dodaje się ikonę na telefonie lub komputerze. Na komputerze można też otworzyć `index.html` prosto z dysku w Chrome.
+
 ## Pliki
 
 | Plik | Co to |
