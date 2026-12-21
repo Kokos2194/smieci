@@ -2,7 +2,7 @@
 
 Harmonogram wywozu odpadów dla Gminy Redzikowo (Krępa Słupska, Łupiny, Płaszewko, Kusowo). Działa na telefonie i komputerze, także bez internetu.
 
-- Na NAS-ie (docelowo): `https://NAZWA-NAS.TWOJA-SIEC.ts.net:8446/`, wspólne dane dla całej rodziny. Instalacja: [INSTALACJA.md](INSTALACJA.md).
+- Na NAS-ie (docelowo): `https://NAZWA-NAS.TWOJA-SIEC.ts.net:8447/`, wspólne dane dla całej rodziny. Instalacja: [INSTALACJA.md](INSTALACJA.md).
 - Na GitHub Pages: https://kokos2194.github.io/smieci/smieci/, z wbudowanymi harmonogramami. Nowy harmonogram zapisuje tylko na danym telefonie.
 
 Aplikacja łączy kilka harmonogramów (obecnie 2026 oraz 2027, I półrocze) w jeden kalendarz.

@@ -41,10 +41,11 @@ Szybki test na komputerze w domu: `http://ADRES-IP-NAS:8093/api.php?a=stan` powi
 
 1. DSM → **Panel sterowania** → **Harmonogram zadań** → otwórz zadanie przy uruchomieniu, w którym są już linie `tailscale serve` dla Odbiorów i Rodziny → **Ustawienia zadania** → **dopisz linię**:
    ```
-   /var/packages/Tailscale/target/bin/tailscale serve --bg --https=8446 http://127.0.0.1:8093
+   /var/packages/Tailscale/target/bin/tailscale serve --bg --https=8447 http://127.0.0.1:8093
    ```
+   Każdy port `--https=` może wystąpić tylko raz. Na tym NAS-ie zajęte są już: 8443, 8444, 8445, 8446 (opłaty za dom) i 8448, dlatego Śmieci mają 8447. Gdy dwie linie mają ten sam port, wygrywa ostatnia, a druga aplikacja przestaje być widoczna.
 2. Zaznacz zadanie → **Uruchom**.
-3. Adres aplikacji: **`https://NAZWA-NAS.TWOJA-SIEC.ts.net:8446/`**, ta sama nazwa co przy Rodzinie, tylko port 8446.
+3. Adres aplikacji: **`https://NAZWA-NAS.TWOJA-SIEC.ts.net:8447/`**, ta sama nazwa co przy Rodzinie, tylko port 8447.
 
 ## 5. Pierwsze uruchomienie: hasło do zmian
 
