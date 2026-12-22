@@ -1,5 +1,5 @@
 // Zakupy: działanie bez zasięgu (ostatnia wersja aplikacji) i powiadomienia push.
-const C = 'zakupy-v4';
+const C = 'zakupy-v5';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'badge-72.png',
   'vendor/figtree-latin.woff2', 'vendor/figtree-latin-ext.woff2', 'vendor/jost-latin.woff2', 'vendor/jost-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });

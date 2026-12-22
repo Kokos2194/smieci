@@ -219,7 +219,7 @@ Na swoim iPhonie, w Safari, pod adresem z kroku 6:
 
 1. Ekran pokaże „Pierwsze uruchomienie”.
 2. **Nowe hasło listy** – wpisz dwa razy. Co najmniej 4 znaki, może być PIN (np. `2194`). To samo hasło wpisze żona.
-3. **Kto używa tego telefonu?** – wpisz `Patryk`.
+3. **Kto używa tego telefonu?** – dotknij **On**.
 4. **Utwórz listę**.
 
 ✅ **Sprawdź:** widać pustą listę z działami, u góry „Na żywo — zmiany widzicie oboje od razu.”
@@ -252,7 +252,7 @@ Na iPhonie aplikację instaluje się przez **Safari**. Powiadomienia działają 
 
 ✅ **Sprawdź:** aplikacja otwiera się na cały ekran, **bez paska adresu Safari**.
 
-Jeśli po otwarciu z ikony znów prosi o hasło – to normalne na iPhonie (ikona ma osobną pamięć od Safari). Wpisz hasło listy i imię `Patryk` → **Wejdź**.
+Jeśli po otwarciu z ikony znów prosi o hasło – to normalne na iPhonie (ikona ma osobną pamięć od Safari). Wpisz hasło listy, dotknij **On** → **Wejdź**.
 
 Dopóki otwierasz Zakupy w samym Safari, u góry listy jest karta z przypomnieniem, jak dodać ikonę. W aplikacji otwartej z ikony już jej nie ma.
 
@@ -344,7 +344,7 @@ Powiadomienia z Zakupów przychodzą także wtedy, gdy Tailscale akurat nie dzia
 
 1. Wyślij żonie adres z kroku 6, np. SMS-em albo na WhatsAppie. Niech dotknie go na telefonie. Jeśli otworzy się w innej przeglądarce, skopiuj adres i wklej w **Chrome**.
 2. Ekran **„Lista zakupów”** → wpisz **hasło listy** (to z kroku 7).
-3. **Kto używa tego telefonu?** → wpisz `Żona` (albo jej imię). Musi być **inne niż Twoje**, inaczej powiadomienia do niej nie dojdą.
+3. **Kto używa tego telefonu?** → dotknij **Ona**. Na Twoich urządzeniach jest **On**, więc powiadomienia o tym, co dopiszesz, dojdą do niej, a o tym, co ona dopisze, do Ciebie.
 4. **Wejdź**.
 
 **Instalacja:**
@@ -374,7 +374,7 @@ Powiadomienia z Zakupów przychodzą także wtedy, gdy Tailscale akurat nie dzia
 | Co zrobić | Co powinno się stać |
 |---|---|
 | Ty dopisujesz „Mleko” | U żony „Mleko” pojawia się na liście po ok. sekundzie |
-| Zamykasz aplikację u żony (wyjście na ekran główny), Ty dopisujesz „Chleb” | Po kilku sekundach żona dostaje powiadomienie **„Patryk dodał: Chleb”** |
+| Zamykasz aplikację u żony (wyjście na ekran główny), Ty dopisujesz „Chleb” | Po kilku sekundach żona dostaje powiadomienie **„On dodał: Chleb”** |
 | Dopisujesz szybko „Jajka”, „Masło”, „Ser” | Żona dostaje **jedno** powiadomienie z trzema pozycjami (uzupełnia się zamiast trzech osobnych) |
 | Żona odhacza „Mleko” | U Ciebie „Mleko” jest przekreślone |
 | Ty dopisujesz coś | **Ty** nie dostajesz powiadomienia (tylko żona) |
@@ -400,7 +400,7 @@ Przycisk aparatu robi zdjęcie kartki, a Claude odczytuje z niej pozycje i dzia�
 
 **b) Wklej klucz w aplikacji:**
 
-1. Najprościej z komputera: otwórz adres z kroku 6 w przeglądarce (z włączonym Tailscale) albo w domu `http://ADRES-IP-NAS:8092/` i zaloguj się tym samym hasłem i imieniem `Patryk` (komputer nie dostaje powiadomień, więc to nic nie zmienia).
+1. Najprościej z komputera: otwórz adres z kroku 6 w przeglądarce (z włączonym Tailscale) albo w domu `http://ADRES-IP-NAS:8092/` i zaloguj się tym samym hasłem, wybierając **On**. Na komputerze żony wybierz **Ona**.
 2. Zębatka → **Skanowanie kartek** → wklej klucz → **Zapisz klucz**. Aplikacja sprawdzi go w Claude (kilka sekund).
 
 ✅ **Sprawdź:** w ustawieniach jest „Włączone (klucz …abcd)”, a na dolnym pasku obu telefonów pojawił się przycisk aparatu (czasem trzeba zamknąć i otworzyć aplikację).
@@ -425,10 +425,9 @@ Aplikacja sama robi raz dziennie spójną kopię bazy w `web/zakupy/data-…/bac
 - **Odhaczanie:** kółko po prawej. Odhaczone spadają na dół działu.
 - **Zmiana działu:** strzałki ⇄ przy pozycji → wybierz dział. **Usunięcie:** ✕.
 - **Karty / Lista / Osoby:** przełącznik u góry. Lista ma numerację 1, 2, 3…, a Osoby grupują listę według tego, kto kupuje.
-- **Kto kupuje:** dotknij małej ikonki osoby z lewej przy produkcie. Ponowne dotknięcie odznacza.
-- **Tylko moje / tylko żony:** dotknij imienia nad listą. Widać wtedy tylko rzeczy tej osoby, a to, co dopiszesz, od razu jest dla niej. **Wszystko** pokazuje całą listę.
+- **Kto kupuje:** przy każdym produkcie z lewej są zawsze dwie małe ikonki: mężczyzna (On) i kobieta (Ona). Dotknij jednej, żeby wybrać osobę; dotknięcie drugiej zmienia osobę, a ponowne dotknięcie tej samej odznacza.
+- **Tylko moje / tylko żony:** dotknij **On** albo **Ona** nad listą. Widać wtedy tylko rzeczy tej osoby, a to, co dopiszesz, od razu jest dla niej. **Wszystko** pokazuje całą listę.
 - **Dla kogo jest nowa pozycja:** przycisk z ikonką osoby obok pola na dole. Każde dotknięcie zmienia osobę.
-- **Swoja ikonka (kobieta / mężczyzna):** zębatka → **Twoja ikonka**.
 - **Po zakupach:** na dole **Wyczyść kupione** → **Tak, usuń**.
 - **Wysłanie do sklepu / na WhatsApp:** ikona samolocika na dole → wybierz działy → **WhatsApp**, **Kopiuj tekst**, **PDF** albo **Obrazek** (otworzy menu udostępniania telefonu).
 - **Rzecz już jest na liście:** aplikacja to powie i nie doda drugi raz. Jeśli była już kupiona, wróci na listę.
@@ -474,7 +473,7 @@ Aplikacja sama robi raz dziennie spójną kopię bazy w `web/zakupy/data-…/bac
 - **iPhone: ikona otwiera Safari z paskiem adresu** → usuń ikonę i dodaj ją jeszcze raz z Safari (krok 8c), z włączonym **Otwórz jako aplikację internetową**.
 - **„Serwer powiadomień odrzucił wiadomość”** → zębatka → **Wyłącz**, potem **Włącz powiadomienia**.
 - **„PHP na NAS-ie nie ma rozszerzenia openssl”** → krok 3, zaznacz `openssl`.
-- **Próbne przychodzi, a o nowych pozycjach nie** → czy na obu telefonach wpisane są **różne imiona**? Powiadomienia nie idą do telefonów z tym samym imieniem co osoba, która dodała. Imię zmienisz w zębatce → **Kto używa tego telefonu**.
+- **Próbne przychodzi, a o nowych pozycjach nie** → czy na Twoich urządzeniach jest wybrane **On**, a na urządzeniach żony **Ona**? Powiadomienia nie idą do urządzeń tej samej osoby, która dodała. Zmienisz to w zębatce → **Kto używa tego telefonu**.
 - **Powiadomienia przychodzą z opóźnieniem** (Samsung) → ustawienia baterii z kroku 9f.
 
 **Tailscale u żony (krok 9):**

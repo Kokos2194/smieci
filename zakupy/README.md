@@ -13,17 +13,17 @@ Aplikacja powstała z artefaktu na claude.ai. Działa tak samo, a wygląd dosta�
 - **Nagłówek:** data, rysunek torby z zakupami, liczby „do kupienia · w koszyku · gotowe” i cienki pasek postępu. Zębatka obok przełącznika Karty / Lista otwiera ustawienia.
 - **Wygląd:** jasne „papierowe” tło, czarne przyciski, cienkie linie i czcionka Jost (jak w aplikacji Opłaty). Kolory i piktogramy mają działy.
 - **Karty / Lista / Osoby:** Lista to ciągła numeracja 1, 2, 3… w kolejności działów. Wybór zostaje zapamiętany na telefonie.
-- **Kto kupuje:** z lewej przy każdej pozycji są małe ikonki osób (kobieta / mężczyzna). Dotknięcie przypisuje pozycję tej osobie, ponowne dotknięcie odznacza. Nad listą jest filtr **Wszystko / Patryk / Żona**: po wybraniu osoby widać tylko jej rzeczy, a nowe pozycje dopisują się od razu dla niej. Przycisk z ikonką osoby obok pola tekstowego wybiera, dla kogo jest nowa pozycja. Trzeci widok, **Osoby**, grupuje listę według tego, kto kupuje. Swoją ikonkę każdy wybiera w ustawieniach. Pojawia się to, gdy zalogowane są co najmniej dwie osoby.
+- **Kto kupuje:** są dwie osoby, **On** (ikonka mężczyzny) i **Ona** (ikonka kobiety). Przy każdej pozycji z lewej są zawsze obie ikonki: dotknięcie wybiera osobę, dotknięcie drugiej ją zmienia, ponowne dotknięcie tej samej odznacza. Nad listą jest filtr **Wszystko / On / Ona**: po wybraniu osoby widać tylko jej rzeczy, a nowe pozycje dopisują się od razu dla niej. Przycisk z ikonką osoby obok pola tekstowego wybiera, dla kogo jest nowa pozycja. Trzeci widok, **Osoby**, grupuje listę według tego, kto kupuje.
 - **Odhaczanie, przenoszenie, usuwanie, „Wyczyść kupione”** (z potwierdzeniem). Gdy dopiszesz coś, co już jest na liście, aplikacja to powie. Gdy było już kupione, wraca na listę.
 - **Wyślij:** wybór działów, gotowa wiadomość, WhatsApp, kopiowanie, PDF i obrazek. PDF i obrazek otwierają na telefonie menu udostępniania (WhatsApp, Gmail…), a na komputerze zapisują się w Pobranych.
 - **Skanowanie kartki:** zdjęcie → Claude odczytuje pozycje i działy → przegląd i poprawki → dodanie do listy. Działa po wpisaniu klucza Claude API w ustawieniach. Bez klucza przycisku aparatu nie ma.
 - **Na żywo:** zmiany widać u drugiej osoby po około sekundzie.
-- **Powiadomienia:** „Żona dodała: Mleko 2 l, Pomidory”. Idą do drugiej osoby, nie do tej, która dodała. Kilka pozycji dodanych jedna po drugiej (albo całe zdjęcie kartki) daje jedno powiadomienie, które się uzupełnia.
+- **Powiadomienia:** „Ona dodała: Mleko 2 l, Pomidory”. Idą do drugiej osoby, nie do tej, która dodała. Kilka pozycji dodanych jedna po drugiej (albo całe zdjęcie kartki) daje jedno powiadomienie, które się uzupełnia.
 - **Bez zasięgu** (np. w markecie w piwnicy): widać ostatnią wersję listy, a odhaczenia i dopisane rzeczy wysyłają się same, gdy wróci zasięg.
 
 ## Logowanie
 
-Jedno wspólne hasło listy dla Was dwojga. Wpisuje się je raz na każdym telefonie razem z imieniem („Patryk”, „Żona”). Telefon pamięta logowanie ponad rok i przedłuża je przy używaniu.
+Jedno wspólne hasło listy dla Was dwojga. Wpisuje się je raz na każdym telefonie i wybiera, kto go używa: **On** albo **Ona** (na każdym swoim urządzeniu to samo; zmiana w zębatce). Telefon pamięta logowanie ponad rok i przedłuża je przy używaniu.
 
 ## Pliki
 

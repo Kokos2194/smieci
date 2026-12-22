@@ -15,6 +15,7 @@ const TOKEN_DAYS = 400;
 const KEEP_SNAPSHOTS = 14;
 const CATS = ['veg', 'dairy', 'meat', 'other', 'chem'];
 const MAX_ITEMS = 500;
+const ROLES = ['On', 'Ona']; // the two people: he (man icon) and she (woman icon)
 // notifications: wait this long for more items from the same person, then send one message
 const PUSH_WAIT = 6;
 // items added by one person within this window are listed in the same notification
@@ -226,6 +227,19 @@ function checkPassword(PDO $db, string $pass): bool
     return true;
 }
 
+/* ---------- once: first names (Patryk, Żona…) become On / Ona ---------- */
+if (metaGet($db, 'roles') !== '1') {
+    $db->beginTransaction();
+    foreach ([['devices', 'name'], ['items', 'buyer'], ['items', 'by_name'], ['items', 'done_by']] as [$t, $c]) {
+        foreach ($db->query("SELECT DISTINCT $c AS n FROM $t WHERE $c IS NOT NULL AND $c <> ''")->fetchAll() as $r) {
+            $to = role($db, (string) $r['n']);
+            if ($to !== $r['n']) $db->prepare("UPDATE $t SET $c = ? WHERE $c = ?")->execute([$to, $r['n']]);
+        }
+    }
+    metaSet($db, 'roles', '1');
+    $db->commit();
+}
+
 /* ---------- the list ---------- */
 function itemsAll(PDO $db): array
 {
@@ -235,19 +249,18 @@ function itemsAll(PDO $db): array
     }
     return $r;
 }
-/**
- * People who can buy things: everyone with a logged-in device, plus anyone an item is still assigned to.
- * Each has a small icon (woman or man) that they choose themselves in the settings;
- * until then it follows the same rule as the notifications (Jola dodała → woman).
- */
-function people(PDO $db): array
+/* ---------- two people: On (man) and Ona (woman) ---------- */
+/** "On" or "Ona" for any name: the two themselves, else by the Polish ending (Żona, Jola → Ona; Patryk → On). */
+function role(PDO $db, string $name): string
 {
-    $names = knownNames($db);
-    foreach ($db->query("SELECT DISTINCT buyer FROM items WHERE buyer IS NOT NULL AND buyer <> ''") as $b) {
-        if (!in_array($b['buyer'], $names, true)) $names[] = (string) $b['buyer'];
-    }
+    if (in_array($name, ROLES, true)) return $name;
     $icons = json_decode(metaGet($db, 'icons') ?? '{}', true) ?: [];
-    return array_map(fn ($n) => ['name' => $n, 'icon' => in_array($icons[$n] ?? '', ['f', 'm'], true) ? $icons[$n] : vb($n, 'm', 'f')], $names);
+    $icon = in_array($icons[$name] ?? '', ['f', 'm'], true) ? $icons[$name] : vb($name, 'm', 'f');
+    return $icon === 'f' ? 'Ona' : 'On';
+}
+function people(): array
+{
+    return [['name' => 'On', 'icon' => 'm'], ['name' => 'Ona', 'icon' => 'f']];
 }
 function statePayload(PDO $db, array $dev): array
 {
@@ -255,7 +268,7 @@ function statePayload(PDO $db, array $dev): array
     $subs = $db->prepare('SELECT COUNT(*) FROM subs WHERE device_id = ?');
     $subs->execute([$dev['id']]);
     $key = metaGet($db, 'anthropic_key');
-    return ['ok' => true, 'rev' => metaGet($db, 'rev') ?: '0', 'items' => itemsAll($db), 'me' => $dev['name'], 'names' => knownNames($db), 'people' => people($db),
+    return ['ok' => true, 'rev' => metaGet($db, 'rev') ?: '0', 'items' => itemsAll($db), 'me' => $dev['name'], 'names' => knownNames($db), 'people' => people(),
         'vapid' => $v ? $v['pub'] : null, 'subs' => (int) $subs->fetchColumn(), 'scan' => $key !== null, 'scanKey' => $key !== null ? '…' . substr($key, -4) : null];
 }
 /**
@@ -279,8 +292,7 @@ function applyOps(PDO $db, array $ops, string $who): array
             $byId->execute([$id]);
             if ($byId->fetchColumn()) continue; // already here (sent twice)
             $norm = normName($name);
-            $buyer = cleanName($op['buyer'] ?? '', 30);
-            $buyer = $buyer === '' ? null : $buyer;
+            $buyer = in_array($op['buyer'] ?? '', ROLES, true) ? $op['buyer'] : null;
             $find->execute([$norm]);
             $same = $find->fetch();
             if ($same) {
@@ -309,8 +321,8 @@ function applyOps(PDO $db, array $ops, string $who): array
                 $db->prepare('UPDATE items SET cat = ?, updated_at = ? WHERE id = ?')->execute([$op['cat'], $now, $id]);
             }
             if (array_key_exists('buyer', $op)) {
-                $b = cleanName(is_string($op['buyer']) ? $op['buyer'] : '', 30);
-                $db->prepare('UPDATE items SET buyer = ?, updated_at = ? WHERE id = ?')->execute([$b === '' ? null : $b, $now, $id]);
+                $b = in_array($op['buyer'], ROLES, true) ? $op['buyer'] : null;
+                $db->prepare('UPDATE items SET buyer = ?, updated_at = ? WHERE id = ?')->execute([$b, $now, $id]);
             }
         } elseif ($kind === 'del') {
             if (validId($id)) $db->prepare('DELETE FROM items WHERE id = ?')->execute([$id]);
@@ -579,11 +591,12 @@ try {
         case 'login':
             if ($method !== 'POST') fail('Użyj POST.');
             $name = cleanName($body['name'] ?? '', 30);
+            $name = $name === '' ? '' : role($db, $name);
             $pass = (string) ($body['password'] ?? '');
             if ($a === 'setup') {
                 if ($hasPass) fail('Hasło listy jest już ustawione. Zaloguj się.', 403);
                 if (u_len($pass) < 4) fail('Hasło musi mieć co najmniej 4 znaki.');
-                if ($name === '') fail('Wpisz, kto używa tego telefonu.');
+                if ($name === '') fail('Wybierz, kto używa tego telefonu: On czy Ona.');
                 metaSet($db, 'pass', password_hash($pass, PASSWORD_DEFAULT));
             } else {
                 if (!$hasPass) fail('Najpierw ustaw hasło listy.', 403);
@@ -591,7 +604,7 @@ try {
                     usleep(900000);
                     fail('Nieprawidłowe hasło.', 401);
                 }
-                if ($name === '') fail('Wpisz, kto używa tego telefonu.');
+                if ($name === '') fail('Wybierz, kto używa tego telefonu: On czy Ona.');
             }
             issueDevice($db, $name);
             out(['ok' => true]);
@@ -670,27 +683,8 @@ try {
         /* ----- settings ----- */
         case 'name_save':
             $name = cleanName($body['name'] ?? '', 30);
-            if ($name === '') fail('Wpisz imię.');
-            $db->prepare('UPDATE devices SET name = ? WHERE id = ?')->execute([$name, $me['id']]);
-            // the old name is gone from every device: its items and icon move to the new name
-            $left = $db->prepare('SELECT COUNT(*) FROM devices WHERE name = ? AND expires > ?');
-            $left->execute([$me['name'], time()]);
-            if ($name !== $me['name'] && (int) $left->fetchColumn() === 0) {
-                $db->prepare('UPDATE items SET buyer = ? WHERE buyer = ?')->execute([$name, $me['name']]);
-                $icons = json_decode(metaGet($db, 'icons') ?? '{}', true) ?: [];
-                if (isset($icons[$me['name']]) && !isset($icons[$name])) $icons[$name] = $icons[$me['name']];
-                unset($icons[$me['name']]);
-                metaSet($db, 'icons', json_encode($icons, JSON_UNESCAPED_UNICODE));
-            }
-            bump($db);
-            out(['ok' => true]);
-
-        case 'icon_save':
-            $icon = (string) ($body['icon'] ?? '');
-            if (!in_array($icon, ['f', 'm'], true)) fail('Wybierz ikonę.');
-            $icons = json_decode(metaGet($db, 'icons') ?? '{}', true) ?: [];
-            $icons[$me['name']] = $icon;
-            metaSet($db, 'icons', json_encode($icons, JSON_UNESCAPED_UNICODE));
+            if ($name === '') fail('Wybierz: On czy Ona.');
+            $db->prepare('UPDATE devices SET name = ? WHERE id = ?')->execute([role($db, $name), $me['id']]);
             bump($db);
             out(['ok' => true]);
 
