@@ -424,7 +424,11 @@ Aplikacja sama robi raz dziennie spójną kopię bazy w `web/zakupy/data-…/bac
 - **Dopisywanie:** wpisz na dole i dotknij czarnego **+**. Dział dobiera się sam (napis AUTO na kategorii). Inny dział: dotknij kategorii przed dodaniem.
 - **Odhaczanie:** kółko po prawej. Odhaczone spadają na dół działu.
 - **Zmiana działu:** strzałki ⇄ przy pozycji → wybierz dział. **Usunięcie:** ✕.
-- **Karty / Lista:** przełącznik u góry. Lista ma numerację 1, 2, 3…
+- **Karty / Lista / Osoby:** przełącznik u góry. Lista ma numerację 1, 2, 3…, a Osoby grupują listę według tego, kto kupuje.
+- **Kto kupuje:** dotknij małej ikonki osoby z lewej przy produkcie. Ponowne dotknięcie odznacza.
+- **Tylko moje / tylko żony:** dotknij imienia nad listą. Widać wtedy tylko rzeczy tej osoby, a to, co dopiszesz, od razu jest dla niej. **Wszystko** pokazuje całą listę.
+- **Dla kogo jest nowa pozycja:** przycisk z ikonką osoby obok pola na dole. Każde dotknięcie zmienia osobę.
+- **Swoja ikonka (kobieta / mężczyzna):** zębatka → **Twoja ikonka**.
 - **Po zakupach:** na dole **Wyczyść kupione** → **Tak, usuń**.
 - **Wysłanie do sklepu / na WhatsApp:** ikona samolocika na dole → wybierz działy → **WhatsApp**, **Kopiuj tekst**, **PDF** albo **Obrazek** (otworzy menu udostępniania telefonu).
 - **Rzecz już jest na liście:** aplikacja to powie i nie doda drugi raz. Jeśli była już kupiona, wróci na listę.

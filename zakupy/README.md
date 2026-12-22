@@ -12,7 +12,8 @@ Aplikacja powstała z artefaktu na claude.ai. Działa tak samo, a wygląd dosta�
 - **Pod prawy kciuk:** pasek dodawania jest przyklejony do dołu (kategorie, Wyślij, pole tekstowe, aparat, duży czarny „+”). Kółka do odhaczania są po prawej.
 - **Nagłówek:** data, rysunek torby z zakupami, liczby „do kupienia · w koszyku · gotowe” i cienki pasek postępu. Zębatka obok przełącznika Karty / Lista otwiera ustawienia.
 - **Wygląd:** jasne „papierowe” tło, czarne przyciski, cienkie linie i czcionka Jost (jak w aplikacji Opłaty). Kolory i piktogramy mają działy.
-- **Karty / Lista:** Lista to ciągła numeracja 1, 2, 3… w kolejności działów. Wybór zostaje zapamiętany na telefonie.
+- **Karty / Lista / Osoby:** Lista to ciągła numeracja 1, 2, 3… w kolejności działów. Wybór zostaje zapamiętany na telefonie.
+- **Kto kupuje:** z lewej przy każdej pozycji są małe ikonki osób (kobieta / mężczyzna). Dotknięcie przypisuje pozycję tej osobie, ponowne dotknięcie odznacza. Nad listą jest filtr **Wszystko / Patryk / Żona**: po wybraniu osoby widać tylko jej rzeczy, a nowe pozycje dopisują się od razu dla niej. Przycisk z ikonką osoby obok pola tekstowego wybiera, dla kogo jest nowa pozycja. Trzeci widok, **Osoby**, grupuje listę według tego, kto kupuje. Swoją ikonkę każdy wybiera w ustawieniach. Pojawia się to, gdy zalogowane są co najmniej dwie osoby.
 - **Odhaczanie, przenoszenie, usuwanie, „Wyczyść kupione”** (z potwierdzeniem). Gdy dopiszesz coś, co już jest na liście, aplikacja to powie. Gdy było już kupione, wraca na listę.
 - **Wyślij:** wybór działów, gotowa wiadomość, WhatsApp, kopiowanie, PDF i obrazek. PDF i obrazek otwierają na telefonie menu udostępniania (WhatsApp, Gmail…), a na komputerze zapisują się w Pobranych.
 - **Skanowanie kartki:** zdjęcie → Claude odczytuje pozycje i działy → przegląd i poprawki → dodanie do listy. Działa po wpisaniu klucza Claude API w ustawieniach. Bez klucza przycisku aparatu nie ma.

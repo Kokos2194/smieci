@@ -146,6 +146,10 @@ foreach ([
 ] as $sql) {
     $db->exec($sql);
 }
+// newer column: who buys the item (added to databases made by the first version)
+if (!in_array('buyer', array_column($db->query('PRAGMA table_info(items)')->fetchAll(), 'name'), true)) {
+    $db->exec('ALTER TABLE items ADD COLUMN buyer TEXT');
+}
 
 function metaGet(PDO $db, string $k): ?string
 {
@@ -226,10 +230,24 @@ function checkPassword(PDO $db, string $pass): bool
 function itemsAll(PDO $db): array
 {
     $r = [];
-    foreach ($db->query('SELECT id, name, cat, done, at, by_name FROM items ORDER BY at') as $i) {
-        $r[] = ['id' => $i['id'], 'name' => $i['name'], 'cat' => $i['cat'], 'done' => (int) $i['done'] === 1, 'at' => (int) $i['at'], 'by' => (string) $i['by_name']];
+    foreach ($db->query('SELECT id, name, cat, done, at, by_name, buyer FROM items ORDER BY at') as $i) {
+        $r[] = ['id' => $i['id'], 'name' => $i['name'], 'cat' => $i['cat'], 'done' => (int) $i['done'] === 1, 'at' => (int) $i['at'], 'by' => (string) $i['by_name'], 'buyer' => (string) $i['buyer']];
     }
     return $r;
+}
+/**
+ * People who can buy things: everyone with a logged-in device, plus anyone an item is still assigned to.
+ * Each has a small icon (woman or man) that they choose themselves in the settings;
+ * until then it follows the same rule as the notifications (Jola dodała → woman).
+ */
+function people(PDO $db): array
+{
+    $names = knownNames($db);
+    foreach ($db->query("SELECT DISTINCT buyer FROM items WHERE buyer IS NOT NULL AND buyer <> ''") as $b) {
+        if (!in_array($b['buyer'], $names, true)) $names[] = (string) $b['buyer'];
+    }
+    $icons = json_decode(metaGet($db, 'icons') ?? '{}', true) ?: [];
+    return array_map(fn ($n) => ['name' => $n, 'icon' => in_array($icons[$n] ?? '', ['f', 'm'], true) ? $icons[$n] : vb($n, 'm', 'f')], $names);
 }
 function statePayload(PDO $db, array $dev): array
 {
@@ -237,7 +255,7 @@ function statePayload(PDO $db, array $dev): array
     $subs = $db->prepare('SELECT COUNT(*) FROM subs WHERE device_id = ?');
     $subs->execute([$dev['id']]);
     $key = metaGet($db, 'anthropic_key');
-    return ['ok' => true, 'rev' => metaGet($db, 'rev') ?: '0', 'items' => itemsAll($db), 'me' => $dev['name'], 'names' => knownNames($db),
+    return ['ok' => true, 'rev' => metaGet($db, 'rev') ?: '0', 'items' => itemsAll($db), 'me' => $dev['name'], 'names' => knownNames($db), 'people' => people($db),
         'vapid' => $v ? $v['pub'] : null, 'subs' => (int) $subs->fetchColumn(), 'scan' => $key !== null, 'scanKey' => $key !== null ? '…' . substr($key, -4) : null];
 }
 /**
@@ -261,6 +279,8 @@ function applyOps(PDO $db, array $ops, string $who): array
             $byId->execute([$id]);
             if ($byId->fetchColumn()) continue; // already here (sent twice)
             $norm = normName($name);
+            $buyer = cleanName($op['buyer'] ?? '', 30);
+            $buyer = $buyer === '' ? null : $buyer;
             $find->execute([$norm]);
             $same = $find->fetch();
             if ($same) {
@@ -269,14 +289,15 @@ function applyOps(PDO $db, array $ops, string $who): array
                     $db->prepare('UPDATE items SET done = 0, done_by = NULL, by_name = ?, added_ms = ?, updated_at = ? WHERE id = ?')->execute([$who, $now, $now, $same['id']]);
                     $added[] = $name;
                 }
+                if ($buyer !== null) $db->prepare('UPDATE items SET buyer = ?, updated_at = ? WHERE id = ?')->execute([$buyer, $now, $same['id']]);
                 continue;
             }
             if ((int) $db->query('SELECT COUNT(*) FROM items')->fetchColumn() >= MAX_ITEMS) continue;
             $cat = in_array($op['cat'] ?? '', CATS, true) ? $op['cat'] : 'other';
             $at = is_numeric($op['at'] ?? null) ? (int) $op['at'] : $now;
             if ($at < $now - 7 * 86400000 || $at > $now + 86400000) $at = $now;
-            $db->prepare('INSERT INTO items (id, name, norm, cat, done, at, by_name, added_ms, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)')
-                ->execute([$id, $name, $norm, $cat, $at, $who, $now, $now]);
+            $db->prepare('INSERT INTO items (id, name, norm, cat, done, at, by_name, added_ms, updated_at, buyer) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?)')
+                ->execute([$id, $name, $norm, $cat, $at, $who, $now, $now, $buyer]);
             $added[] = $name;
         } elseif ($kind === 'set') {
             if (!validId($id)) continue;
@@ -286,6 +307,10 @@ function applyOps(PDO $db, array $ops, string $who): array
             }
             if (isset($op['cat']) && in_array($op['cat'], CATS, true)) {
                 $db->prepare('UPDATE items SET cat = ?, updated_at = ? WHERE id = ?')->execute([$op['cat'], $now, $id]);
+            }
+            if (array_key_exists('buyer', $op)) {
+                $b = cleanName(is_string($op['buyer']) ? $op['buyer'] : '', 30);
+                $db->prepare('UPDATE items SET buyer = ?, updated_at = ? WHERE id = ?')->execute([$b === '' ? null : $b, $now, $id]);
             }
         } elseif ($kind === 'del') {
             if (validId($id)) $db->prepare('DELETE FROM items WHERE id = ?')->execute([$id]);
@@ -647,6 +672,25 @@ try {
             $name = cleanName($body['name'] ?? '', 30);
             if ($name === '') fail('Wpisz imię.');
             $db->prepare('UPDATE devices SET name = ? WHERE id = ?')->execute([$name, $me['id']]);
+            // the old name is gone from every device: its items and icon move to the new name
+            $left = $db->prepare('SELECT COUNT(*) FROM devices WHERE name = ? AND expires > ?');
+            $left->execute([$me['name'], time()]);
+            if ($name !== $me['name'] && (int) $left->fetchColumn() === 0) {
+                $db->prepare('UPDATE items SET buyer = ? WHERE buyer = ?')->execute([$name, $me['name']]);
+                $icons = json_decode(metaGet($db, 'icons') ?? '{}', true) ?: [];
+                if (isset($icons[$me['name']]) && !isset($icons[$name])) $icons[$name] = $icons[$me['name']];
+                unset($icons[$me['name']]);
+                metaSet($db, 'icons', json_encode($icons, JSON_UNESCAPED_UNICODE));
+            }
+            bump($db);
+            out(['ok' => true]);
+
+        case 'icon_save':
+            $icon = (string) ($body['icon'] ?? '');
+            if (!in_array($icon, ['f', 'm'], true)) fail('Wybierz ikonę.');
+            $icons = json_decode(metaGet($db, 'icons') ?? '{}', true) ?: [];
+            $icons[$me['name']] = $icon;
+            metaSet($db, 'icons', json_encode($icons, JSON_UNESCAPED_UNICODE));
             bump($db);
             out(['ok' => true]);
 

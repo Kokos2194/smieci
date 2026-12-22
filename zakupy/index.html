@@ -402,6 +402,36 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
 .btn-gear { margin: 0; width: 48px; height: auto; border-radius: 6px; box-shadow: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
 .btn-gear svg { width: 20px; height: 20px; }
 .btn-gear[aria-expanded="true"] { background: var(--fg); color: #fff; border-color: var(--fg); }
+
+/* ---------- who buys what: person pictograms, filter, add-bar button ---------- */
+.p0 { --pc: #2f6c8f; --ps: #e1edf3; }
+.p1 { --pc: #b04f7a; --ps: #f6e3ec; }
+.p2 { --pc: #7d6414; --ps: #f3ecd8; }
+.whobar { display: flex; gap: 6px; margin: 10px 0 0; overflow-x: auto; scrollbar-width: none; }
+.whobar::-webkit-scrollbar { display: none; }
+.wchip { flex: none; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .92rem; padding: 5px 11px 5px 7px; min-height: 36px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--fg); cursor: pointer; }
+.wchip:first-child { padding-left: 11px; }
+.wchip .cnt { color: var(--muted); font-variant-numeric: tabular-nums; }
+.wchip .pic, .set .chip .pic { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--ps, #efede7); color: var(--pc, var(--muted)); flex: none; }
+.wchip .pic svg, .set .chip .pic svg { width: 15px; height: 15px; }
+.wchip[aria-pressed="true"] { background: var(--pc, var(--fg)); border-color: var(--pc, var(--fg)); color: #fff; }
+.wchip[aria-pressed="true"] .cnt { color: rgba(255, 255, 255, .75); }
+.wchip[aria-pressed="true"] .pic { background: #fff; }
+.wchip:focus-visible, .pbtn:focus-visible, .btn-buyer:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.groups:not(.as-list).with-who .item { padding-left: 6px; }
+.who { order: 0; flex: none; display: flex; gap: 1px; width: 52px; }
+.as-list .who { width: auto; margin-right: 6px; }
+.pbtn { width: 25px; height: 40px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: #bdb9b0; cursor: pointer; }
+.pbtn svg { width: 17px; height: 17px; padding: 2.5px; border-radius: 50%; box-sizing: content-box; }
+.pbtn.on svg { background: var(--pc); color: #fff; }
+.pbtn:disabled { cursor: default; }
+.item.done .pbtn { opacity: .55; }
+.group.person h2 .ic { background: var(--ps); color: var(--pc); }
+.group.nobody h2 .ic { background: #efede7; color: var(--muted); }
+.dock .btn-buyer { flex: none; width: 46px; height: 50px; padding: 0; display: grid; place-items: center; border-radius: var(--r); border: 1.5px solid var(--fg); background: transparent; color: var(--fg); cursor: pointer; }
+.dock .btn-buyer svg { width: 23px; height: 23px; }
+.dock .btn-buyer.on { background: var(--pc); border-color: var(--pc); color: #fff; }
+.set .line.icons .chip { padding: 5px 12px 5px 6px; border-radius: var(--r); }
 </style>
 </head>
 <body>
@@ -428,12 +458,16 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
   <div class="seg" id="viewSeg" role="group" aria-label="Widok listy">
     <button type="button" data-v="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg>Karty</button>
     <button type="button" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v5"/><path d="M3.8 14.2a1.4 1.4 0 0 1 2.4 1L4 18.2h2.5"/></svg>Lista</button>
+    <button type="button" data-v="people" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="8" r="3"/><path d="M3 19.5v-1a5.5 5.5 0 0 1 11 0v1"/><circle cx="16.5" cy="9" r="2.5"/><path d="M15.5 14.2a4.6 4.6 0 0 1 5.5 4.3v1"/></svg>Osoby</button>
   </div>
   <button class="btn-gear" id="setBtn" type="button" aria-label="Ustawienia" title="Ustawienia" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 
+  <div class="whobar" id="whoBar" role="group" aria-label="Pokaż rzeczy, które kupuje" hidden></div>
+
   <form class="adder" id="adder" autocomplete="off">
     <div class="row">
+      <button class="btn-buyer" id="buyerBtn" type="button" hidden></button>
       <input id="newItem" type="text" placeholder="Dopisz, np. pomidory, mleko, płyn do naczyń" aria-label="Nowa pozycja" enterkeyhint="done">
       <button class="btn-add" id="addBtn" type="submit" disabled>Dodaj</button>
       <button class="btn-scan" id="scanBtn" type="button" hidden aria-label="Zeskanuj kartkę z listą" title="Zeskanuj kartkę z listą"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2.2h6L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.4"/></svg></button>
@@ -468,6 +502,12 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
   CATS.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
   const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
   const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  // who buys it: small pictograms of a woman and a man (each person picks theirs in the settings)
+  const ICON_PERSON = {
+    m: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4.6" r="2.7"/><path d="M8.6 8.6h6.8c1 0 1.8.8 1.8 1.8v5.4h-2.3V22h-5.8v-6.2H6.8v-5.4c0-1 .8-1.8 1.8-1.8z"/></svg>',
+    f: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4.6" r="2.7"/><path d="M9.7 8.6h4.6c.8 0 1.5.5 1.8 1.2l3 7.6h-3.6V22h-6v-4.6H5.9l3-7.6c.3-.7 1-1.2 1.8-1.2z"/></svg>'
+  };
+  const ICON_ANYONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.4"/><path d="M3.5 20.5v-1.3a6.5 6.5 0 0 1 10.6-5"/><path d="M18.5 14v6.5M15.25 17.25h6.5"/></svg>';
   const ICON_MOVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>';
 
   /* ---------- auto-grouping: Polish stems, diacritics stripped ---------- */
@@ -521,7 +561,10 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
   let items = [];          // what is shown: the server's list with this phone's unsent changes on top
   let server = { items: [], rev: "" };
   let outbox = [];         // changes not yet confirmed by the NAS (kept across restarts)
-  let meta = { me: "", names: [], vapid: null, subs: 0, scan: false, scanKey: null };
+  let meta = { me: "", names: [], people: [], vapid: null, subs: 0, scan: false, scanKey: null };
+  let who = "";            // show only what this person buys ("" = everything)
+  let newBuyer = "";       // who will buy the next item typed in the add bar
+  try { who = localStorage.getItem("zk-who") || ""; } catch (_) {}
   let DEMO = false;        // GitHub Pages: no server, the list lives in this browser only
   let online = null;
   let override = null;     // category chosen by hand in the add bar
@@ -549,7 +592,7 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
   })();
 
   let view = "cards";
-  try { if (localStorage.getItem("lz-view") === "list") view = "list"; } catch (_) {}
+  try { const v = localStorage.getItem("lz-view"); if (v === "list" || v === "people") view = v; } catch (_) {}
   const segBtns = document.querySelectorAll("#viewSeg button");
   function syncSeg() { segBtns.forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view ? "true" : "false")); }
   segBtns.forEach(b => b.addEventListener("click", () => {
@@ -562,6 +605,7 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
 
   function renderNumbered(groups) {
     let n = 0;
+    const items = shown();
     for (const c of CATS) {
       const list = items.filter(i => i.cat === c.id).sort((a, b) => (a.done - b.done) || (a.at - b.at));
       if (!list.length) continue;
@@ -578,7 +622,7 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
       }
       groups.appendChild(ul);
     }
-    if (!n) { const e = document.createElement("div"); e.className = "empty-g"; e.textContent = "Lista jest pusta — dopisz coś na dole."; groups.appendChild(e); }
+    if (!n) { const e = document.createElement("div"); e.className = "empty-g"; e.textContent = who && buyersOn() ? who + " nie ma nic do kupienia." : "Lista jest pusta — dopisz coś na dole."; groups.appendChild(e); }
   }
 
   function setStatus(msg, warn) { statusEl.textContent = msg; statusEl.classList.toggle("warn", !!warn); }
@@ -609,19 +653,126 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
     addBtn.disabled = !input.value.trim() || !canWrite;
   }
 
+  /* ---------- who buys what ---------- */
+  const people = () => meta.people || [];
+  const buyersOn = () => !DEMO && people().length >= 2;
+  const personOf = name => people().find(p => p.name === name);
+  const pIndex = name => Math.max(0, people().findIndex(p => p.name === name));
+  function personIcon(name) { const p = personOf(name); return ICON_PERSON[p && p.icon === "f" ? "f" : "m"]; }
+  function genitive(name) { // "dla Joli", "dla Patryka" – only for the hint in the add bar
+    const n = name.trim(); if (!n) return n;
+    if (/a$/i.test(n)) return n.replace(/ja$/i, "i").replace(/([gk])a$/i, "$1i").replace(/a$/i, "y");
+    if (/[aeiouyąęó]$/i.test(n)) return n;
+    return n + "a";
+  }
+  function shown() { return who && buyersOn() ? items.filter(i => i.buyer === who) : items; }
+  function setWho(name) {
+    who = name; newBuyer = name;
+    try { localStorage.setItem("zk-who", who); } catch (_) {}
+    movingId = null; render(); renderBuyerBtn();
+  }
+  function renderWhoBar() {
+    const bar = $("whoBar"); bar.textContent = "";
+    $("viewSeg").querySelector('[data-v="people"]').hidden = !buyersOn();
+    if (!buyersOn()) { bar.hidden = true; return; }
+    if (who && !personOf(who)) { who = ""; }
+    bar.hidden = false;
+    const cnt = name => items.filter(i => !i.done && (name === null ? true : i.buyer === name)).length;
+    const all = btn("wchip", "", () => setWho(""));
+    all.append(el("span", null, "Wszystko"), el("span", "cnt", String(cnt(null))));
+    all.setAttribute("aria-pressed", who ? "false" : "true"); bar.appendChild(all);
+    for (const p of people()) {
+      const b = btn("wchip p" + pIndex(p.name), "", () => setWho(who === p.name ? "" : p.name));
+      const ic = el("span", "pic"); ic.innerHTML = personIcon(p.name);
+      b.append(ic, el("span", null, p.name), el("span", "cnt", String(cnt(p.name))));
+      b.setAttribute("aria-pressed", who === p.name ? "true" : "false");
+      b.title = "Pokaż tylko to, co kupuje " + p.name;
+      bar.appendChild(b);
+    }
+  }
+  function renderBuyerBtn() {
+    const b = $("buyerBtn");
+    b.hidden = !buyersOn();
+    if (!buyersOn()) { newBuyer = ""; input.placeholder = "Dopisz, np. pomidory, mleko, płyn do naczyń"; return; }
+    if (newBuyer && !personOf(newBuyer)) newBuyer = "";
+    b.className = "btn-buyer" + (newBuyer ? " on p" + pIndex(newBuyer) : "");
+    b.innerHTML = newBuyer ? personIcon(newBuyer) : ICON_ANYONE;
+    const label = newBuyer ? "Kupuje: " + newBuyer + " (dotknij, żeby zmienić)" : "Kto kupuje? (dotknij, żeby wybrać)";
+    b.setAttribute("aria-label", label); b.title = label;
+    input.placeholder = newBuyer ? "Dopisz dla " + genitive(newBuyer) + ", np. mleko" : "Dopisz, np. pomidory, mleko, płyn do naczyń";
+  }
+  $("buyerBtn").addEventListener("click", () => {
+    const names = ["", ...people().map(p => p.name)];
+    newBuyer = names[(names.indexOf(newBuyer) + 1) % names.length];
+    renderBuyerBtn(); input.focus();
+  });
+  // the small pictograms on the left of each item
+  function buyerButtons(it) {
+    const box = el("span", "who");
+    const list = people();
+    const one = (p, compact) => {
+      const on = it.buyer === p.name;
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "pbtn p" + pIndex(p.name) + (on ? " on" : "");
+      b.innerHTML = ICON_PERSON[p.icon === "f" ? "f" : "m"];
+      b.disabled = !canWrite;
+      const label = on ? p.name + " kupuje: " + it.name + " (dotknij, żeby odznaczyć)" : "Kupuje " + p.name + ": " + it.name;
+      b.setAttribute("aria-label", label); b.title = label;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.addEventListener("click", () => {
+        if (compact) { // more than two people: one button goes round the names
+          const names = ["", ...list.map(x => x.name)];
+          setBuyer(it, names[(names.indexOf(it.buyer || "") + 1) % names.length]);
+        } else setBuyer(it, on ? "" : p.name);
+      });
+      return b;
+    };
+    if (list.length <= 2) list.forEach(p => box.appendChild(one(p, false)));
+    else box.appendChild(one(personOf(it.buyer) || { name: it.buyer || "", icon: "m" }, true));
+    return box;
+  }
+  function renderByPerson(groups) {
+    const list = shown();
+    const order = [...people().map(p => p.name), ""];
+    for (const name of order) {
+      if (who && name !== who) continue;
+      const mine = list.filter(i => (i.buyer || "") === name || (name === "" && i.buyer && !personOf(i.buyer)))
+        .sort((a, b) => (a.done - b.done) || (ORDER.indexOf(a.cat) - ORDER.indexOf(b.cat)) || (a.at - b.at));
+      if (name === "" && !mine.length) continue;
+      const sec = document.createElement("section");
+      sec.className = "group person" + (name ? " p" + pIndex(name) : " nobody");
+      const h = document.createElement("h2");
+      const ic = el("span", "ic"); ic.innerHTML = name ? personIcon(name) : ICON_ANYONE; h.appendChild(ic);
+      h.appendChild(el("span", null, name || "Jeszcze nikt"));
+      const todo = mine.filter(i => !i.done).length;
+      h.appendChild(el("span", "n", mine.length ? `${todo}/${mine.length}` : ""));
+      sec.appendChild(h);
+      if (!mine.length) sec.appendChild(el("div", "empty-g", "Nic nie wybrane. Dotknij ikonki przy produkcie."));
+      else { const ul = document.createElement("ul"); ul.className = "list"; mine.forEach(it => ul.appendChild(renderItem(it))); sec.appendChild(ul); }
+      groups.appendChild(sec);
+    }
+  }
+
   function render() {
     const groups = $("groups");
     groups.textContent = "";
+    const items = shown();
     const left = items.filter(i => !i.done).length;
     $("summary").textContent = items.length ? `${left} do kupienia · ${items.length - left} w koszyku` : "";
     const pct = items.length ? Math.round((items.length - left) / items.length * 100) : 0;
     $("sLeft").textContent = left; $("sDone").textContent = items.length - left; $("sPct").textContent = pct + "%";
     $("progress").style.width = items.length ? Math.round((items.length - left) / items.length * 100) + "%" : "0%";
+    renderWhoBar();
+    if (view === "people" && !buyersOn()) view = "cards";
+    syncSeg();
     groups.classList.toggle("as-list", view === "list");
+    groups.classList.toggle("with-who", buyersOn());
     if (view === "list") { renderNumbered(groups); renderClear(); onItemsChanged(); return; }
+    if (view === "people") { renderByPerson(groups); renderClear(); onItemsChanged(); return; }
     for (const c of CATS) {
       const list = items.filter(i => i.cat === c.id)
         .sort((a, b) => (a.done - b.done) || (a.at - b.at));
+      if (!list.length && who && buyersOn()) continue; // showing one person: skip empty departments
       const sec = document.createElement("section");
       sec.className = "group c-" + c.id;
       const h = document.createElement("h2");
@@ -671,6 +822,7 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
     del.disabled = !canWrite;
     del.addEventListener("click", () => remove(it));
     row.append(label, mv, del);
+    if (buyersOn()) row.prepend(buyerButtons(it));
     li.appendChild(row);
     if (movingId === it.id) {
       const m = document.createElement("div"); m.className = "mover";
@@ -733,18 +885,19 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
       if (list.some(i => i.id === op.id)) return;
       const n = norm(op.name);
       const same = list.filter(i => norm(i.name) === n).sort((a, b) => a.done - b.done)[0];
-      if (same) { if (same.done) same.done = false; return; }
-      list.push({ id: op.id, name: op.name, cat: CAT[op.cat] ? op.cat : "other", done: false, at: op.at, by: meta.me });
+      if (same) { if (same.done) same.done = false; if (op.buyer) same.buyer = op.buyer; return; }
+      list.push({ id: op.id, name: op.name, cat: CAT[op.cat] ? op.cat : "other", done: false, at: op.at, by: meta.me, buyer: op.buyer || "" });
     } else if (op.op === "set") {
       const it = list.find(i => i.id === op.id); if (!it) return;
       if ("done" in op) it.done = !!op.done;
       if (op.cat && CAT[op.cat]) it.cat = op.cat;
+      if ("buyer" in op) it.buyer = op.buyer || "";
     } else if (op.op === "del") {
       const k = list.findIndex(i => i.id === op.id); if (k >= 0) list.splice(k, 1);
     }
   }
   function clean(arr) {
-    return (Array.isArray(arr) ? arr : []).map(v => ({ id: String(v.id), name: String(v.name || ""), cat: CAT[v.cat] ? v.cat : "other", done: !!v.done, at: Number(v.at) || 0, by: String(v.by || "") })).filter(i => i.name);
+    return (Array.isArray(arr) ? arr : []).map(v => ({ id: String(v.id), name: String(v.name || ""), cat: CAT[v.cat] ? v.cat : "other", done: !!v.done, at: Number(v.at) || 0, by: String(v.by || ""), buyer: String(v.buyer || "") })).filter(i => i.name);
   }
   function recompute() {
     const list = server.items.map(i => Object.assign({}, i));
@@ -756,10 +909,11 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
   function load(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (_) { return null; } }
   function applyServer(st) {
     server = { items: clean(st.items), rev: String(st.rev || "") };
-    meta = { me: String(st.me || ""), names: st.names || [], vapid: st.vapid || null, subs: st.subs || 0, scan: !!st.scan, scanKey: st.scanKey || null };
+    meta = { me: String(st.me || ""), names: st.names || [], people: Array.isArray(st.people) ? st.people : [], vapid: st.vapid || null, subs: st.subs || 0, scan: !!st.scan, scanKey: st.scanKey || null };
     save(LS_CACHE, { server, meta });
     $("scanBtn").hidden = !meta.scan;
     recompute();
+    renderBuyerBtn();
     renderNotice();
   }
   function queue(ops) {
@@ -858,16 +1012,23 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
 
   /* ---------- writes ---------- */
   function add(name, cat, quiet) {
+    const buyer = buyersOn() ? newBuyer : "";
     const existing = items.find(i => norm(i.name) === norm(name));
     if (existing) {
-      if (existing.done) return toggle(existing, false);
+      const ops = [];
+      if (existing.done) ops.push({ op: "set", id: existing.id, done: false });
+      if (buyer && existing.buyer !== buyer) ops.push({ op: "set", id: existing.id, buyer });
+      if (ops.length) return queue(ops);
       if (!quiet) setStatus(`„${existing.name}” już jest na liście.`);
       return;
     }
-    queue([{ op: "add", id: newId(), name, cat, at: Date.now() }]);
+    const op = { op: "add", id: newId(), name, cat, at: Date.now() };
+    if (buyer) op.buyer = buyer;
+    queue([op]);
   }
   function toggle(it, done) { queue([{ op: "set", id: it.id, done }]); }
   function move(it, cat) { queue([{ op: "set", id: it.id, cat }]); }
+  function setBuyer(it, buyer) { queue([{ op: "set", id: it.id, buyer }]); }
   function remove(it) { queue([{ op: "del", id: it.id }]); }
   function clearDone() {
     confirmClear = false;
@@ -1026,7 +1187,9 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
       if (ex) { if (ex.done) ops.push({ op: "set", id: ex.id, done: false }); continue; }
       if (seen.has(k)) continue;
       seen.add(k);
-      ops.push({ op: "add", id: newId(), name: n.slice(0, 120), cat: r.cat, at: t++ });
+      const o = { op: "add", id: newId(), name: n.slice(0, 120), cat: r.cat, at: t++ };
+      if (buyersOn() && newBuyer) o.buyer = newBuyer;
+      ops.push(o);
     }
     if (ops.length) queue(ops);
     setStatus(`Dodano ze zdjęcia: ${rows.length} ${plural(rows.length)}.`);
@@ -1353,6 +1516,19 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
         await api("name_save", { name: nm.value }); await refresh(true); setStatus("Zapisano: ten telefon to " + nm.value.trim() + "."); openSettings(true);
       })));
       s1.append(l1, el("p", "sub", "Powiadomienia o nowych pozycjach idą do pozostałych osób, nie do Ciebie."));
+      const mine = personOf(meta.me);
+      if (meta.me) {
+        const l1b = el("div", "line icons");
+        l1b.appendChild(el("span", "sub", "Twoja ikonka:"));
+        for (const [k, label] of [["f", "Kobieta"], ["m", "Mężczyzna"]]) {
+          const b = btn("chip", "", e => busy(e.currentTarget, async () => { await api("icon_save", { icon: k }); await refresh(true); openSettings(true); }));
+          const ic = el("span", "pic"); ic.innerHTML = ICON_PERSON[k];
+          b.append(ic, el("span", null, label));
+          b.setAttribute("aria-pressed", mine && mine.icon === k ? "true" : "false");
+          l1b.appendChild(b);
+        }
+        s1.appendChild(l1b);
+      }
       setPanel.appendChild(s1);
 
       // notifications
