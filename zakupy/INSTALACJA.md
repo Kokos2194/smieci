@@ -222,7 +222,7 @@ Na swoim iPhonie, w Safari, pod adresem z kroku 6:
 3. **Kto używa tego telefonu?** – dotknij **On**.
 4. **Utwórz listę**.
 
-✅ **Sprawdź:** widać pustą listę z działami, u góry „Na żywo — zmiany widzicie oboje od razu.”
+✅ **Sprawdź:** widać pustą listę z działami, a przy dacie u góry jest **zielona kropka** (na żywo).
 
 Hasło zapamiętaj – będzie potrzebne przy każdym nowym telefonie. Każdy telefon pamięta logowanie ponad rok.
 
@@ -259,7 +259,7 @@ Dopóki otwierasz Zakupy w samym Safari, u góry listy jest karta z przypomnieni
 **d) Włącz powiadomienia (w aplikacji otwartej z ikony):**
 
 1. Dotknij karty **„Włącz powiadomienia”** → **Włącz** → w okienku iPhone'a **Zezwól**.
-    (Albo: zębatka obok przełącznika Karty / Lista → **Powiadomienia** → **Włącz powiadomienia**.)
+    (Albo: zębatka na dole, w prawym rogu nad działami → **Powiadomienia** → **Włącz powiadomienia**.)
 2. Zębatka → **Wyślij próbne**.
 
 ✅ **Sprawdź:** w ciągu kilku sekund przychodzi powiadomienie **„🔔 Działa!”**.
@@ -359,7 +359,7 @@ Powiadomienia z Zakupów przychodzą także wtedy, gdy Tailscale akurat nie dzia
 **Powiadomienia:**
 
 1. W aplikacji dotknij karty **„Włącz powiadomienia”** → **Włącz** → w okienku telefonu **Zezwól**.
-    (Albo: zębatka obok przełącznika Karty / Lista → **Powiadomienia** → **Włącz powiadomienia**.)
+    (Albo: zębatka na dole, w prawym rogu nad działami → **Powiadomienia** → **Włącz powiadomienia**.)
 2. Zębatka → **Wyślij próbne**.
 
 ✅ **Sprawdź:** w ciągu kilku sekund przychodzi powiadomienie **„🔔 Działa!”**.
@@ -378,7 +378,7 @@ Powiadomienia z Zakupów przychodzą także wtedy, gdy Tailscale akurat nie dzia
 | Dopisujesz szybko „Jajka”, „Masło”, „Ser” | Żona dostaje **jedno** powiadomienie z trzema pozycjami (uzupełnia się zamiast trzech osobnych) |
 | Żona odhacza „Mleko” | U Ciebie „Mleko” jest przekreślone |
 | Ty dopisujesz coś | **Ty** nie dostajesz powiadomienia (tylko żona) |
-| Włączasz tryb samolotowy, odhaczasz coś, wyłączasz tryb samolotowy | Przez chwilę u góry czerwony napis „Brak połączenia z NAS-em… zmiany wyślą się same”, potem zmiana dochodzi do żony |
+| Włączasz tryb samolotowy, odhaczasz coś, wyłączasz tryb samolotowy | Przez chwilę kropka przy dacie jest czerwona, a nad paskiem na dole jest napis „Brak połączenia z NAS-em… zmiany wyślą się same”, potem zmiana dochodzi do żony |
 
 Jeśli wszystko się zgadza – gotowe. Skanowanie kartek (krok 11) jest dodatkiem.
 
@@ -424,9 +424,10 @@ Aplikacja sama robi raz dziennie spójną kopię bazy w `web/zakupy/data-…/bac
 - **Dopisywanie:** wpisz na dole i dotknij czarnego **+**. Dział dobiera się sam (napis AUTO na kategorii). Inny dział: dotknij kategorii przed dodaniem.
 - **Odhaczanie:** kółko po prawej. Odhaczone spadają na dół działu.
 - **Zmiana działu:** strzałki ⇄ przy pozycji → wybierz dział. **Usunięcie:** ✕.
-- **Karty / Lista / Osoby:** przełącznik u góry. Lista ma numerację 1, 2, 3…, a Osoby grupują listę według tego, kto kupuje.
+- **Karty / Lista / Osoby:** trzy małe ikonki na dole, nad działami. Lista ma numerację 1, 2, 3…, a Osoby grupują listę według tego, kto kupuje.
+- **Kropka przy dacie:** zielona – na żywo, czerwona – brak połączenia z NAS-em.
 - **Kto kupuje:** przy każdym produkcie z lewej są zawsze dwie małe ikonki: mężczyzna (On) i kobieta (Ona). Dotknij jednej, żeby wybrać osobę; dotknięcie drugiej zmienia osobę, a ponowne dotknięcie tej samej odznacza.
-- **Tylko moje / tylko żony:** dotknij **On** albo **Ona** nad listą. Widać wtedy tylko rzeczy tej osoby, a to, co dopiszesz, od razu jest dla niej. **Wszystko** pokazuje całą listę.
+- **Tylko moje / tylko żony:** dotknij ikonki **On** albo **Ona** na dole (obok widać, ile każde ma do kupienia). Widać wtedy tylko rzeczy tej osoby, a to, co dopiszesz, od razu jest dla niej. **Wszystko** pokazuje całą listę.
 - **Dla kogo jest nowa pozycja:** przycisk z ikonką osoby obok pola na dole. Każde dotknięcie zmienia osobę.
 - **Po zakupach:** na dole **Wyczyść kupione** → **Tak, usuń**.
 - **Wysłanie do sklepu / na WhatsApp:** ikona samolocika na dole → wybierz działy → **WhatsApp**, **Kopiuj tekst**, **PDF** albo **Obrazek** (otworzy menu udostępniania telefonu).

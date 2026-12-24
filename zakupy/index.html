@@ -299,21 +299,28 @@ body { background: var(--bg); font-size: 16.5px; letter-spacing: .005em; }
 body::before { background: var(--bg); }
 
 /* --- header --- */
-header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns: 1fr auto; align-items: end; }
-.hero-art { width: 66px; height: 50px; margin-bottom: 2px; }
+/* header in one row: small bag, date + title, big "to buy" number on the right */
+header.top.hero { background: none; padding: 14px 20px 0; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 12px; }
+.hero-art { width: 46px; height: 35px; }
+.hero .ttl { min-width: 0; }
 .hero .top-right { display: none; }
-/* compact summary: 11 do kupienia · 4 w koszyku · 27% gotowe */
-.stats { display: flex; gap: 18px; align-items: baseline; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--fg); font-variant-numeric: tabular-nums; }
-.stats div { display: flex; align-items: baseline; gap: 6px; }
-.stats b { font-family: var(--f-display); font-weight: 300; font-size: 1.65rem; line-height: 1; letter-spacing: -.01em; }
-.stats span { color: var(--muted); font-size: .86rem; }
-.stats div:last-child { margin-left: auto; }
-.today { font-weight: 400; color: var(--muted); font-size: .92rem; }
-.hero h1 { font-family: var(--f-display); font-weight: 500; font-size: 1.7rem; letter-spacing: -.005em; line-height: 1.1; margin-top: 2px; }
-.progress { height: 2px; border-radius: 0; background: var(--line); box-shadow: none; margin: 8px 0 0; }
+.today { display: flex; align-items: center; gap: 8px; font-weight: 400; color: var(--muted); font-size: .82rem; white-space: nowrap; overflow: hidden; }
+.live { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); }
+.live.on { background: var(--live); }
+.live.off { background: var(--danger); }
+.live.demo { background: var(--dairy); }
+.hero h1 { font-family: var(--f-display); font-weight: 500; font-size: 1.45rem; letter-spacing: -.005em; line-height: 1.15; margin-top: 1px; white-space: nowrap; }
+.stats { display: grid; justify-items: end; gap: 1px; font-variant-numeric: tabular-nums; }
+.stats .main { display: flex; align-items: baseline; gap: 5px; }
+.stats b { font-family: var(--f-display); font-weight: 300; font-size: 1.9rem; line-height: 1; letter-spacing: -.01em; }
+.stats span { color: var(--muted); font-size: .8rem; }
+.stats .sub2, .stats .sub2 span { font-size: .74rem; white-space: nowrap; }
+.progress { height: 2px; border-radius: 0; background: var(--line); box-shadow: none; margin: 10px 0 0; }
 .progress > div { background: var(--fg); border-radius: 0; }
-.status:not(.warn) { color: var(--muted); font-size: .84rem; margin-top: 7px; }
-.status:not(.warn)::before { background: var(--live); }
+/* short messages ("Zapisano…", "Brak połączenia…") show for a moment above the bottom bar */
+.dock .status { margin: 0; min-height: 0; font-size: .84rem; padding: 7px 10px; border-radius: var(--r); }
+.dock .status:not(.warn) { background: var(--bg); color: var(--fg); }
+.dock .status:not(.warn)::before { display: none; }
 .status.warn { background: #f8e6e1; border: 0; border-left: 3px solid var(--danger); border-radius: 0 var(--r) var(--r) 0; font-weight: 500; }
 .notice { background: var(--note); color: var(--note-ink); box-shadow: none; border-radius: var(--r); font-size: .93rem; padding: 10px 8px 10px 14px; }
 .notice .btn-add { background: var(--note-ink); }
@@ -394,26 +401,30 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
 .gate .chip { border-radius: var(--r); }
 .gate .chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: #fff; }
 
-/* view switch Karty / Lista: big segmented buttons (easy to hit), gear next to it */
-.viewbar { display: flex; gap: 8px; align-items: stretch; margin: 10px 0 0; }
-.seg { flex: 1; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 3px; box-shadow: none; }
-.seg button { border-radius: 4px; font-weight: 500; font-size: .95rem; padding: 9px 0; color: var(--muted); }
+/* bottom bar, row 1: view (icons), who buys (icon + count), settings */
+.ctrl { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+.ctrl::-webkit-scrollbar { display: none; }
+.seg { flex: none; display: flex; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 2px; box-shadow: none; }
+.seg button { flex: none; width: 30px; height: 30px; padding: 0; gap: 0; border-radius: 4px; color: var(--muted); }
+.seg button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.seg button svg { width: 17px; height: 17px; }
 .seg button[aria-pressed="true"] { background: var(--fg); color: #fff; }
-.btn-gear { margin: 0; width: 48px; height: auto; border-radius: 6px; box-shadow: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
-.btn-gear svg { width: 20px; height: 20px; }
+.btn-gear { flex: none; margin: 0 0 0 auto; width: 32px; height: 34px; border-radius: 6px; box-shadow: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.btn-gear svg { width: 18px; height: 18px; }
 .btn-gear[aria-expanded="true"] { background: var(--fg); color: #fff; border-color: var(--fg); }
 
 /* ---------- who buys what: person pictograms, filter, add-bar button ---------- */
 .p0 { --pc: #2f6c8f; --ps: #e1edf3; }
 .p1 { --pc: #b04f7a; --ps: #f6e3ec; }
 .p2 { --pc: #7d6414; --ps: #f3ecd8; }
-.whobar { display: flex; gap: 6px; margin: 10px 0 0; overflow-x: auto; scrollbar-width: none; }
+.whobar { display: flex; gap: 4px; margin: 0; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .whobar::-webkit-scrollbar { display: none; }
-.wchip { flex: none; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .92rem; padding: 5px 11px 5px 7px; min-height: 36px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--fg); cursor: pointer; }
-.wchip:first-child { padding-left: 11px; }
+.wchip { flex: none; display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: .8rem; padding: 3px 8px 3px 4px; height: 34px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--fg); cursor: pointer; }
+.wchip:first-child { padding: 3px 8px; }
+.wchip .nm { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .wchip .cnt { color: var(--muted); font-variant-numeric: tabular-nums; }
-.wchip .pic, .set .chip .pic { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--ps, #efede7); color: var(--pc, var(--muted)); flex: none; }
-.wchip .pic svg, .set .chip .pic svg { width: 15px; height: 15px; }
+.wchip .pic, .set .chip .pic { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--ps, #efede7); color: var(--pc, var(--muted)); flex: none; }
+.wchip .pic svg, .set .chip .pic svg { width: 14px; height: 14px; }
 .wchip[aria-pressed="true"] { background: var(--pc, var(--fg)); border-color: var(--pc, var(--fg)); color: #fff; }
 .wchip[aria-pressed="true"] .cnt { color: rgba(255, 255, 255, .75); }
 .wchip[aria-pressed="true"] .pic { background: #fff; }
@@ -441,6 +452,17 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
 .role[aria-pressed="true"] { background: var(--pc); border-color: var(--pc); color: #fff; }
 .role[aria-pressed="true"] .pic { background: #fff; }
 .role:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+/* bottom bar: lower rows so the list gets the room */
+.dock { gap: 6px; padding-top: 8px; }
+.dock .cats { padding: 0 1px 1px; }
+.dock .chip { padding: 4px 9px 4px 5px; font-size: .84rem; min-height: 34px; }
+.dock .chip svg { width: 17px; height: 17px; }
+.dock .row input { height: 46px; }
+.dock .btn-add { height: 46px; width: 50px; }
+.dock .btn-send, .dock .btn-buyer, .dock .btn-scan { height: 46px; width: 44px; }
+.dock .btn-buyer svg { width: 21px; height: 21px; }
+.groups { margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -448,31 +470,29 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
 
 <div class="wrap" id="main" hidden>
   <header class="top hero">
-    <div><div class="today" id="today"></div><h1>Lista zakupów</h1></div>
     <div class="hero-art" id="heroArt"></div>
+    <div class="ttl"><div class="today"><span id="today"></span><span class="live" id="live" role="img" aria-label="Łączę z listą…" title="Łączę z listą…"></span></div><h1>Lista zakupów</h1></div>
+    <div class="stats" id="stats">
+      <div class="main"><b id="sLeft">0</b><span>do kupienia</span></div>
+      <div class="sub2"><span id="sDone">0</span> w koszyku · <span id="sPct">0%</span></div>
+    </div>
     <div class="top-right">
       <span class="summary" id="summary"></span>
       <button class="btn-send" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/></svg><span>Wyślij</span></button>
     </div>
   </header>
-  <div class="stats" id="stats" aria-label="Podsumowanie">
-    <div><b id="sLeft">0</b><span>do kupienia</span></div>
-    <div><b id="sDone">0</b><span>w koszyku</span></div>
-    <div><b id="sPct">0%</b><span>gotowe</span></div>
-  </div>
   <div class="progress" aria-hidden="true"><div id="progress"></div></div>
-  <p class="status" id="status" role="status">Łączę z listą…</p>
+  <p class="status" id="status" role="status" hidden></p>
   <div class="notice" id="notice" hidden></div>
-  <div class="viewbar">
+  <div class="ctrl" id="ctrl">
   <div class="seg" id="viewSeg" role="group" aria-label="Widok listy">
-    <button type="button" data-v="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg>Karty</button>
-    <button type="button" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v5"/><path d="M3.8 14.2a1.4 1.4 0 0 1 2.4 1L4 18.2h2.5"/></svg>Lista</button>
-    <button type="button" data-v="people" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="8" r="3"/><path d="M3 19.5v-1a5.5 5.5 0 0 1 11 0v1"/><circle cx="16.5" cy="9" r="2.5"/><path d="M15.5 14.2a4.6 4.6 0 0 1 5.5 4.3v1"/></svg>Osoby</button>
+    <button type="button" data-v="cards" title="Karty – działy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg><span>Karty</span></button>
+    <button type="button" data-v="list" title="Lista z numerami"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v5"/><path d="M3.8 14.2a1.4 1.4 0 0 1 2.4 1L4 18.2h2.5"/></svg><span>Lista</span></button>
+    <button type="button" data-v="people" title="Osoby – kto co kupuje" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="8" r="3"/><path d="M3 19.5v-1a5.5 5.5 0 0 1 11 0v1"/><circle cx="16.5" cy="9" r="2.5"/><path d="M15.5 14.2a4.6 4.6 0 0 1 5.5 4.3v1"/></svg><span>Osoby</span></button>
   </div>
+  <div class="whobar" id="whoBar" role="group" aria-label="Pokaż rzeczy, które kupuje" hidden></div>
   <button class="btn-gear" id="setBtn" type="button" aria-label="Ustawienia" title="Ustawienia" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
-
-  <div class="whobar" id="whoBar" role="group" aria-label="Pokaż rzeczy, które kupuje" hidden></div>
 
   <form class="adder" id="adder" autocomplete="off">
     <div class="row">
@@ -589,8 +609,9 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
 
   (function layout() {
     const dock = $("dock"), form = $("adder"), row = form.querySelector(".row"), sb = $("shareBtn");
-    dock.append($("scanPanel"), $("sharePanel"), $("setPanel"), form);
+    dock.append($("status"), $("scanPanel"), $("sharePanel"), $("setPanel"), form);
     form.prepend($("catPicker"));
+    form.prepend($("ctrl"));
     sb.setAttribute("aria-label", "Wyślij listę"); sb.title = "Wyślij listę";
     row.prepend(sb);
     row.append($("scanBtn"), addBtn);
@@ -634,7 +655,15 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
     if (!n) { const e = document.createElement("div"); e.className = "empty-g"; e.textContent = who && buyersOn() ? who + " nie ma nic do kupienia." : "Lista jest pusta — dopisz coś na dole."; groups.appendChild(e); }
   }
 
-  function setStatus(msg, warn) { statusEl.textContent = msg; statusEl.classList.toggle("warn", !!warn); }
+  // short message above the bottom bar: information hides after a few seconds, warnings stay
+  let statusTimer = null;
+  function setStatus(msg, warn) {
+    statusEl.textContent = msg; statusEl.classList.toggle("warn", !!warn); statusEl.hidden = !msg;
+    clearTimeout(statusTimer);
+    if (msg && !warn) statusTimer = setTimeout(() => { if (statusEl.textContent === msg) statusEl.hidden = true; }, 5000);
+  }
+  // the dot next to the date: green = live, red = no connection
+  function setLive(state, label) { const l = $("live"); l.className = "live " + state; l.title = label; l.setAttribute("aria-label", label); }
 
   function makeChip(cat, pressed, extra) {
     const b = document.createElement("button");
@@ -688,7 +717,7 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
     for (const p of people()) {
       const b = btn("wchip p" + pIndex(p.name), "", () => setWho(who === p.name ? "" : p.name));
       const ic = el("span", "pic"); ic.innerHTML = personIcon(p.name);
-      b.append(ic, el("span", null, p.name), el("span", "cnt", String(cnt(p.name))));
+      b.append(ic, el("span", "nm", p.name), el("span", "cnt", String(cnt(p.name))));
       b.setAttribute("aria-pressed", who === p.name ? "true" : "false");
       b.title = "Pokaż tylko to, co kupuje " + p.name;
       bar.appendChild(b);
@@ -963,12 +992,16 @@ header.top.hero { background: none; padding: 16px 20px 0; grid-template-columns:
     if (v) flush();
   }
   function showConn() {
-    if (DEMO) return setStatus("Pokaz: lista zapisuje się tylko w tej przeglądarce. Wspólna lista działa na NAS-ie.");
+    if (DEMO) { setLive("demo", "Pokaz: lista tylko w tej przeglądarce"); return setStatus("Pokaz: lista zapisuje się tylko w tej przeglądarce. Wspólna lista działa na NAS-ie."); }
     if (online === false) {
       const n = outbox.length;
+      setLive("off", "Brak połączenia z NAS-em");
       return setStatus("Brak połączenia z NAS-em." + (n ? ` Zmiany (${n}) wyślą się same, gdy wróci zasięg.` : " Widzisz ostatnią wersję listy."), true);
     }
-    if (online) setStatus("Na żywo — zmiany widzicie oboje od razu.");
+    if (online) {
+      setLive("on", "Na żywo — zmiany widzicie oboje od razu");
+      if (statusEl.classList.contains("warn") && /^Brak połączenia/.test(statusEl.textContent)) setStatus("");
+    }
   }
 
   /* ---------- live updates: Server-Sent Events, or asking every few seconds ---------- */
