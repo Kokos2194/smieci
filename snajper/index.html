@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<title>Snajper na strzelnicy</title>
+<meta name="claude:search" content="Gra zręcznościowa po polsku: górska strzelnica o zachodzie słońca i luneta snajperska. Gracz celuje palcem lub myszą, wstrzymuje oddech, bierze poprawkę na wiatr i opad pocisku i trafia w tarcze, gongi i puszki na kolejnych poziomach. Sniper, shooting range, target game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff3df;--deep:#12303a;--hot:#ff6a3d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:500 18px/1.4 "Saira Condensed","Arial Narrow",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none}
+button{font:700 20px/1 "Saira Condensed","Arial Narrow",sans-serif;color:var(--ink);background:#12303ae0;border:2px solid #fff3df66;border-radius:12px;min-height:48px;padding:0 18px;touch-action:none;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#hud div{background:#12303ad9;border-radius:9px;padding:3px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#hud b{font-weight:800;font-size:21px}
+#range{position:fixed;right:12px;top:calc(8px + env(safe-area-inset-top,0px));background:#12303ad9;border-radius:9px;padding:4px 14px;pointer-events:none;white-space:nowrap;font-size:17px}
+#pad{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#pad button{pointer-events:auto;width:108px;height:108px;border-radius:50%;padding:0}
+#fire{background:var(--hot)!important;color:#2a0d04;border-color:#ffd2b8;font-size:25px}
+#fire:active,#breath:active{transform:scale(.95)}
+#breath{background:conic-gradient(#3f93a0 calc(var(--b,1)*360deg),#12303a 0)}
+#breath span{display:grid;place-content:center;width:88px;height:88px;margin:auto;border-radius:50%;background:var(--deep)}
+#panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#0b222a80;overflow:auto;touch-action:auto}
+#panel section{width:min(440px,100%);background:#12303af5;border-radius:20px;padding:24px;box-shadow:0 14px 0 #0b222a}
+h1{font-weight:800;font-size:46px;line-height:1.05;margin:0 0 10px}
+p,ul{margin:0 0 16px}ul{padding-left:20px}li{margin-bottom:5px}
+#go{width:100%;min-height:58px;background:var(--hot);color:#2a0d04;border:0;font-size:25px}
+#snd{width:100%;margin-top:10px}
+@media(max-width:820px){#range{right:auto;left:50%;transform:translateX(-50%);top:calc(92px + env(safe-area-inset-top,0px))}}
+@media(min-width:520px) and (max-width:820px){#range{top:calc(50px + env(safe-area-inset-top,0px))}}
+[hidden]{display:none!important}
+@media(max-height:480px){#pad button{width:84px;height:84px}#breath span{width:68px;height:68px;font-size:17px}h1{font-size:34px}}
+</style></head><body>
+<canvas id="c" aria-label="Strzelnica widziana przez lunetę"></canvas>
+<div id="hud" hidden><div>Poziom <b id="hl"></b></div><div>Punkty <b id="hs"></b></div><div>Naboje <b id="ha"></b></div><div>Czas <b id="ht"></b></div><div>Wiatr <b id="hw"></b></div></div>
+<div id="range" hidden></div>
+<div id="pad" hidden><button id="breath"><span>Wstrzymaj<br>oddech</span></button><button id="fire">Strzał</button></div>
+<div id="panel"><section><h1 id="pt">Snajper</h1><div id="pb"><p>Zestrzel wszystkie cele, zanim skończą się naboje lub czas.</p>
+<ul><li><b>Telefon:</b> przesuwaj palcem, żeby celować. Lewy przycisk wstrzymuje oddech, prawy strzela.</li><li><b>Komputer:</b> celuj myszą, klik strzela, Shift wstrzymuje oddech. Działają też strzałki i spacja.</li><li><b>Daleki cel:</b> pocisk opada, więc celuj wyżej. Wiatr go znosi, więc celuj pod wiatr. Liczbę kresek podaje dalmierz.</li></ul></div>
+<button id="go">Graj</button><button id="snd">Dźwięk: włączony</button></section></div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+const WW=1000,WH=600,ZOOM=5,TICK=2,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pl=(v,n=1)=>v.toFixed(n).replace('.',',');
+const ground=d=>300+26000/d;                 // wysokość gruntu w danej odległości
+const drop=d=>(d-100)/100*1.6;               // opad pocisku (jednostki świata)
+const drift=(d,w)=>w*d/400;                  // znoszenie przez wiatr
+let W=0,H=0,s=1,cam={x:0,y:0},scopeR=100;
+let state='menu',level=1,score=0,ammo=0,time=0,wind=0,targets=[],shots=[],fx=[],breath=1,holding=false,winded=false,reload=0,kick=0,T=0,sound=true,ac=null,endIn=0;
+let aim={x:500,y:400},pt={x:500,y:400};const keys={};
+let best=0;try{best=+localStorage.getItem('snajper-best')||0}catch{}
+
+function size(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;s=Math.max(W/WW,H/WH);scopeR=Math.min(W*.45,H*.33)}
+addEventListener('resize',size);size();
+
+/* ---------- dźwięk ---------- */
+function noise(len,freq,vol){if(!sound||!ac)return;const n=ac.sampleRate*len,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3;const a=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();a.buffer=b;f.type='lowpass';f.frequency.value=freq;v.gain.value=vol;a.connect(f).connect(v).connect(ac.destination);a.start()}
+function ping(freq,len,vol){if(!sound||!ac)return;const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=freq;v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(v).connect(ac.destination);o.start();o.stop(t+len)}
+
+/* ---------- poziomy ---------- */
+function startLevel(n){
+  level=n;const count=Math.min(3+Math.floor(n/2),7),far=Math.min(100+n*75,500),slot=780/count;
+  wind=n<3?0:Math.round(rnd(1,Math.min(1+n*.6,7))*2)/2*(Math.random()<.5?-1:1);
+  targets=Array.from({length:count},(_,i)=>{
+    let d=Math.round(rnd(100,far)/50)*50;const q=Math.random();
+    let kind=n>=4&&q<.35?'gong':n>=2&&q>.72?'can':'board';
+    if(kind==='can')d=Math.min(d,300);
+    const k=100/d,x=110+slot*(i+.5)+rnd(-.12,.12)*slot;
+    return{kind,d,k,x0:x,x,y:ground(d)-(kind==='can'?62:kind==='gong'?56:66)*k,r:(kind==='can'?13:kind==='gong'?25:32)*k,amp:kind==='gong'?Math.min(55*k,slot*.3):0,sp:rnd(.6,1+n*.05),ph:rnd(0,6),hit:0,hole:null}
+  }).sort((a,b)=>b.d-a.d);
+  ammo=count+Math.max(2,4-Math.floor(n/4));time=60;shots=[];fx=[];breath=1;winded=false;holding=false;reload=0;endIn=0;
+  aim={x:500,y:400};state='play';$('panel').hidden=true;for(const i of['hud','range','pad'])$(i).hidden=false;
+}
+function panel(title,html,btn){for(const i of['hud','range','pad'])$(i).hidden=true;$('pt').textContent=title;$('pb').innerHTML=html;$('go').textContent=btn;$('panel').hidden=false}
+function finish(win){
+  if(win){const b=ammo*50+Math.ceil(time)*5;score+=b;state='next';
+    const news={1:'Pojawią się puszki: małe, ale warte dwa razy więcej.',2:'Zacznie wiać. Patrz na rękaw i na dalmierz.',3:'Część celów zacznie się ruszać. Strzelaj przed nie.'}[level]||'Będzie dalej i mocniej powieje.';
+    panel('Poziom '+level+' zaliczony',`<p>Premia za naboje i czas: <b>${b}</b><br>Razem: <b>${score}</b> pkt</p><p>${news}</p>`,'Poziom '+(level+1))}
+  else{state='over';const rec=score>best;if(rec){best=score;try{localStorage.setItem('snajper-best',best)}catch{}}
+    const left=targets.filter(t=>!t.hit).length;
+    panel(rec?'Nowy rekord':'Koniec gry',`<p>${time<=0?'Skończył się czas':'Skończyły się naboje'}. Celów do trafienia: ${left}.</p><p>Poziom <b>${level}</b>, punkty <b>${score}</b>, rekord <b>${best}</b></p>`,'Zagraj jeszcze raz')}
+}
+$('go').onclick=()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
+  if(state==='next')startLevel(level+1);else{score=0;startLevel(1)}};
+$('snd').onclick=e=>{sound=!sound;e.target.textContent='Dźwięk: '+(sound?'włączony':'wyłączony')};
+
+/* ---------- strzał ---------- */
+function shoot(){
+  if(state!=='play'||reload>0||ammo<1)return;
+  ammo--;reload=.9;kick=1;noise(.7,1500,.7);
+  const t=targetAt(pt.x,pt.y),d=t?t.d:clamp(26000/Math.max(pt.y-300,52),100,500);
+  shots.push({x:pt.x+drift(d,wind),y:pt.y+drop(d),d,t:d/800});
+}
+// cel, na który patrzy luneta: z zapasem na poprawki
+function targetAt(x,y){let b=null,m=1e9;for(const t of targets)if(!t.hit){const q=Math.hypot(t.x-x,t.y-y);if(q<t.r*1.5+14&&q/t.r<m){m=q/t.r;b=t}}return b}
+function land(b){
+  const t=targets.filter(t=>!t.hit&&Math.hypot(t.x-b.x,t.y-b.y)<=t.r).sort((a,c)=>a.d-c.d)[0];
+  if(!t){fx.push({x:b.x,y:b.y,t:0,txt:'Pudło',k:100/b.d});noise(.15,500,.2);return}
+  const q=Math.hypot(t.x-b.x,t.y-b.y)/t.r,ring=10-Math.min(4,Math.floor(q*5))*2;
+  const p=Math.round(ring*10*(1+(t.d-100)/200)*(t.kind==='board'?1:2)/5)*5;
+  score+=p;t.hit=.001;t.hole={x:b.x-t.x,y:b.y-t.y};
+  fx.push({x:t.x,y:t.y-t.r,t:0,txt:(ring===10?'Środek! +':'+')+p,k:t.k,good:1});
+  t.kind==='board'?noise(.12,2500,.4):ping(t.kind==='gong'?620:1300,t.kind==='gong'?1.2:.3,.3);
+}
+
+/* ---------- sterowanie ---------- */
+let drag=null;
+cv.onpointerdown=e=>{e.preventDefault();if(e.pointerType==='mouse'){if(e.button===0)shoot();else holding=true;return}if(!drag){drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)}};
+cv.onpointermove=e=>{
+  if(e.pointerType==='mouse'){aim.x=clamp(e.clientX/W*WW,20,980);aim.y=clamp(200+e.clientY/H*390,200,590);return}
+  if(drag?.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y,gain=(.22+Math.min(.9,Math.hypot(dx,dy)*.06))/s; // wolny ruch = precyzja
+  aim.x=clamp(aim.x+dx*gain,20,980);aim.y=clamp(aim.y+dy*gain,200,590);drag.x=e.clientX;drag.y=e.clientY};
+cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerType==='mouse'&&e.button===2)holding=false;if(drag?.id===e.pointerId)drag=null};
+addEventListener('contextmenu',e=>e.preventDefault());
+$('fire').onpointerdown=e=>{e.preventDefault();shoot()};
+$('breath').onpointerdown=e=>{e.preventDefault();holding=true;$('breath').setPointerCapture(e.pointerId)};
+$('breath').onpointerup=$('breath').onpointercancel=()=>holding=false;
+addEventListener('keydown',e=>{if(state!=='play')return;keys[e.key]=1;if(e.key==='Shift')holding=true;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)shoot()}if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>{delete keys[e.key];if(e.key==='Shift')holding=false});
+addEventListener('blur',()=>{holding=false;drag=null;for(const k in keys)delete keys[k]});
+
+/* ---------- krajobraz ---------- */
+let seed=7;const sr=()=>(seed=seed*16807%2147483647)/2147483647;
+const ridge=(y,h,n)=>{const p=new Path2D();p.moveTo(-50,620);p.lineTo(-50,y);let px=-50,py=y;for(let i=1;i<=n;i++){const x=-50+1100*i/n,yy=y-(i%2?h*(.5+sr()*.5):h*sr()*.3);p.quadraticCurveTo((px+x)/2,(py+yy)/2-h*.12,x,yy);px=x;py=yy}p.lineTo(1050,620);return p};
+const far=ridge(262,130,9),mid=ridge(285,75,13),near=ridge(303,26,17);
+const trees=Array.from({length:74},(_,i)=>{const side=i%2?sr()*.06:1-sr()*.06,back=i>40;return{x:back?sr()*1000:side*1000,d:back?rndS(620,900):rndS(130,480)}}).sort((a,b)=>b.d-a.d);
+function rndS(a,b){return a+sr()*(b-a)}
+const tufts=Array.from({length:130},()=>({x:sr()*1000,y:318+sr()*sr()*280}));
+const sky=g.createLinearGradient(0,0,0,310);sky.addColorStop(0,'#1f6476');sky.addColorStop(.55,'#e79a72');sky.addColorStop(1,'#ffd9a0');
+const grass=g.createLinearGradient(0,300,0,600);grass.addColorStop(0,'#c39a55');grass.addColorStop(1,'#4f6b3a');
+function tri(x,y,w,h,c){g.fillStyle=c;g.beginPath();g.moveTo(x-w,y);g.lineTo(x,y-h);g.lineTo(x+w,y);g.fill()}
+function scene(){
+  g.fillStyle=sky;g.fillRect(-60,-60,1120,400);
+  g.fillStyle='#fff0c9';g.beginPath();g.arc(690,165,34,0,7);g.fill();
+  g.fillStyle='#ffe9b72e';g.beginPath();g.arc(690,165,70,0,7);g.fill();
+  g.fillStyle='#b87b74';g.fill(far);g.fillStyle='#7a5f6e';g.fill(mid);g.fillStyle='#3f5257';g.fill(near);
+  g.fillStyle=grass;g.fillRect(-60,300,1120,360);
+  g.fillStyle='#e0bd7a59';g.beginPath();g.moveTo(470,300);g.lineTo(530,300);g.lineTo(760,620);g.lineTo(240,620);g.fill();
+  g.fillStyle='#38502f80';for(const t of tufts){const k=(t.y-300)/60;g.fillRect(t.x,t.y,3*k,.5*k)}
+  // rzeczy stojące, od najdalszych
+  const all=[...trees.map(t=>({...t,tree:1})),...[100,200,300,400,500].map(d=>({d:d+1,x:500+(d%200?-1:1)*(24000/d+22),sign:d})),{d:240,x:885,sock:1},...targets.map(t=>({d:t.d,t}))].sort((a,b)=>b.d-a.d);
+  for(const o of all){const k=100/o.d,y=ground(o.d);
+    if(o.tree){const h=190*k;g.fillStyle='#1b2c2a55';g.beginPath();g.ellipse(o.x-h*.25,y,h*.4,h*.04,0,0,7);g.fill();
+      for(let i=0;i<3;i++){const yy=y-h*(.08+i*.26),w=h*(.25-i*.06),c=h*.42;tri(o.x,yy,w,c,'#1f4440');g.fillStyle='#4f6f4b';g.beginPath();g.moveTo(o.x,yy-c);g.lineTo(o.x+w,yy);g.lineTo(o.x+w*.35,yy);g.fill()}}
+    else if(o.sign){g.fillStyle='#4a2f22';g.fillRect(o.x-2*k,y-34*k,4*k,34*k);g.fillStyle='#fff3df';g.fillRect(o.x-19*k,y-48*k,38*k,20*k);g.fillStyle='#12303a';g.font=`800 ${17*k}px "Saira Condensed","Arial Narrow",sans-serif`;g.textAlign='center';g.fillText(o.sign,o.x,y-32*k)}
+    else if(o.sock){const top=y-150*k,dir=wind<0?-1:1,a=clamp(Math.abs(wind)/6,0,1)*1.35+(calm?0:Math.sin(T*5)*.05);
+      g.fillStyle='#e8dcc6';g.fillRect(o.x-2*k,top,4*k,150*k);g.save();g.translate(o.x,top+7*k);g.scale(dir,1);g.rotate(Math.PI/2-a);
+      for(let i=0;i<5;i++){g.fillStyle=i%2?'#fff3df':'#ff6a3d';const w=9-i,w2=8-i;g.beginPath();g.moveTo(i*13*k,-w*k);g.lineTo((i+1)*13*k,-w2*k);g.lineTo((i+1)*13*k,w2*k);g.lineTo(i*13*k,w*k);g.fill()}g.restore()}
+    else target(o.t,y)}
+  for(const b of shots){const q=1-b.t/(b.d/800);g.fillStyle='#fff7d6';g.beginPath();g.arc(b.x+(1-q)*2,b.y,1.6*(1-q)+.4,0,7);g.fill()}
+  for(const f of fx)if(!f.good){g.fillStyle=`rgba(236,205,150,${.8*(1-f.t/1.2)})`;for(let i=0;i<5;i++){g.beginPath();g.arc(f.x+(i-2)*4*f.k*(.4+f.t),f.y-f.t*(16+i%3*8)*f.k,(3+f.t*7)*f.k,0,7);g.fill()}}
+}
+function target(t,gy){
+  const{k,x,y,r}=t,fall=Math.min(1,t.hit*3);
+  g.fillStyle='#1b2c2a66';g.beginPath();g.ellipse(x-10*k,gy,30*k,4*k,0,0,7);g.fill();
+  if(t.kind==='gong'){g.fillStyle='#4a2f22';const a=t.amp+r+5*k;g.fillRect(t.x0-a,gy-98*k,4*k,98*k);g.fillRect(t.x0+a-4*k,gy-98*k,4*k,98*k);g.fillRect(t.x0-a,gy-100*k,a*2,5*k);
+    g.save();g.translate(x,gy-97*k);g.rotate(t.hit?Math.sin(t.hit*14)*Math.exp(-t.hit*2)*.8:0);g.translate(0,y-gy+97*k);
+    g.fillStyle='#2c3f45';g.fillRect(-12*k,-41*k,2*k,30*k);g.fillRect(10*k,-41*k,2*k,30*k);
+    disc(r,[t.hit?'#58696c':'#d7dfdc',t.hit?'#4c5b5e':'#ff6a3d']);hole(t);g.restore();return}
+  g.fillStyle='#4a2f22';
+  if(t.kind==='can'){g.fillRect(x-7*k,gy-49*k,14*k,49*k);g.fillStyle='#7b5237';g.fillRect(x+2*k,gy-49*k,5*k,49*k);
+    const u=t.hit;if(u>1.2)return;g.save();g.translate(x+u*50*k,y-(u*110-u*u*150)*k);g.rotate(u*13);
+    g.fillStyle='#c63f2b';g.fillRect(-9*k,-13*k,18*k,26*k);g.fillStyle='#fff3df';g.fillRect(-9*k,-4*k,18*k,8*k);g.fillStyle='#ffffff55';g.fillRect(3*k,-13*k,3*k,26*k);g.fillStyle='#cfd8d6';g.fillRect(-9*k,-13*k,18*k,2.5*k);g.fillRect(-9*k,10.5*k,18*k,2.5*k);hole(t);g.restore();return}
+  g.save();g.translate(x,gy);g.scale(1,1-fall*.86);g.translate(0,y-gy);
+  g.fillRect(-18*k,0,4*k,66*k);g.fillRect(14*k,0,4*k,66*k);
+  g.fillStyle='#d9b98a';g.fillRect(-35*k,-35*k,70*k,70*k);g.fillStyle='#b18e60';g.fillRect(-35*k,31*k,70*k,4*k);
+  disc(r,['#fff8ea','#12303a','#fff8ea','#12303a','#ff3d1f']);hole(t);g.restore();
+}
+function disc(r,c){c.forEach((q,i)=>{g.fillStyle=q;g.beginPath();g.arc(0,0,r*(1-i/c.length),0,7);g.fill()})}
+function hole(t){if(!t.hole)return;g.fillStyle='#000';g.beginPath();g.arc(t.hole.x,t.hole.y,Math.max(.6,1.8*t.k),0,7);g.fill()}
+
+/* ---------- pętla ---------- */
+function update(dt){
+  T+=dt;for(const t of targets){t.x=t.x0+Math.sin(T*t.sp+t.ph)*t.amp*(t.hit?0:1)+(t.hit&&t.amp?t.xh-t.x0:0);if(t.hit)t.hit+=dt;else t.xh=t.x}
+  for(const f of fx)f.t+=dt;fx=fx.filter(f=>f.t<1.2);kick=Math.max(0,kick-dt*3);
+  if(state!=='play'){pt={...aim};return}
+  const v=(holding?12:60)*dt;if(keys.ArrowLeft)aim.x-=v;if(keys.ArrowRight)aim.x+=v;if(keys.ArrowUp)aim.y-=v;if(keys.ArrowDown)aim.y+=v;
+  aim.x=clamp(aim.x,20,980);aim.y=clamp(aim.y,200,590);
+  const hold=holding&&!winded;breath=clamp(breath+(hold?-dt/4:dt/5),0,1);if(breath===0)winded=true;if(winded&&breath>.35)winded=false;
+  const a=hold?.25:winded?5:2.6;swayA+=(a-swayA)*Math.min(1,dt*6);
+  pt={x:aim.x+(Math.sin(T*1.1)+Math.sin(T*2.3+1)*.4)*swayA,y:aim.y+(Math.sin(T*1.7+2)+Math.sin(T*.8)*.5)*swayA-kick*kick*14};
+  reload=Math.max(0,reload-dt);
+  for(const b of shots){b.t-=dt;if(b.t<=0)land(b)}shots=shots.filter(b=>b.t>0);
+  if(endIn){endIn-=dt;if(endIn<=0)finish(targets.every(t=>t.hit))}
+  else{time=Math.max(0,time-dt);if(targets.every(t=>t.hit)||(!shots.length&&(ammo<1||time<=0)))endIn=1.1}
+}
+let swayA=2.6;
+function draw(){
+  const r=cv.width/W,vw=W/s,vh=H/s;cam.x=clamp(pt.x-vw/2,0,WW-vw);cam.y=clamp(pt.y-vh*.48,0,WH-vh);
+  const base=()=>g.setTransform(r*s,0,0,r*s,-cam.x*r*s,-cam.y*r*s);
+  base();scene();
+  if(state==='play'){
+    const cx=(pt.x-cam.x)*s,cy=(pt.y-cam.y)*s,z=s*ZOOM,R=scopeR;
+    g.setTransform(r,0,0,r,0,0);g.fillStyle='#0b222a66';g.fillRect(0,0,W,H);
+    g.save();g.beginPath();g.arc(cx,cy,R,0,7);g.clip();
+    g.setTransform(r*z,0,0,r*z,(cx-pt.x*z)*r,(cy-pt.y*z)*r);scene();
+    g.setTransform(r,0,0,r,0,0);
+    const v=g.createRadialGradient(cx,cy,R*.72,cx,cy,R);v.addColorStop(0,'#0000');v.addColorStop(1,'#000c');g.fillStyle=v;g.fillRect(cx-R,cy-R,R*2,R*2);
+    g.fillStyle='#0a1114';g.fillRect(cx-R,cy-.75,R-5,1.5);g.fillRect(cx+5,cy-.75,R-5,1.5);g.fillRect(cx-.75,cy-R,1.5,R-5);g.fillRect(cx-.75,cy+5,1.5,R-5);
+    for(let i=1;i*TICK*z<R*.9;i++){const q=i*TICK*z,l=i%5?5:10;g.fillRect(cx+q-.75,cy-l,1.5,l*2);g.fillRect(cx-q-.75,cy-l,1.5,l*2);g.fillRect(cx-l,cy+q-.75,l*2,1.5);g.fillRect(cx-l,cy-q-.75,l*2,1.5)}
+    g.fillStyle='#ff2d12';g.beginPath();g.arc(cx,cy,2.2,0,7);g.fill();g.restore();
+    g.lineWidth=12;g.strokeStyle='#0a1114';g.beginPath();g.arc(cx,cy,R+5,0,7);g.stroke();g.lineWidth=2;g.strokeStyle='#5d7279';g.beginPath();g.arc(cx,cy,R+9,3.4,5.2);g.stroke();
+    if(reload>0){g.lineWidth=5;g.strokeStyle='#ff6a3d';g.beginPath();g.arc(cx,cy,R+5,-1.57,-1.57+6.283*(1-reload/.9));g.stroke()}
+    g.textAlign='center';for(const f of fx){const x=clamp(cx+(f.x-pt.x)*z,60,W-60),y=clamp(cy+(f.y-pt.y)*z-14-f.t*30,100,H-190);g.font='800 30px "Saira Condensed","Arial Narrow",sans-serif';g.lineWidth=6;g.lineJoin='round';g.strokeStyle='#12303a';g.strokeText(f.txt,x,y);g.fillStyle=f.good?'#ffe08a':'#fff3df';g.fillText(f.txt,x,y)}
+    hud();
+  }
+}
+const set=(i,v)=>{if($(i).textContent!==v)$(i).textContent=v};
+function hud(){
+  set('hl',''+level);set('hs',''+score);set('ha',''+ammo);set('ht',Math.ceil(time)+' s');
+  set('hw',wind?(wind<0?'← ':'→ ')+pl(Math.abs(wind))+' m/s':'brak');
+  const t=targetAt(pt.x,pt.y);
+  if(!t)set('range','Dalmierz: naprowadź na cel');
+  else{const u=drop(t.d)/TICK,w=drift(t.d,wind)/TICK;set('range',`${t.d} m · `+(u<.05&&Math.abs(w)<.05?'celuj w środek':[u>=.05?`wyżej o ${pl(u)}`:'',Math.abs(w)>=.05?`w ${w>0?'lewo':'prawo'} o ${pl(Math.abs(w))}`:''].filter(Boolean).join(', ')+' kreski'))}
+  $('breath').style.setProperty('--b',breath.toFixed(2));
+}
+let last=0;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;update(dt);draw();requestAnimationFrame(loop)}
+function boot(d){if(d?.level){score=d.score|0;startLevel(d.level)}requestAnimationFrame(loop)}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>state==='play'?{level,score}:state==='next'?{level:level+1,score}:{});
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
