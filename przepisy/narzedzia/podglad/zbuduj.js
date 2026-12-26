@@ -4,7 +4,7 @@ const fs = require("fs"), path = require("path");
 const src = path.join(__dirname, "..", ".."), out = process.argv[2];
 if (!out) throw new Error("Podaj folder docelowy.");
 fs.mkdirSync(path.join(out, "vendor"), { recursive: true });
-for (const f of ["app.js", "ilosci.js", "produkty.js", "obrazki.js", "icon-192.png", "vendor/jost-latin.woff2", "vendor/jost-latin-ext.woff2", "vendor/fonts-OFL-LICENSE.txt", "vendor/fluent-emoji-LICENSE.txt"]) fs.copyFileSync(path.join(src, f), path.join(out, f));
+for (const f of ["app.js", "ilosci.js", "produkty.js", "obrazki.js", "tlo.svg", "icon-192.png", "vendor/jost-latin.woff2", "vendor/jost-latin-ext.woff2", "vendor/fonts-OFL-LICENSE.txt", "vendor/fluent-emoji-LICENSE.txt"]) fs.copyFileSync(path.join(src, f), path.join(out, f));
 // reading rules have one source: api.php
 const m = fs.readFileSync(path.join(src, "api.php"), "utf8").match(/\$rules = implode\("\\n", \[\n([\s\S]*?)\n    \]\);/);
 const rules = [...m[1].matchAll(/^\s*'(.*)',$/gm)].map(x => x[1].replace(/\\'/g, "'"));

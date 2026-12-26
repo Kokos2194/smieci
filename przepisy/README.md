@@ -26,6 +26,7 @@ Na GitHub Pages (https://kokos2194.github.io/smieci/przepisy/) działa **pokaz**
 
 - `index.html`, `app.js`: wygląd i działanie aplikacji.
 - `produkty.js`: ze składnika robi nazwę do kupienia bez ilości („3 szklanki mąki pszennej” → „mąka pszenna”). Słownik produktów jest na początku pliku.
+- `tlo.svg`: wzór tła, rysowany skryptem `narzedzia/tlo.js`.
 - `obrazki.js`: rysunki potraw (Fluent Emoji, MIT) i dobieranie ich do nazwy przepisu.
 - `ilosci.js`: przeliczanie ilości, wyszukiwanie temperatury i czasu pieczenia, podział dopisanej pozycji na ilość i nazwę. Test: `node przepisy/narzedzia/test-ilosci.js`.
 - `api.php`: serwer (SQLite, zdjęcia, linki, kolejka odczytu przez Claude), bez zewnętrznych bibliotek.

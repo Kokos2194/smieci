@@ -28,6 +28,9 @@
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16.5px/1.45 var(--f); -webkit-tap-highlight-color: transparent; }
+/* kitchen drawings behind everything (narzedzia/tlo.js); a fixed layer, because iPhones ignore background-attachment: fixed */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url(tlo.svg) center top / 300px; opacity: .22; pointer-events: none; }
+@media print { body::before { display: none; } }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: .45; cursor: default; }
@@ -197,6 +200,10 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--f
 .steps li { position: relative; padding: 9px 0 9px 36px; overflow-wrap: anywhere; }
 .steps li:not(.h)::before { counter-increment: s; content: counter(s); position: absolute; left: 0; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--soft); color: var(--c); font-size: .85rem; font-weight: 600; display: grid; place-items: center; }
 .steps li.h { padding-left: 0; }
+/* what is read while cooking lies on white cards, not on the drawings */
+.wrap .ing, .wrap .steps, .wrap .r-note { margin-top: 10px; padding: 4px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.wrap .ing { padding-right: 6px; } .wrap .r-note { padding: 11px 14px; }
+.ing li:last-child { border-bottom: 0; }
 mark { background: #ffe08a; color: #4d3800; border-radius: 3px; padding: 0 5px; font-weight: 600; }
 .r-note { white-space: pre-line; overflow-wrap: anywhere; }
 .src { color: var(--link); overflow-wrap: anywhere; }
