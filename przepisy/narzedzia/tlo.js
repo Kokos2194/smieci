@@ -21,11 +21,11 @@ const M = {
   papryka: '<path d="M24 14c-5-4-15-2-14 9 1 10 5 19 9 19 2 0 3-2 5-2s3 2 5 2c4 0 8-9 9-19 1-11-9-13-14-9zM24 14c0-4 1-6 4-9M24 15c-3 6-3 14 0 20"/>'
 };
 const ORDER = ["garnek", "listek", "babeczka", "cytryna", "trzepaczka", "jablko", "sztucce", "grzyb", "filizanka", "marchew", "jajko", "walek", "wisnie", "chleb", "lyzka", "papryka"];
-const TURN = [-8, 14, 6, 0, 24, -10, -16, 8, 5, 0, 18, -28, -6, -9, 10, 12], W = 384, CELL = 96, K = .92;
+const TURN = [-8, 14, 6, 0, 24, -10, -16, 8, 5, 0, 18, -28, -6, -9, 10, 12], W = 384, CELL = 96, K = .92, INK = ["#b8694a", "#6f8fa3", "#c99a3c", "#7d9471"];
 let out = "";
 ORDER.forEach((name, i) => {
   const row = i >> 2, y = row * CELL + CELL / 2, x = (i % 4) * CELL + (row % 2 ? 0 : CELL / 2);
   // what sticks out on the left comes back on the right, so the tiles join without a seam
-  for (const dx of x < CELL / 2 ? [0, W] : [0]) out += `<g transform="translate(${x + dx} ${y}) rotate(${TURN[i]}) scale(${K}) translate(-24 -24)">${M[name]}</g>\n`;
+  for (const dx of x < CELL / 2 ? [0, W] : [0]) out += `<g stroke="${INK[(i + (i >> 2)) % 4]}" transform="translate(${x + dx} ${y}) rotate(${TURN[i]}) scale(${K}) translate(-24 -24)">${M[name]}</g>\n`;
 });
-fs.writeFileSync(path.join(__dirname, "..", "tlo.svg"), `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}" fill="none" stroke="#a9825a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">\n${out}</svg>\n`);
+fs.writeFileSync(path.join(__dirname, "..", "tlo.svg"), `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">\n${out}</svg>\n`);

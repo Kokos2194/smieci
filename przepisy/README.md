@@ -32,7 +32,7 @@ Na GitHub Pages (https://kokos2194.github.io/smieci/przepisy/) działa **pokaz**
 - `api.php`: serwer (SQLite, zdjęcia, linki, kolejka odczytu przez Claude), bez zewnętrznych bibliotek.
 - `sw.js`, `manifest.webmanifest`, ikony: instalacja na telefonie i czytanie bez zasięgu.
 - `narzedzia/podglad/`: podgląd aplikacji na claude.ai przed wgraniem na NAS (`node przepisy/narzedzia/podglad/zbuduj.js FOLDER`). Na NAS-ie niepotrzebny.
-- `vendor/`: czcionka Jost i licencja obrazków.
+- `vendor/`: czcionka Figtree i licencja obrazków.
 
 Na NAS-ie powstają `config.local.php` i `data-…/` (baza `przepisy.sqlite`, `photos`, `backup`). Nie trafiają do repozytorium.
 

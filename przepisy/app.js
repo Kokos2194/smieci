@@ -320,7 +320,7 @@
     const box = (key, t, list, art) => {
       const open = tile === key && list.length > 0, id = "k-" + key;
       const flip = () => { tile = open ? "" : key; render(); if (!open) document.getElementById(id).scrollIntoView({ block: "nearest" }); };
-      return el("section", { className: "tile" + (open ? " open" : "") },
+      return el("section", { className: `tile k-${key}${open ? " open" : ""}` },
         el("h2", {}, el("button", { type: "button", id, "aria-expanded": String(open), disabled: !list.length, onclick: flip }, el("span", {}, t), el("span", { className: "pc", html: Obrazki.svg(art) }))),
         open ? el("ul", { className: "cards" }, list.map(r => el("li", {}, card(r))))
           : list.length ? el("ul", { className: "two" }, list.slice(0, 2).map(r => el("li", {}, el("button", { type: "button", onclick: () => go("#r/" + r.id) }, el("span", {}, r.title.replace(/ ?\[\?\]/g, "")))))) : el("p", { className: "hint" }, "Jeszcze nic tu nie ma"),
@@ -770,7 +770,7 @@
     };
     const n = r ? doubts(r) : 0;
     return el("form", { className: "wrap", onsubmit: submit, noValidate: true },
-      el("div", { className: "top" }, iconBtn("back", "Wróć bez zapisywania", back), el("h1", { style: "font-weight:500;font-size:1.35rem" }, r ? "Popraw przepis" : "Nowy przepis")),
+      el("div", { className: "top" }, iconBtn("back", "Wróć bez zapisywania", back), el("h1", { style: "font-weight:700;font-size:1.35rem" }, r ? "Popraw przepis" : "Nowy przepis")),
       el("div", { className: "form" },
         n > 0 && el("p", { className: "notice", style: "margin:0" }, "Niepewne miejsca mają znacznik [?]. Popraw je i usuń znacznik. Zdjęcie kartki powiększysz poniżej."),
         n > 0 && photos.length > 0 && phBox,
@@ -840,7 +840,7 @@
     const [kI, kL] = fld("Klucz Claude API", { type: "password", placeholder: "sk-ant-…" });
     const [zI, zL] = fld("Hasło do Zakupów", { type: "password" });
     const [oI, oL] = fld("Obecne hasło", { type: "password", autocomplete: "current-password" }), [pI, pL] = fld("Nowe hasło", { type: "password", autocomplete: "new-password" });
-    return [el("div", { className: "wrap" }, el("div", { className: "top" }, iconBtn("back", "Wróć", back), el("h1", { style: "font-weight:500;font-size:1.35rem" }, "Ustawienia")),
+    return [el("div", { className: "wrap" }, el("div", { className: "top" }, iconBtn("back", "Wróć", back), el("h1", { style: "font-weight:700;font-size:1.35rem" }, "Ustawienia")),
       el("div", { className: "sets" },
         !demo && !cloud && el("section", {}, el("h2", {}, "Odczyt zdjęć (Claude)"),
           el("p", { className: "muted" }, S.ai ? `Włączony, klucz ${S.aiKey}. Zdjęcia kartek trafiają do Anthropic tylko do odczytania.` : "Wyłączony. Wklej klucz Claude API – może być ten sam, co w Zakupach. Klucz zostaje na NAS-ie. Zdjęcia kartek trafiają do Anthropic tylko do odczytania."),
@@ -868,7 +868,7 @@
       b.disabled = true;
       try { await api(setup ? "setup" : "login", { password: p1.value, name: n.value }); gated = false; S.rev = ""; await refresh(); render(); afterLogin(); } catch (x) { err.textContent = x.message; }
       b.disabled = false;
-    } }, el("img", { src: "icon-192.png", alt: "" }), el("h1", { style: "font-weight:500;font-size:1.9rem" }, "Przepisy"),
+    } }, el("img", { src: "icon-192.png", alt: "" }), el("h1", { style: "font-weight:700;font-size:1.9rem" }, "Przepisy"),
     el("p", { className: "muted" }, setup ? "Pierwsze uruchomienie. Ustaw wspólne hasło, którym zalogują się wszystkie telefony w domu." : "Wpisz wspólne hasło i imię osoby, która używa tego urządzenia."),
     L(setup ? "Nowe hasło" : "Hasło", p1), setup && L("Powtórz hasło", p2), L("Imię", n),
     names.length > 0 && el("div", { className: "acts" }, names.map(x => el("button", { type: "button", className: "chip", onclick: () => { n.value = x; } }, x))), err, b)));
