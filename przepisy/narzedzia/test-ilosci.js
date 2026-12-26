@@ -1,0 +1,18 @@
+// node przepisy/narzedzia/test-ilosci.js
+const { scaleLine, portions } = require("../ilosci.js");
+const s = (l, k) => scaleLine(l, k).map(p => p.t).join("");
+let bad = 0;
+const eq = (a, b, n) => { if (a !== b) { bad++; console.log(`ŹLE ${n}: „${a}”, a miało być „${b}”`); } };
+for (const [l, k, w] of [
+  ["500 g mąki", 2, "1000 g mąki"], ["1 1/2 szklanki mąki", 2, "3 szklanki mąki"], ["1/2 łyżeczki soli", 2, "1 łyżeczki soli"],
+  ["1½ łyżki", 2, "3 łyżki"], ["1,5 kg ziemniaków", 0.5, "0,75 kg ziemniaków"], ["2-3 jajka", 2, "4-6 jajka"], ["1 jajko", 0.5, "½ jajko"],
+  ["mąka tortowa typ 450 300 g", 2, "mąka tortowa typ 450 600 g"], ["śmietana 30% 200 ml", 2, "śmietana 30% 400 ml"], ["śmietana 30 % 200 ml", 2, "śmietana 30 % 400 ml"],
+  ["1 puszka (400 g) pomidorów", 3, "3 puszka (400 g) pomidorów"], ["2 puszki po 400 g", 2, "4 puszki po 400 g"], ["szczypta soli", 2, "szczypta soli"],
+  ["2 [?] łyżki cukru", 2, "4 [?] łyżki cukru"], ["ser wędzony (2 plastry)", 2, "ser wędzony (2 plastry)"], ["250 ml mleka", 1.5, "375 ml mleka"],
+  ["1 łyżka", 1 / 3, "⅓ łyżka"], ["3 ząbki czosnku", 0.5, "1½ ząbki czosnku"], ["10 g drożdży", 0.25, "2,5 g drożdży"], ["mąka T45 100 g", 2, "mąka T45 200 g"],
+  ["1 l mleka", 0.25, "0,25 l mleka"], ["1 000 g cukru", 2, "2000 g cukru"], ["kawałek imbiru 2 cm", 2, "kawałek imbiru 2 cm"], ["1 pęczek kopru", 2, "2 pęczek kopru"],
+  ["500 g mąki", 1, "500 g mąki"], ["2 liście laurowe", 2, "4 liście laurowe"], ["2 gałązki tymianku", 1.5, "3 gałązki tymianku"],
+]) eq(s(l, k), w, `${l} × ${k}`);
+for (const [y, n] of [["4 porcje", 4], ["4-6 porcji", 4], ["tortownica 24 cm", 0], ["", 0], ["dla 6 osób", 6], ["12 babeczek", 12], ["6", 6], ["blacha 20x30", 0]]) eq(portions(y), n, `porcje „${y}”`);
+console.log(bad ? `${bad} błędów` : "Wszystko się zgadza");
+process.exit(bad ? 1 : 0);
