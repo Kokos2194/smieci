@@ -786,6 +786,49 @@
   }
 
   /* ---------- settings ---------- */
+  // file with recipes and photos from the trial version; run twice, it adds nothing twice
+  async function importFile(file, say) {
+    let j;
+    try { j = JSON.parse(await file.text()); } catch (e) { j = null; }
+    if (!j || j.app !== "przepisy" || !Array.isArray(j.recipes)) throw new Error("To nie jest plik z przepisami.");
+    const n = { ok: 0, trash: 0, was: 0 };
+    for (const [i, r] of j.recipes.entries()) {
+      say(`Wczytuję ${i + 1} z ${j.recipes.length}…`);
+      if (find(r.id)) { n.was++; continue; }
+      const ids = {}, photos = [];
+      for (const p of r.photos || []) {
+        const f = (j.photos || {})[p.id];
+        if (!f) continue;
+        ids[p.id] = (await api("photo_add", { image: f.image, thumb: f.thumb })).id;
+        photos.push({ id: ids[p.id], k: p.k });
+      }
+      const a = await api("import", Object.assign({}, r, { photos, art: (r.art || []).map(x => Object.assign({}, x, { p: ids[x.p] })) }));
+      n[!a.new ? "was" : r.del ? "trash" : "ok"]++;
+    }
+    return n;
+  }
+  let imported = ""; // result of the last import, kept when the screen is drawn again
+  function importBox() {
+    const err = el("p", { className: "err", role: "alert" }), say = el("p", { className: "muted", role: "status" }, imported);
+    const inp = el("input", { type: "file", accept: ".json,application/json", hidden: true, "aria-label": "Plik z przepisami" }), b = el("button", { type: "button", className: "ghost", onclick: () => inp.click() }, "Wczytaj przepisy z pliku");
+    inp.onchange = async () => {
+      const f = inp.files[0];
+      inp.value = "";
+      if (!f) return;
+      b.disabled = true; err.textContent = "";
+      try {
+        const n = await importFile(f, t => { say.textContent = t; });
+        imported = [`Dodane: ${n.ok}.`, n.trash && `Do kosza: ${n.trash}.`, n.was && `Już były: ${n.was}.`].filter(Boolean).join(" ");
+        toast(imported);
+        await refresh();
+        if (route().v === "settings") render();
+        return;
+      } catch (e) { say.textContent = ""; err.textContent = e.message + " Możesz wczytać plik jeszcze raz, nic się nie zdubluje."; }
+      b.disabled = false;
+      await refresh();
+    };
+    return el("section", {}, el("h2", {}, "Przepisy z wersji próbnej"), el("p", { className: "muted" }, "Wczytuje plik z przepisami i zdjęciami kartek. To, co już tu jest, zostaje bez zmian."), inp, el("div", { className: "acts" }, b), say, err);
+  }
   function viewSettings() {
     const trash = S.recipes.filter(r => r.del).sort((a, b) => b.del - a.del);
     const form = (kids, label, fn) => {
@@ -806,6 +849,7 @@
         !demo && !cloud && el("section", {}, el("h2", {}, "Aplikacja Zakupy"),
           S.zk ? [el("p", { className: "muted" }, "Połączona. Lista zakupów trafia prosto do Zakupów, a druga osoba dostaje powiadomienie."), el("div", { className: "acts" }, el("button", { type: "button", className: "ghost danger", onclick: async () => { if (await post("zk_off", {}, "Rozłączone z Zakupami")) render(); } }, "Rozłącz"))]
             : [el("p", { className: "muted" }, "Podaj raz hasło do Zakupów. Hasło nie zostaje zapisane, Przepisy logują się nim tylko teraz."), form(zL, "Połącz", async () => { if (!zI.value) throw new Error("Wpisz hasło do Zakupów."); await api("zk_connect", { password: zI.value }); toast("Połączone z Zakupami"); })]),
+        !demo && !cloud && importBox(),
         el("section", {}, el("h2", {}, "Kosz"), trash.length ? [el("p", { className: "muted" }, "Usunięte przepisy znikają na dobre po 60 dniach."), el("ul", { className: "cards" }, trash.map(r => el("li", { style: "display:flex;align-items:center;gap:10px;padding:10px 12px" }, el("span", { style: "flex:1;overflow-wrap:anywhere" }, r.title.replace(/ ?\[\?\]/g, "")), el("button", { type: "button", className: "ghost", onclick: async () => { if (await post("restore", { id: r.id }, "Przywrócone")) render(); } }, "Przywróć"))))] : el("p", { className: "muted" }, "Pusty.")),
         !demo && !cloud && el("section", {}, el("h2", {}, "To urządzenie"), form(nL, "Zapisz imię", async () => { await api("name_save", { name: nI.value }); toast("Zapisane"); }),
           el("div", { className: "acts" }, el("button", { type: "button", className: "ghost", onclick: async () => { try { await api("logout", {}); } catch (e) { toast(e.message); return; } await idb.set("state", null); if (window.caches) await caches.delete("przepisy-foto"); location.replace("./"); } }, "Wyloguj"))),

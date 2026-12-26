@@ -1083,6 +1083,26 @@ try {
             $db->exec('COMMIT');
             out(['ok' => true, 'id' => $id]);
 
+        /* ----- a recipe from a file (the trial version on claude.ai); one that is already here stays as it is ----- */
+        case 'import':
+            $id = $body['id'] ?? '';
+            if (!validId($id)) fail('Nieprawidłowy przepis.');
+            $c = cleanRecipe($body);
+            if ($c['title'] === '') fail('Przepis bez nazwy.');
+            $photos = cleanPhotos($body['photos'] ?? [], $photoDir);
+            $db->exec('BEGIN IMMEDIATE');
+            $new = !getRecipe($db, $id);
+            if ($new) {
+                $now = now_ms();
+                $time = function ($v) use ($now): int { return is_numeric($v) ? (int) max(0, min($now, (float) $v)) : 0; };
+                insertRecipe($db, $id, $c + ['art' => $body['art'] ?? []], $photos, ($body['st'] ?? '') === 'check' ? 'check' : 'ok', $me['name'], null, $time($body['at'] ?? 0));
+                // the trash counts its 60 days from now
+                $db->prepare('UPDATE recipes SET fav = ?, del = ? WHERE id = ?')->execute([!empty($body['fav']) ? 1 : 0, !empty($body['del']) ? $now : 0, $id]);
+                bump($db);
+            }
+            $db->exec('COMMIT');
+            out(['ok' => true, 'new' => $new]);
+
         case 'approve':
         case 'fav':
         case 'del':

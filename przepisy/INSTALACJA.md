@@ -97,6 +97,8 @@ Wyślij ten adres sobie i żonie (np. przez WhatsApp).
 
 ✅ **Sprawdź:** w ustawieniach jest „Włączony, klucz …abcd”.
 
+**Przepisy z wersji próbnej** (jeśli masz plik `przepisy-z-podgladu.json`): koło zębate → **Przepisy z wersji próbnej** → **Wczytaj przepisy z pliku** → wskaż plik. Nic nie kosztuje. Wczytanie drugi raz niczego nie zdubluje.
+
 **Koszt:** szacunkowo 15–35 groszy za kartkę, z konta Claude API. Wpisywanie ręczne i większość linków są za darmo.
 
 ---
