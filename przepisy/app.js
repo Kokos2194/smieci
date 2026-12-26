@@ -1,7 +1,7 @@
 /* Przepisy – cała aplikacja po stronie telefonu. Serwer: api.php. */
 "use strict";
 (() => {
-  const CATS = { zupy: "Zupy", obiady: "Obiady", salatki: "Sałatki i surówki", przekaski: "Przekąski", sniadania: "Śniadania i kolacje", ciasta: "Ciasta", desery: "Desery",
+  const CATS = { zupy: "Zupy", obiady: "Dania główne", salatki: "Sałatki i surówki", przekaski: "Przekąski", sniadania: "Śniadania i kolacje", ciasta: "Ciasta", desery: "Desery",
     pieczywo: "Pieczywo", przetwory: "Przetwory", napoje: "Napoje", inne: "Inne" };
   const I = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
@@ -12,6 +12,12 @@
     back: I('<path d="M15 5l-7 7 7 7"/>'), x: I('<path d="M6 6l12 12M18 6L6 18"/>'),
     heart: I('<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.3 4.2 4.2 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/>'),
     send: I('<path d="M12 15V4M8 7.500L12 4l4 3.500M6 12H5v8h14v-8h-1"/>'),
+    book: I('<path d="M12 6.500C10 5 7 4.500 3.500 5v13.500C7 18 10 18.500 12 20c2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20"/>'),
+    basket: I('<path d="M3.500 10h17l-1.800 9.500H5.300zM8 10l3-5.500M16 10l-3-5.500"/>'),
+    basketAdd: I('<path d="M3.500 10h17l-1.800 9.500H5.300zM8 10l3-5.500M16 10l-3-5.500M12 12.300v5M9.500 14.800h5"/>'),
+    basketOk: I('<path d="M3.500 10h17l-1.800 9.500H5.300zM8 10l3-5.500M16 10l-3-5.500M9.300 14.700l2 2 3.500-3.700"/>'),
+    lupa: I('<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/>'), plus: I('<circle cx="12" cy="12" r="8.500"/><path d="M12 8v8M8 12h8"/>'),
+    temp: I('<path d="M10 13.500V5.500a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0zM12 9v8"/>'), clock: I('<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>'),
     pot: I('<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM3 10h18M9 6.500c0-1.500 1-1.500 1-3M14 6.500c0-1.500 1-1.500 1-3"/>'),
   };
   const $app = document.getElementById("app");
@@ -40,6 +46,8 @@
   const doubts = r => (`${r.title}\n${r.yield}\n${r.time}\n${r.ing}\n${r.steps}\n${r.note}`.match(/\[\?\]/g) || []).length;
   // [?] from Claude shown as a yellow mark
   const marked = s => String(s).split("[?]").flatMap((p, i) => i ? [el("mark", { title: "Niepewne miejsce – sprawdź z kartką" }, "?"), p] : [p]);
+  // the same, with temperatures and times standing out
+  const hotted = s => Ilosci.hot(String(s)).flatMap(p => p.hot ? [el("b", { className: "hot" }, marked(p.t))] : marked(p.t));
   let toastT;
   function toast(m) {
     const t = document.getElementById("toast");
@@ -67,7 +75,7 @@
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
 
   /* ---------- server ---------- */
-  let S = { rev: "", recipes: [], me: "", ai: false };
+  let S = { rev: "", recipes: [], shop: [], me: "", ai: false };
   let demo = false, online = true;
   // another server than api.php: the preview on claude.ai (narzedzia/podglad)
   const cloud = window.PRZ_CLOUD || null;
@@ -93,7 +101,7 @@
   function setOnline(v) {
     if (online === v) return;
     online = v;
-    if (route().v === "list") render();
+    if (["list", "search", "shop"].includes(route().v)) render();
   }
   let pollT, polling = false, again = false;
   async function refresh() {
@@ -123,12 +131,15 @@
   }
 
   /* ---------- addresses inside the app (so that "back" on the phone works) ---------- */
-  let gated = false, dirty = false, listScroll = 0, shown = "";
+  let gated = false, dirty = false, shown = "";
+  const scrolls = {}; // where each screen was left, for "back"
   function route() {
     const m = location.hash.match(/^#(r|e)\/([a-f0-9]{16})$/);
     if (m) return { v: m[1] === "r" ? "recipe" : "edit", id: m[2] };
     if (location.hash === "#nowy") return { v: "edit", id: null };
     if (location.hash === "#ustawienia") return { v: "settings" };
+    if (location.hash === "#szukaj") return { v: "search" };
+    if (location.hash === "#lista") return { v: "shop" };
     return { v: "list" };
   }
   const HOME = location.pathname; // the list: an address without #
@@ -162,17 +173,154 @@
     lastHash = location.hash;
     const r = route(), key = r.v + (r.id || "");
     const same = key === shown, y = scrollY;
-    if (shown === "list" && !same) listScroll = y;
+    if (!same) scrolls[shown] = y;
     const focus = same && document.activeElement && document.activeElement.id;
     const pos = focus === "q" ? document.activeElement.selectionStart : null;
-    $app.replaceChildren(...[].concat({ list: viewList, recipe: viewRecipe, edit: viewEdit, settings: viewSettings }[r.v](r.id)).filter(Boolean));
+    $app.replaceChildren(...[].concat({ list: viewHome, search: viewSearch, shop: viewShop, recipe: viewRecipe, edit: viewEdit, settings: viewSettings }[r.v](r.id)).filter(Boolean));
     if (r.v === "edit") $app.querySelectorAll("textarea").forEach(grow);
     if (focus) { const f = document.getElementById(focus); if (f) { f.focus({ preventScroll: true }); if (pos != null) f.setSelectionRange(pos, pos); } }
-    scrollTo(0, same ? y : r.v === "list" ? listScroll : 0);
+    scrollTo(0, same ? y : ["list", "search", "shop"].includes(r.v) ? scrolls[key] || 0 : 0);
     shown = key;
   }
 
-  /* ---------- list ---------- */
+  /* ---------- the menu at the bottom ---------- */
+  // without waiting for the address to change, so that the keyboard may open right after the tap
+  function tab(h) {
+    if ((h || HOME) !== (location.hash || HOME)) history.pushState({ in: 1 }, "", h || HOME);
+    delete scrolls[{ "": "list", "#szukaj": "search", "#lista": "shop" }[h]];
+    if (!h) tile = "";
+    render(); scrollTo(0, 0);
+    if (h === "#szukaj") document.getElementById("q").focus();
+  }
+  function menu() {
+    const v = route().v, n = shopRows().filter(x => !x.done).length;
+    const b = (h, me, ic, t, badge) => el("button", { type: "button", "aria-current": v === me ? "page" : null, onclick: () => tab(h) }, icon(ic), el("span", {}, t), badge > 0 && el("i", { "aria-label": `${badge} do kupienia` }, String(badge)));
+    return el("nav", { className: "menu", "aria-label": "Menu" }, el("div", {}, b("", "list", "book", "Przepisy"), b("#lista", "shop", "basket", "Lista zakupów", n), b("#szukaj", "search", "lupa", "Szukaj"),
+      el("button", { type: "button", onclick: addSheet }, icon("plus"), el("span", {}, "Dodaj"))));
+  }
+  function addSheet() {
+    const o = (ic, t, h, fn) => el("button", { type: "button", className: "opt", onclick: () => { d.close(); fn(); } }, icon(ic), el("span", {}, el("b", {}, t), el("span", { className: "hint" }, h)));
+    const d = openDialog("sheet", "Dodaj przepis", [sheetHead("Dodaj przepis", () => d.close()),
+      o("cam", "Zdjęcie", "Kartka, zeszyt, strona z książki albo zrzut ekranu", () => photoSheet()), o("link", "Link", "Przepis ze strony internetowej", () => linkSheet("")), o("pen", "Ręcznie", "Wpisz sam", () => go("#nowy"))]);
+  }
+
+  /* ---------- pictures of dishes ---------- */
+  const dishOf = r => r.photos.find(x => x.k === "dish");
+  const drawing = (key, c, cls) => el("span", { className: `draw c-${c} ${cls || ""}`, html: Obrazki.svg(key) });
+  // a sketch cut out of the photo of the card
+  function sketch(r, a) {
+    const p = r.photos.find(x => x.id === a.p);
+    if (!p) return null;
+    const box = el("button", { type: "button", className: "sketch", "aria-label": "Szkic z kartki, powiększ", hidden: true, onclick: () => viewer(p) });
+    box.append(pic(p, false, { alt: "", loading: "eager", style: `width:${1e4 / a.w}%;left:${-100 * a.x / a.w}%;top:${-100 * a.y / a.h}%`, onload: e => {
+      const k = (a.w * e.target.naturalWidth) / (a.h * e.target.naturalHeight);
+      box.style.aspectRatio = String(k); box.style.width = `min(100%, ${Math.round(Math.min(340, 210 * k))}px)`; box.hidden = false;
+    } }));
+    return box;
+  }
+  /** sketches after line i of the steps (1…n), 0 = under the title; those from beyond the end go to the last line */
+  const sketches = (r, i, n) => (r.art || []).filter(a => Math.min(a.s, n) === i).map(a => sketch(r, a));
+  async function ownPhoto(r) {
+    if (demo) { toast("Zdjęcia zapisuje wersja na NAS-ie."); return false; }
+    const files = await pick(fPick);
+    if (!files.length) return false;
+    toast("Wysyłam zdjęcie…");
+    try { return await post("look", { id: r.id, photo: await upload(await shrink(files[0])) }, "Zdjęcie dodane"); } catch (e) { toast(e.message); return false; }
+  }
+  const drawBtn = (r, k, after) => el("button", { type: "button", className: "pick", "aria-label": Obrazki.name(k), title: Obrazki.name(k), "aria-pressed": String(r.pic === k), html: Obrazki.svg(k), onclick: async () => { if (after) after(); await post("look", { id: r.id, pic: k }); } });
+  function lookSheet(r) {
+    const grid = list => list.map(k => drawBtn(r, k, () => d.close()));
+    const box = el("div", { className: "picks" }, grid(Obrazki.propose(r, 8))), more = el("button", { type: "button", className: "ghost", onclick: () => { box.replaceChildren(...grid(Obrazki.all)); more.remove(); } }, "Wszystkie obrazki");
+    const d = openDialog("sheet", "Obrazek przepisu", [sheetHead("Obrazek przepisu", () => d.close()), el("p", { className: "muted" }, "Zdjęcie Waszego dania albo jeden z rysunków:"), box,
+      el("div", { className: "acts" }, el("button", { type: "button", className: "btn", onclick: async () => { if (await ownPhoto(r)) d.close(); } }, icon("cam"), "Własne zdjęcie"), more, r.pic && el("button", { type: "button", className: "ghost", onclick: () => { d.close(); post("look", { id: r.id, pic: "" }); } }, "Dobierz samo"))]);
+  }
+
+  /* ---------- shopping list ---------- */
+  const shopRows = () => S.shop || [];
+  const onList = (r, l) => shopRows().filter(x => x.rid === r.id && x.line === l);
+  // shown at once, sent in the background; when the NAS does not answer, it goes back
+  async function shopOp(a, body, next) {
+    const old = S.shop;
+    S.shop = next; render();
+    try { await api(a, body); } catch (e) { S.shop = old; render(); toast(e.message); return false; }
+    await refresh();
+    return true;
+  }
+  const shopAdd = items => shopOp("shop_add", { items }, shopRows().concat(items.map(x => Object.assign({ done: 0, at: Date.now() }, x))));
+  const shopDel = rows => shopOp("shop_del", { ids: rows.map(x => x.id) }, shopRows().filter(x => !rows.some(y => y.id === x.id)));
+  const shopDone = (rows, done) => shopOp("shop_done", { ids: rows.map(x => x.id), done }, shopRows().map(x => rows.some(y => y.id === x.id) ? Object.assign({}, x, { done: done ? 1 : 0 }) : x));
+  // amount from the recalculated line, so that a double portion is bought double
+  const toShop = (r, l) => Object.assign({ id: newId(), rid: r.id, line: l }, Ilosci.shopLine(Ilosci.scaleLine(l, factor[r.id] || 1).map(p => p.t).join("")));
+  // the same product from several recipes in one row
+  function shopGroups(rows) {
+    const m = new Map();
+    for (const x of rows) { const k = x.done + norm(x.name); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
+    return [...m.values()];
+  }
+  const rowText = g => [g.map(x => x.qty).filter(Boolean).join(" + "), g[0].name].filter(Boolean).join(" ");
+  let newItem = "";
+  function viewShop() {
+    const rows = shopRows(), todo = shopGroups(rows.filter(x => !x.done)), done = shopGroups(rows.filter(x => x.done));
+    const line = g => {
+      const from = [...new Set(g.map(x => x.rid).filter(Boolean))].map(find).filter(Boolean).map(r => r.title.replace(/ ?\[\?\]/g, "")), qty = g.map(x => x.qty).filter(Boolean).join(" + ");
+      return el("li", { className: g[0].done ? "done" : "" }, el("button", { type: "button", className: "tick", "aria-pressed": String(!!g[0].done), onclick: () => shopDone(g, !g[0].done) }, el("span", {}, el("span", { className: "w" }, qty && el("b", { className: "q" }, qty + " "), g[0].name), from.length > 0 && el("span", { className: "hint" }, from.join(", ")))),
+        el("button", { type: "button", className: "rm", "aria-label": "Usuń z listy: " + g[0].name, html: IC.x, onclick: () => shopDel(g) }));
+    };
+    const add = e => {
+      e.preventDefault();
+      const t = newItem.trim();
+      if (!t) return;
+      newItem = "";
+      shopAdd([Object.assign({ id: newId(), rid: "", line: "" }, Ilosci.shopLine(t.slice(0, 200)))]);
+    };
+    return [el("div", { className: "wrap" },
+      el("header", { className: "hero" }, el("h1", {}, "Lista zakupów")),
+      !online && el("p", { className: "status", role: "status" }, "Brak połączenia z NAS-em. Listę możesz czytać, ale nie zmienisz jej."),
+      el("form", { className: "addrow", onsubmit: add }, el("input", { type: "text", id: "ni", placeholder: "Dopisz, np. 2 kg ziemniaków", "aria-label": "Dopisz do listy", autocomplete: "off", enterKeyHint: "done", maxLength: 200, value: newItem, oninput: e => { newItem = e.target.value; } }), el("button", { className: "btn" }, "Dopisz")),
+      rows.length ? [
+        el("div", { className: "sec" }, el("h2", {}, todo.length ? `Do kupienia: ${todo.length}` : "Wszystko kupione")),
+        todo.length > 0 && [el("ul", { className: "shop" }, todo.map(line)), el("div", { className: "acts", style: "margin-top:12px" }, el("button", { type: "button", className: "ghost", onclick: () => sendList(todo) }, icon("send"), "Wyślij listę"))],
+        done.length > 0 && [el("div", { className: "sec" }, el("h2", {}, `W koszyku: ${done.length}`), el("button", { type: "button", onclick: () => shopDel(done.flat()) }, "Usuń kupione")), el("ul", { className: "shop" }, done.map(line))]]
+        : el("div", { className: "empty", style: "margin-top:16px" }, el("b", {}, "Lista jest pusta"), "Otwórz przepis i dotknij koszyka przy składniku.")),
+    menu()];
+  }
+  // the household app Zakupy takes the list as text, one product in a row
+  async function sendList(groups) {
+    const t = groups.map(rowText).join("\n");
+    try {
+      if (navigator.share && !cloud) await navigator.share({ text: t });
+      else { await navigator.clipboard.writeText(t); toast("Lista skopiowana. Wklej ją w Zakupach."); }
+    } catch (e) { if (e.name !== "AbortError") toast("Nie udało się skopiować listy."); }
+  }
+
+  /* ---------- home: tiles, after Patryk's drawing ---------- */
+  let tile = "", allTodo = false; // which tile is unfolded; all waiting recipes shown
+  function viewHome() {
+    const all = S.recipes.filter(r => !r.del), ok = all.filter(r => r.st === "ok").sort((a, b) => b.at - a.at), todo = all.filter(r => r.st !== "ok").sort((a, b) => a.at - b.at);
+    const box = (key, t, list, art) => {
+      const open = tile === key && list.length > 0, id = "k-" + key;
+      const flip = () => { tile = open ? "" : key; render(); if (!open) document.getElementById(id).scrollIntoView({ block: "nearest" }); };
+      return el("section", { className: "tile" + (open ? " open" : "") },
+        el("h2", {}, el("button", { type: "button", id, "aria-expanded": String(open), disabled: !list.length, onclick: flip }, el("span", {}, t), el("span", { className: "pc", html: Obrazki.svg(art) }))),
+        open ? el("ul", { className: "cards" }, list.map(r => el("li", {}, card(r))))
+          : list.length ? el("ul", { className: "two" }, list.slice(0, 2).map(r => el("li", {}, el("button", { type: "button", onclick: () => go("#r/" + r.id) }, el("span", {}, r.title.replace(/ ?\[\?\]/g, "")))))) : el("p", { className: "hint" }, "Jeszcze nic tu nie ma"),
+        (open || list.length > 2) && el("button", { type: "button", className: "more", "aria-label": open ? "Zwiń: " + t : `Rozwiń: ${t}, wszystkich ${list.length}`, onclick: flip }, open ? "Zwiń" : `jeszcze ${list.length - 2}`, el("i", {})));
+    };
+    const of = c => ok.filter(r => r.cat === c), always = ["ciasta", "obiady", "zupy", "desery"], favs = ok.filter(r => r.fav);
+    return [el("div", { className: "wrap" },
+      el("header", { className: "hero" }, el("h1", {}, "Przepisy"), el("span", { className: "grow" }), iconBtn("gear", "Ustawienia", () => go("#ustawienia"))),
+      cloud && el("div", { className: "notice" }, el("p", {}, cloud.notice)),
+      demo && el("div", { className: "notice" }, el("p", {}, "To pokaz z przykładowymi przepisami. Zmiany zostają tylko w tej przeglądarce, a zdjęcia i linki wczytuje dopiero wersja na NAS-ie.")),
+      !online && el("p", { className: "status", role: "status" }, "Brak połączenia z NAS-em. Przepisy możesz czytać, ale nie dodasz nowych."),
+      installHint(),
+      todo.length > 0 && [el("div", { className: "sec" }, el("h2", {}, `Do sprawdzenia: ${todo.length}`), todo.length > 3 && el("button", { type: "button", onclick: () => { allTodo = !allTodo; render(); } }, allTodo ? "Pokaż mniej" : "Pokaż wszystkie")), el("ul", { className: "cards todo" }, (allTodo || todo.length < 4 ? todo : todo.slice(0, 2)).map(r => el("li", {}, card(r))))],
+      all.length ? el("div", { className: "tiles" }, box("new", "Ostatnie", ok.slice(0, 10), ok[0] ? Obrazki.pick(ok[0]).key : "talerz"), always.map(c => box(c, CATS[c], of(c), Obrazki.forCat(c))),
+        favs.length > 0 && box("fav", "Ulubione", favs, "truskawka"), Object.keys(CATS).filter(c => !always.includes(c) && of(c).length).map(c => box(c, CATS[c], of(c), Obrazki.forCat(c))))
+        : el("div", { className: "empty", style: "margin-top:16px" }, el("b", {}, "Tu będą Wasze przepisy"), "Dotknij „Dodaj” i zacznij od zdjęcia kartki albo linku.")),
+    menu()];
+  }
+
+  /* ---------- search ---------- */
   let q = "", cat = "", sort = ls.get("prz-sort") || "new";
   // "z cukinii" finds "cukinia": the ending may differ by a letter or two
   function matcher(text) {
@@ -188,8 +336,8 @@
       return score + 1;
     };
   }
-  function viewList() {
-    const all = S.recipes.filter(r => !r.del), ok = all.filter(r => r.st === "ok"), todo = all.filter(r => r.st !== "ok");
+  function viewSearch() {
+    const all = S.recipes.filter(r => !r.del), ok = all.filter(r => r.st === "ok");
     const cats = Object.keys(CATS).filter(c => ok.some(r => r.cat === c)), favs = ok.filter(r => r.fav).length;
     if (cat && cat !== "fav" && !cats.includes(cat)) cat = "";
     const chip = (v, t, n) => el("button", { type: "button", className: "chip", "aria-pressed": String(cat === v), onclick: () => { cat = v; render(); } }, t, n != null && el("i", {}, String(n)));
@@ -204,25 +352,16 @@
           !q.trim() && l.length > 1 && el("button", { type: "button", onclick: () => { sort = sort === "az" ? "new" : "az"; ls.set("prz-sort", sort); fill(); } }, sort === "az" ? "Alfabetycznie" : "Od najnowszych")),
         l.length ? el("ul", { className: "cards" }, l.map(r => el("li", {}, card(r))))
           : ok.length ? el("div", { className: "empty" }, el("b", {}, "Nic nie pasuje"), "Szukam w nazwach, składnikach i notatkach. Spróbuj jednego słowa.")
-            : el("div", { className: "empty" }, el("b", {}, "Tu będą Wasze przepisy"), "Zacznij od zdjęcia kartki albo wklej link do przepisu."));
+            : el("div", { className: "empty" }, el("b", {}, "Tu będą Wasze przepisy"), "Dotknij „Dodaj” i zacznij od zdjęcia kartki albo linku."));
     };
     fill();
     const old = document.getElementById("chips");
     if (old) requestAnimationFrame((x => () => { chips.scrollLeft = x; })(old.scrollLeft));
     return [el("div", { className: "wrap" },
-      el("header", { className: "hero" }, el("h1", {}, "Przepisy"), el("span", { className: "grow" }), iconBtn("gear", "Ustawienia", () => go("#ustawienia"))),
-      cloud && el("div", { className: "notice" }, el("p", {}, cloud.notice)),
-      demo && el("div", { className: "notice" }, el("p", {}, "To pokaz z przykładowymi przepisami. Zmiany zostają tylko w tej przeglądarce, a zdjęcia i linki wczytuje dopiero wersja na NAS-ie.")),
-      !online && el("p", { className: "status", role: "status" }, "Brak połączenia z NAS-em. Przepisy możesz czytać, ale nie dodasz nowych."),
-      installHint(),
-      el("input", { type: "search", id: "q", className: "search", placeholder: "Szukaj: nazwa albo składnik", "aria-label": "Szukaj przepisu", autocomplete: "off", enterKeyHint: "search", value: q, oninput: e => { q = e.target.value; fill(); } }),
-      ok.length > 0 && chips,
-      todo.length > 0 && !q.trim() && [el("div", { className: "sec" }, el("h2", {}, `Do sprawdzenia: ${todo.length}`)), el("ul", { className: "cards todo" }, todo.sort((a, b) => a.at - b.at).map(r => el("li", {}, card(r))))],
-      res),
-    el("nav", { className: "dock", "aria-label": "Dodaj przepis" }, el("div", {},
-      el("button", { type: "button", className: "btn", onclick: () => photoSheet() }, icon("cam"), "Zdjęcie"),
-      el("button", { type: "button", className: "ghost", onclick: () => linkSheet("") }, icon("link"), "Link"),
-      el("button", { type: "button", className: "ghost", onclick: () => go("#nowy") }, icon("pen"), "Ręcznie")))];
+      el("header", { className: "hero" }, el("h1", {}, "Szukaj")),
+      el("input", { type: "search", id: "q", className: "search", placeholder: "Nazwa albo składnik", "aria-label": "Szukaj przepisu", autocomplete: "off", enterKeyHint: "search", value: q, oninput: e => { q = e.target.value; fill(); } }),
+      ok.length > 0 && chips, res),
+    menu()];
   }
   function stText(r) {
     if (r.st === "queued") return "Claude czyta…";
@@ -232,8 +371,8 @@
     return n ? `Sprawdź ${n} ${plural(n, "niepewne miejsce", "niepewne miejsca", "niepewnych miejsc")}` : "Odczytane – sprawdź i zapisz";
   }
   function card(r) {
-    const p = r.photos.find(x => x.k === "dish") || (r.st !== "ok" && r.photos[0]);
-    const ph = () => el("span", { className: "ph", html: IC.pot });
+    const p = dishOf(r) || (r.st !== "ok" && r.photos[0]);
+    const ph = () => drawing(Obrazki.pick(r).key, r.cat, "ph");
     return el("button", { type: "button", className: "card", onclick: () => go("#r/" + r.id) },
       p ? pic(p, true, { className: "ph", alt: "", onerror: e => e.target.replaceWith(ph()) }) : ph(),
       el("span", { className: "t" }, el("b", {}, marked(r.title)), el("span", { className: "m" + (r.st === "error" ? " bad" : "") }, r.st === "ok" ? [CATS[r.cat], r.time, r.yield].filter(Boolean).join(" · ").replace(/\[\?\]/g, "") : stText(r))),
@@ -269,15 +408,23 @@
   function viewRecipe(id) {
     const r = find(id);
     if (!r || r.del) return el("div", { className: "wrap" }, el("div", { className: "top" }, iconBtn("back", "Wróć", back)), el("div", { className: "empty" }, S.rev || !online ? "Nie ma już tego przepisu." : "Wczytuję…"));
-    const dish = r.photos.find(p => p.k === "dish"), cards = r.photos.filter(p => p !== dish), ready = r.st === "ok" || r.st === "check";
+    const dish = dishOf(r), look = Obrazki.pick(r), cards = r.photos.filter(p => p !== dish), ready = r.st === "ok" || r.st === "check";
     const ingBox = el("div");
     const drawIng = () => {
       const k = factor[r.id] || 1;
       ingBox.replaceChildren(el("div", { className: "r-h" }, el("h2", {}, "Składniki"), scaleCtl(r, drawIng)),
         k !== 1 ? el("p", { className: "muted" }, "Kolorowe liczby są przeliczone. Ilości w opisie przygotowania zostają bez zmian.") : "",
-        el("ul", { className: "ing" }, lines(r.ing).map(l => el("li", { className: isHead(l) ? "h" : "" }, isHead(l) ? marked(l) : ingLine(l, k)))));
+        el("ul", { className: "ing" }, lines(r.ing).map((l, i) => el("li", { className: isHead(l) ? "h" : "" }, isHead(l) ? marked(l) : [el("span", {}, ingLine(l, k)), basketBtn(l, i)]))));
     };
-    if (r.ing) drawIng();
+    const basketBtn = (l, i) => {
+      const got = onList(r, l), name = Ilosci.shopLine(l).name;
+      return el("button", { type: "button", id: "kosz" + i, className: "add", "aria-pressed": String(got.length > 0), "aria-label": (got.length ? "Usuń z listy zakupów: " : "Dodaj do listy zakupów: ") + name, html: got.length ? IC.basketOk : IC.basketAdd,
+        onclick: () => got.length ? shopDel(got) : shopAdd([toShop(r, l)]) });
+    };
+    // water is not bought
+    const missing = lines(r.ing).filter(l => !isHead(l) && !onList(r, l).length && !/^(\S+ )?wod[ay]\b/i.test(Ilosci.shopLine(l).name));
+    const steps = lines(r.steps), bake = Ilosci.baking(r.steps);
+    if (r.ing && ready) drawIng();
     const n = doubts(r);
     const photoStrip = list => el("div", { className: "photos" }, list.map(p => el("button", { type: "button", className: "p", "aria-label": "Powiększ zdjęcie", onclick: () => viewer(p) }, pic(p, true, { onerror: e => { e.target.style.opacity = 0; } }))));
     const retry = () => post("retry", { id }).then(j => j && kick());
@@ -297,20 +444,27 @@
         ready && iconBtn("send", "Wyślij przepis", () => share(r)),
         r.st === "ok" && iconBtn("heart", r.fav ? "Usuń z ulubionych" : "Dodaj do ulubionych", () => post("fav", { id, fav: !r.fav }), r.fav ? "on" : ""),
         ready && iconBtn("pen", "Popraw przepis", () => go("#e/" + id))),
-      dish && pic(dish, false, { className: "dish", onclick: () => viewer(dish), onerror: e => e.target.remove() }),
+      dish ? pic(dish, false, { className: "dish", onclick: () => viewer(dish), onerror: e => e.target.remove() })
+        : ready && el("div", { className: "banner c-" + r.cat }, el("span", { className: "big", html: Obrazki.svg(look.key) }), el("button", { type: "button", onclick: () => lookSheet(r) }, "Zmień obrazek")),
       el("h1", { className: "r-title" }, marked(r.title)),
       ready && el("div", { className: "r-meta" }, [CATS[r.cat], r.time, r.yield].filter(Boolean).map(t => el("span", {}, marked(t)))),
+      ready && sketches(r, 0, steps.length),
       box,
+      ready && !dish && !look.sure && el("div", { className: "box" }, el("p", {}, "Po nazwie nie wiem, jak to danie wygląda. Wybierz obrazek albo dodaj zdjęcie."), el("div", { className: "picks" }, Obrazki.propose(r, 5).map(k => drawBtn(r, k))), el("div", { className: "acts" }, el("button", { type: "button", className: "ghost", onclick: () => ownPhoto(r) }, icon("cam"), "Własne zdjęcie"))),
+      ready && (r.ing || r.steps) && el("div", { className: "acts r-acts" }, el("button", { type: "button", className: "btn", onclick: () => cook(r) }, icon("pot"), "Gotuję"),
+        r.ing && el("button", { type: "button", className: "ghost", disabled: !missing.length, onclick: async () => { if (await shopAdd(missing.map(l => toShop(r, l)))) toast("Składniki są na liście zakupów"); } }, icon("basket"), missing.length ? "Wszystko na listę" : "Jest na liście")),
+      ready && bakeBox(bake),
       el("div", { className: "r-body" },
-        el("div", {}, r.ing && ingBox),
+        el("div", {}, r.ing && ready && ingBox),
         el("div", {},
-          r.steps && [el("div", { className: "r-h" }, el("h2", {}, "Przygotowanie")), el("ol", { className: "steps" }, lines(r.steps).map(l => el("li", { className: isHead(l) ? "h" : "" }, marked(l))))],
+          r.steps && [el("div", { className: "r-h" }, el("h2", {}, "Przygotowanie")), el("ol", { className: "steps" }, steps.map((l, i) => [el("li", { className: isHead(l) ? "h" : "" }, hotted(l), sketches(r, i + 1, steps.length))]))],
           r.note && [el("div", { className: "r-h" }, el("h2", {}, "Notatki")), el("p", { className: "r-note" }, marked(r.note))],
           r.src && [el("div", { className: "r-h" }, el("h2", {}, "Skąd")), url ? el("a", { className: "src", href: r.src, target: "_blank", rel: "noopener noreferrer" }, r.src.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")) : el("p", {}, r.src)],
           r.st === "ok" && cards.length > 0 && [el("div", { className: "r-h" }, el("h2", {}, "Oryginał")), photoStrip(cards)])),
       el("p", { className: "muted", style: "margin:26px 0 10px" }, `Dodane ${new Date(r.at).toLocaleDateString("pl-PL")}${r.by ? ", " + r.by : ""}`), del),
-    ready && (r.ing || r.steps) && el("div", { className: "dock" }, el("div", {}, el("button", { type: "button", className: "btn", onclick: () => cook(r) }, icon("pot"), "Gotuję")))];
+    menu()];
   }
+  const bakeBox = b => (b.temp || b.time) ? el("dl", { className: "bake" }, b.temp && el("div", {}, icon("temp"), el("dt", {}, "Piekarnik"), el("dd", {}, marked(b.temp))), b.time && el("div", {}, icon("clock"), el("dt", {}, "Czas pieczenia"), el("dd", {}, marked(b.time)))) : null;
   async function share(r) {
     const k = factor[r.id] || 1;
     const t = [r.title, [r.time, r.yield].filter(Boolean).join(", ") + (k !== 1 ? ` (składniki × ${String(Math.round(k * 100) / 100).replace(".", ",")})` : ""), "", r.ing && "Składniki:", ...lines(r.ing).map(l => isHead(l) ? l : "• " + Ilosci.scaleLine(l, k).map(p => p.t).join("")), "", r.steps && "Przygotowanie:",
@@ -357,8 +511,9 @@
       el("div", { className: "bar" }, el("button", { type: "button", className: "ghost", onclick: () => d.close() }, "Koniec"), info,
         el("button", { type: "button", className: "icon", "aria-label": "Mniejsze litery", onclick: () => zoom(-0.1) }, "A−"), el("button", { type: "button", className: "icon", "aria-label": "Większe litery", onclick: () => zoom(0.1) }, "A+")),
       el("h2", {}, marked(r.title)),
+      bakeBox(Ilosci.baking(r.steps)),
       r.ing && [el("h3", {}, "Składniki" + (k !== 1 ? " (przeliczone)" : "")), lines(r.ing).map(l => isHead(l) ? el("h4", {}, marked(l)) : tick(ingLine(l, k)))],
-      r.steps && [el("h3", {}, "Przygotowanie"), k !== 1 && el("p", { className: "muted" }, "Ilości w krokach są z oryginału."), lines(r.steps).map(l => isHead(l) ? el("h4", {}, marked(l)) : tick(marked(l)))],
+      r.steps && [el("h3", {}, "Przygotowanie"), k !== 1 && el("p", { className: "muted" }, "Ilości w krokach są z oryginału."), lines(r.steps).map((l, i, all) => [isHead(l) ? el("h4", {}, marked(l)) : tick(hotted(l)), sketches(r, i + 1, all.length)])],
       r.note && [el("h3", {}, "Notatki"), el("p", { className: "r-note" }, marked(r.note))]),
     () => { closed = true; document.removeEventListener("visibilitychange", keep); if (lock) lock.release().catch(() => {}); });
     zoom(0); d.scrollTop = 0; keep();
@@ -461,6 +616,21 @@
     inp.focus();
   }
 
+  /* ---------- cutting a sketch out of the card: a frame drawn with a finger ---------- */
+  function cropper(p, done) {
+    let a = null, c = null;
+    const frame = el("div", { className: "frame", hidden: true }), ok = el("button", { type: "button", className: "btn", disabled: true, onclick: () => { d.close(); done(c); } }, "Wytnij");
+    const at = e => { const b = img.getBoundingClientRect(), k = v => Math.max(0, Math.min(100, v)); return [k((e.clientX - b.left) / b.width * 100), k((e.clientY - b.top) / b.height * 100)]; };
+    const img = pic(p, false, { draggable: false });
+    const box = el("div", { className: "crop", onpointerdown: e => { a = at(e); box.setPointerCapture(e.pointerId); }, onpointermove: e => {
+      if (!a) return;
+      const b = at(e), x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]), h = Math.abs(a[1] - b[1]);
+      c = { x, y, w, h }; frame.hidden = false; ok.disabled = w < 2 || h < 2;
+      frame.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
+    }, onpointerup: () => { a = null; }, onpointercancel: () => { a = null; } }, img, frame);
+    const d = openDialog("sheet", "Wytnij szkic", [sheetHead("Wytnij szkic", () => d.close()), el("p", { className: "muted" }, "Przeciągnij palcem po rysunku, od rogu do rogu."), el("div", { style: "display:grid;justify-items:center" }, box), el("div", { className: "acts" }, ok)]);
+  }
+
   /* ---------- editor ---------- */
   const grow = t => { t.style.height = "auto"; t.style.height = t.scrollHeight + 4 + "px"; };
   function viewEdit(id) {
@@ -468,8 +638,8 @@
     if (id && (!r || r.del)) return el("div", { className: "wrap" }, el("div", { className: "top" }, iconBtn("back", "Wróć", back)), el("div", { className: "empty" }, S.rev ? "Nie ma już tego przepisu." : "Wczytuję…"));
     dirty = false;
     const rid = id || newId(), base = r ? r.upd : 0;
-    const v = r || { title: "", cat: cat && cat !== "fav" ? cat : "obiady", yield: "", time: "", ing: "", steps: "", note: "", src: "", photos: [] };
-    let photos = v.photos.slice(), force = false, busy = false;
+    const v = r || { title: "", cat: CATS[tile] ? tile : "obiady", yield: "", time: "", ing: "", steps: "", note: "", src: "", photos: [], art: [] };
+    let photos = v.photos.slice(), art = (v.art || []).map(a => Object.assign({ t: lines(v.steps)[a.s - 1] || "" }, a)), force = false, busy = false;
     const touch = () => { dirty = true; };
     const f = {};
     const inp = (k, label, props, hint) => el("label", {}, el("span", { className: "label" }, label), f[k] = el("input", Object.assign({ type: "text", value: v[k], oninput: touch, autocomplete: "off" }, props)), hint && el("span", { className: "hint" }, hint));
@@ -484,7 +654,19 @@
       try { for (const x of files.slice(0, 8 - photos.length)) { photos.push({ id: await upload(await shrink(x)), k: kind }); touch(); } } catch (e) { err.textContent = e.message; }
       busy = save.disabled = false; drawPh();
     };
-    const drawPh = () => phBox.replaceChildren(el("span", { className: "label" }, "Zdjęcia"),
+    // a sketch follows its step when lines are added above it
+    const artNow = () => { const st = lines(f.steps ? f.steps.value : v.steps); return art.filter(a => photos.some(p => p.id === a.p)).map(a => { const i = a.t ? st.indexOf(a.t) + 1 : 0; return Object.assign(a, { s: a.t ? i || Math.min(a.s, st.length) : 0 }); }); };
+    const drawArt = () => {
+      const cards = photos.filter(p => p.k === "card"), st = lines(f.steps ? f.steps.value : v.steps);
+      artBox.hidden = !cards.length;
+      artBox.replaceChildren(el("span", { className: "label" }, "Szkice z kartki"), el("span", { className: "hint" }, "Rysunek wycięty z kartki pokazuje się przy wybranym kroku."),
+        ...artNow().map(a => el("div", { className: "ed-art" }, sketch({ photos }, a), el("select", { "aria-label": "Miejsce szkicu", onchange: e => { a.s = +e.target.value; a.t = a.s ? st[a.s - 1] : ""; touch(); } }, el("option", { value: "0", selected: a.s === 0 }, "Pod nazwą, jako ozdoba"), st.map((l, i) => el("option", { value: String(i + 1), selected: a.s === i + 1 }, l.length > 50 ? l.slice(0, 48) + "…" : l))),
+          el("button", { type: "button", className: "x", onclick: () => { art = art.filter(x => x !== a); touch(); drawArt(); } }, "Usuń"))),
+        art.length < 6 ? el("div", { className: "acts" }, cards.map((p, i) => el("button", { type: "button", className: "ghost", onclick: () => cropper(p, c => { art.push(Object.assign({ p: p.id, s: 0, t: "" }, c)); touch(); drawArt(); }) }, cards.length > 1 ? `Wytnij szkic z kartki ${i + 1}` : "Wytnij szkic"))) : "");
+    };
+    const artBox = el("div", { style: "display:grid;gap:8px;justify-items:start" });
+    const drawPh = () => { drawPhotos(); drawArt(); };
+    const drawPhotos = () => phBox.replaceChildren(el("span", { className: "label" }, "Zdjęcia"),
       photos.length ? el("div", { className: "photos" }, photos.map((p, i) => el("div", { className: "ed-photo" }, el("button", { type: "button", className: "p", "aria-label": "Powiększ zdjęcie", onclick: () => viewer(p) }, pic(p, true)), el("span", { className: "hint" }, p.k === "dish" ? "potrawa" : "kartka"), el("button", { type: "button", className: "x", onclick: () => { photos.splice(i, 1); touch(); drawPh(); } }, "Usuń")))) : "",
       photos.length < 8 ? el("div", { className: "acts" }, el("button", { type: "button", className: "ghost", onclick: () => addPhoto("dish") }, "Dodaj potrawę"), el("button", { type: "button", className: "ghost", onclick: () => addPhoto("card") }, "Dodaj kartkę")) : "");
     drawPh();
@@ -493,7 +675,7 @@
       if (busy) return;
       if (!f.title.value.trim()) { err.textContent = "Wpisz nazwę przepisu."; f.title.focus(); return; }
       busy = save.disabled = true; err.textContent = "";
-      const data = { id: rid, base, force, photos };
+      const data = { id: rid, base, force, photos, art: artNow().map(({ p, x, y, w, h, s }) => ({ p, x, y, w, h, s })) };
       for (const k of Object.keys(f)) data[k] = f[k].value;
       try {
         await api("save", data);
@@ -520,7 +702,7 @@
         area("steps", "Przygotowanie", "Każdy krok w osobnym wierszu, bez numerów.", "Zagnieć ciasto.\nPiecz 40 minut w 180 stopniach."),
         area("note", "Notatki", "Np. „dać mniej cukru”, „dzieci lubią”."),
         inp("src", "Skąd przepis", { maxLength: 1000, placeholder: "od babci, z zeszytu, link" }),
-        !(n > 0 && photos.length > 0) && phBox),
+        !(n > 0 && photos.length > 0) && phBox, artBox),
       el("div", { className: "dock" }, el("div", { style: "flex-wrap:wrap" }, err, el("div", { style: "display:flex;gap:8px;width:100%" }, el("button", { type: "button", className: "ghost", onclick: back }, "Anuluj"), save))));
   }
 
@@ -535,7 +717,7 @@
     const [nI, nL] = fld("Imię na tym urządzeniu", { type: "text", value: S.me, maxLength: 30 });
     const [kI, kL] = fld("Klucz Claude API", { type: "password", placeholder: "sk-ant-…" });
     const [oI, oL] = fld("Obecne hasło", { type: "password", autocomplete: "current-password" }), [pI, pL] = fld("Nowe hasło", { type: "password", autocomplete: "new-password" });
-    return el("div", { className: "wrap" }, el("div", { className: "top" }, iconBtn("back", "Wróć", back), el("h1", { style: "font-weight:500;font-size:1.35rem" }, "Ustawienia")),
+    return [el("div", { className: "wrap" }, el("div", { className: "top" }, iconBtn("back", "Wróć", back), el("h1", { style: "font-weight:500;font-size:1.35rem" }, "Ustawienia")),
       el("div", { className: "sets" },
         !demo && !cloud && el("section", {}, el("h2", {}, "Odczyt zdjęć (Claude)"),
           el("p", { className: "muted" }, S.ai ? `Włączony, klucz ${S.aiKey}. Zdjęcia kartek trafiają do Anthropic tylko do odczytania.` : "Wyłączony. Wklej klucz Claude API – może być ten sam, co w Zakupach. Klucz zostaje na NAS-ie. Zdjęcia kartek trafiają do Anthropic tylko do odczytania."),
@@ -544,7 +726,7 @@
         el("section", {}, el("h2", {}, "Kosz"), trash.length ? [el("p", { className: "muted" }, "Usunięte przepisy znikają na dobre po 60 dniach."), el("ul", { className: "cards" }, trash.map(r => el("li", { style: "display:flex;align-items:center;gap:10px;padding:10px 12px" }, el("span", { style: "flex:1;overflow-wrap:anywhere" }, r.title.replace(/ ?\[\?\]/g, "")), el("button", { type: "button", className: "ghost", onclick: async () => { if (await post("restore", { id: r.id }, "Przywrócone")) render(); } }, "Przywróć"))))] : el("p", { className: "muted" }, "Pusty.")),
         !demo && !cloud && el("section", {}, el("h2", {}, "To urządzenie"), form(nL, "Zapisz imię", async () => { await api("name_save", { name: nI.value }); toast("Zapisane"); }),
           el("div", { className: "acts" }, el("button", { type: "button", className: "ghost", onclick: async () => { try { await api("logout", {}); } catch (e) { toast(e.message); return; } await idb.set("state", null); if (window.caches) await caches.delete("przepisy-foto"); location.replace("./"); } }, "Wyloguj"))),
-        !demo && !cloud && el("section", {}, el("h2", {}, "Hasło"), el("p", { className: "muted" }, "Po zmianie pozostałe telefony i komputery muszą zalogować się od nowa."), form([oL, pL], "Zmień hasło", async () => { await api("pass_change", { old: oI.value, password: pI.value }); toast("Hasło zmienione"); }))));
+        !demo && !cloud && el("section", {}, el("h2", {}, "Hasło"), el("p", { className: "muted" }, "Po zmianie pozostałe telefony i komputery muszą zalogować się od nowa."), form([oL, pL], "Zmień hasło", async () => { await api("pass_change", { old: oI.value, password: pI.value }); toast("Hasło zmienione"); })))), menu()];
   }
 
   /* ---------- login ---------- */
@@ -567,17 +749,21 @@
 
   /* ---------- demo on GitHub Pages (no PHP): data stays in this browser ---------- */
   const demoPhotos = {};
-  let demoList = [];
+  let demoList = [], demoShop = [];
   async function demoApi(a, b) {
     const r = demoList.find(x => x.id === b.id), now = Date.now();
-    if (a === "save") {
+    if (a === "shop_add") demoShop = demoShop.concat(b.items.map((x, i) => Object.assign({ done: 0, at: now + i }, x)));
+    else if (a === "shop_del") demoShop = demoShop.filter(x => !b.ids.includes(x.id));
+    else if (a === "shop_done") demoShop = demoShop.map(x => b.ids.includes(x.id) ? Object.assign({}, x, { done: b.done ? 1 : 0 }) : x);
+    else if (r && a === "look") r.pic = b.pic || "";
+    else if (a === "save") {
       const d = { title: b.title.trim(), cat: b.cat, yield: b.yield, time: b.time, ing: b.ing, steps: b.steps, note: b.note, src: b.src, photos: b.photos, st: "ok", upd: now };
       if (r) Object.assign(r, d); else demoList.unshift(Object.assign({ id: b.id, fav: false, err: "", by: "", at: now, del: 0 }, d));
     } else if (r && a === "approve") r.st = "ok";
     else if (r && a === "fav") r.fav = b.fav;
     else if (r && (a === "del" || a === "restore")) r.del = a === "del" ? now : 0;
-    if (a !== "state") await idb.set("demo", demoList);
-    return { ok: true, rev: String(now) + Math.random(), recipes: demoList.map(x => Object.assign({}, x)), me: "", names: [], ai: false };
+    if (a !== "state") await idb.set("demo", demoList), await idb.set("demoShop", demoShop);
+    return { ok: true, rev: String(now) + Math.random(), recipes: demoList.map(x => Object.assign({}, x)), shop: demoShop.slice(), me: "", names: [], ai: false };
   }
   function demoSeed() {
     const t = Date.now(), mk = (i, o) => Object.assign({ id: "00000000000000a" + i, yield: "", time: "", note: "", src: "", photos: [], fav: false, st: "ok", err: "", by: "", at: t - i * 864e5, upd: 1, del: 0 }, o);
@@ -611,7 +797,7 @@
     }
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
     const saved = await idb.get("state");
-    if (saved && saved.recipes) { S = saved; render(); }
+    if (saved && saved.recipes) { S = saved; if (!S.shop) { S.shop = []; S.rev = ""; } render(); }
     let me = null;
     try {
       const res = await fetch("api.php?a=me");
@@ -622,7 +808,7 @@
         else me = { ok: false, error: `Serwer odpowiedział niezrozumiale (kod ${res.status}).` };
       }
     } catch (e) { online = false; }
-    if (demo) { demoList = (await idb.get("demo")) || demoSeed(); await refresh(); render(); return; }
+    if (demo) { demoList = (await idb.get("demo")) || demoSeed(); demoShop = (await idb.get("demoShop")) || []; await refresh(); render(); return; }
     if (me && !me.ok) { $app.replaceChildren(el("div", { className: "gate" }, el("p", { className: "status" }, me.error || "Błąd serwera."))); return; }
     if (me && !me.me) { showGate(me.setup, me.names || []); return; }
     if (!me && !saved) { $app.replaceChildren(el("div", { className: "gate" }, el("div", { style: "display:grid;gap:14px" }, el("p", { className: "status" }, "Brak połączenia z NAS-em. Sprawdź, czy Tailscale jest włączony."), el("button", { type: "button", className: "btn", onclick: () => location.reload() }, "Spróbuj ponownie")))); return; }

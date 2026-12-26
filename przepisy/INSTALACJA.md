@@ -20,7 +20,7 @@ Instaluje się tak samo jak Zakupy i Rodzina, tylko z innym folderem i innym por
 1. Kliknij `przepisy.zip` prawym przyciskiem → **Wyodrębnij wszystkie…** → **Wyodrębnij**.
 2. Wejdź do folderu **`przepisy`**.
 
-✅ **Sprawdź:** widać `api.php`, `index.html`, `app.js`, `ilosci.js`, `sw.js`, `manifest.webmanifest`, cztery ikony `.png` i folder `vendor`. Jeśli w środku jest drugi folder `przepisy`, wejdź do niego.
+✅ **Sprawdź:** widać `api.php`, `index.html`, `app.js`, `ilosci.js`, `obrazki.js`, `sw.js`, `manifest.webmanifest`, cztery ikony `.png` i folder `vendor`. Jeśli w środku jest drugi folder `przepisy`, wejdź do niego.
 
 ## Krok 2. Sprawdź pakiety
 
@@ -132,11 +132,11 @@ Dodatek na Samsungu: na stronie z przepisem w Chrome **⋮** → **Udostępnij**
 
 | Co zrobić | Co powinno się stać |
 |---|---|
-| **Ręcznie** → nazwa i 2 składniki → **Zapisz** | Przepis jest na liście, po chwili także na drugim telefonie |
+| **Dodaj** → **Ręcznie** → nazwa i 2 składniki → **Zapisz** | Przepis jest na liście, po chwili także na drugim telefonie |
 | W przepisie **+** przy porcjach | Ilości się przeliczają, zmienione liczby są kolorowe |
-| **Zdjęcie** → **Zrób zdjęcie** jednej kartki → **Odczytaj** | „Claude czyta przepis”, a zwykle przed upływem minuty przepis do sprawdzenia |
+| **Dodaj** → **Zdjęcie** → **Zrób zdjęcie** jednej kartki → **Odczytaj** | „Claude czyta przepis”, a zwykle przed upływem minuty przepis do sprawdzenia |
 | Popraw miejsca z żółtym **?** → **Zapisz w przepisach** | Przepis przechodzi z „Do sprawdzenia” na listę |
-| **Link** → wklej adres przepisu → **Wczytaj** | Przepis ze zdjęciem potrawy |
+| **Dodaj** → **Link** → wklej adres przepisu → **Wczytaj** | Przepis ze zdjęciem potrawy |
 | Tryb samolotowy → otwórz aplikację | Przepisy dalej można czytać |
 
 ## Krok 11. Kopie zapasowe (ważne, to przepisy rodzinne)
@@ -150,7 +150,7 @@ W folderze `data-…` są przepisy i zdjęcia kartek (`photos`). Aplikacja robi 
 ## Jak przepisać cały stos kartek
 
 1. Połóż kartki pojedynczo, w dobrym świetle, bez cienia telefonu. Jedna kartka na zdjęcie, cała w kadrze. Zrób zdjęcia zwykłym aparatem.
-2. W aplikacji **Zdjęcie** → **Z galerii** → zaznacz do 40 zdjęć.
+2. W aplikacji **Dodaj** → **Zdjęcie** → **Z galerii** → zaznacz do 40 zdjęć.
 3. **Każde zdjęcie to osobny przepis** → **Odczytaj**. Poczekaj, aż zdjęcia się wyślą. Potem możesz zamknąć aplikację, bo NAS czyta je dalej sam.
 4. Przepisy pojawiają się w **Do sprawdzenia**. Przy każdym porównaj ilości ze zdjęciem.
 
@@ -175,6 +175,6 @@ Rozpakuj nową paczkę i przeciągnij pliki do **web/przepisy** → **Zastąp**.
 - **„Zdjęcie jest za duże dla ustawień PHP”** → `post_max_size` co najmniej `16M` (krok 3).
 - **Odczyt stoi na „Claude czyta…”** dłużej niż 5 minut → otwórz aplikację i zostaw ją na chwilę na ekranie, wznowi odczyt sama.
 - **„Na koncie Claude API skończyły się środki”** → **console.anthropic.com** → **Billing**. Zdjęcia nie przepadły: otwórz przepis → **Odczytaj ponownie**.
-- **„Ta strona nie pozwala się wczytać”** → niektóre strony blokują takie programy. Zrób zrzut ekranu przepisu i dodaj go przez **Zdjęcie** → **Z galerii**.
+- **„Ta strona nie pozwala się wczytać”** → niektóre strony blokują takie programy. Zrób zrzut ekranu przepisu i dodaj go przez **Dodaj** → **Zdjęcie** → **Z galerii**.
 - **Usunięty przepis** → koło zębate → **Kosz** → **Przywróć** (przez 60 dni).
 - **Zapomniane hasło** → jeśli nikt nie jest zalogowany, zapytaj mnie. Nie usuwaj bazy, bo znikną przepisy.

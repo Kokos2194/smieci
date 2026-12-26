@@ -54,6 +54,59 @@
     const n = m ? +m[1] : 0;
     return n > 0 && n <= 200 ? n : 0;
   }
-  const api = { scaleLine, portions };
+
+  /* ---------- baking: temperature and time, so that they can stand out ---------- */
+  const Q = "(?:\\s*\\[\\?\\])?";
+  const TEMP = new RegExp(`(\\d{2,3})${Q}(?:\\s*[-–—]\\s*(\\d{2,3})${Q})?\\s*(?:°\\s*C?|º\\s*C?|stopni\\S*|st\\.|C(?![a-ząćęłńóśźż]))`, "gi");
+  const TEMP2 = new RegExp(`temp[a-z]*\\.?\\s*(?:ok\\.?|około)?\\s*(\\d{3})${Q}`, "gi");
+  const TIME = new RegExp(`(?:\\d+\\s*(?:h|godz\\S*)\\s*\\d+\\s*min[a-z]*|\\d+(?:[.,]\\d+)?${Q}(?:\\s*[-–—]\\s*\\d+(?:[.,]\\d+)?${Q})?\\s*(?:min(?:ut[a-zęą]*)?|godz[a-z]*|h)(?![a-ząćęłńóśźż]))`, "gi");
+  const plain = s => s.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const OVEN = /(?:^|[^a-z])(?:(?:u|pod|za|do|wy|przy)?pie(?:c(?!zar|zyw|en)|k(?!lo|ar[^n]))|grill)/;
+  /** pieces of the line; hot = temperature or time worth marking */
+  function hot(line) {
+    const at = [];
+    for (const re of [TEMP, TEMP2, TIME]) { re.lastIndex = 0; let m; while ((m = re.exec(line))) if (re === TIME || (+m[1] >= 50 && +m[1] <= 300)) at.push([m.index, m.index + m[0].length, re !== TIME]); }
+    at.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    const r = [];
+    let last = 0;
+    for (const [a, b, temp] of at) {
+      if (a < last) continue;
+      if (a > last) r.push({ t: line.slice(last, a) });
+      r.push({ t: line.slice(a, b).replace(/\s+$/, ""), hot: true, temp });
+      last = a + r[r.length - 1].t.length;
+    }
+    if (last < line.length) r.push({ t: line.slice(last) });
+    return r;
+  }
+  /** what to set on the oven: {temp: "180 → 200°C", time: "20 min"}; empty when the recipe does not say */
+  function baking(steps) {
+    const temps = [], times = [];
+    for (const l of String(steps || "").split("\n")) {
+      const o = plain(l).replace(/do pieczeni[a-z]*/g, m => "_".repeat(m.length)).search(OVEN);
+      if (o < 0) continue;
+      let pos = 0;
+      for (const p of hot(l)) {
+        const from = pos;
+        pos += p.t.length;
+        if (!p.hot) continue;
+        if (p.temp) { const v = p.t.replace(/^\D+/, "").replace(/\s*(°|º|st\.|stopni\S*|C(?![a-z])).*$/i, "").replace(/\s*[-–—]\s*/g, "–").trim(); if (!temps.includes(v)) temps.push(v); }
+        else if (from >= o && !times.includes(p.t)) times.push(p.t);
+      }
+    }
+    return { temp: temps.length ? temps.slice(0, 3).join(" → ") + "°C" : "", time: times.slice(0, 3).join(" + ") };
+  }
+
+  /* ---------- shopping: "25 dkg miodu" → {qty: "25 dkg", name: "miodu"} ---------- */
+  const UNIT = "(?:kg|dkg|dag|deka\\S*|gram\\S*|gr|g|ml|cl|litr\\S*|l|szklan\\S*|szkl\\.?|filiżan\\S*|łyżecz\\S*|łyż\\S*|szt\\.?|sztuk\\S*|opakowa\\S*|opak\\.?|op\\.|paczk\\S*|paczek|puszk\\S*|puszek|słoi\\S*|pęcz\\S*|ząb\\S*|kost\\S*|szczypt\\S*|garś\\S*|plast\\S*|główk\\S*|główek|butelk\\S*|kieliszk\\S*|kropl\\S*|kromk\\S*|listk\\S*|liśc\\S*|gałąz\\S*)";
+  const AMOUNT = new RegExp(`^((?:ok\\.?\\s*|około\\s+)?${NUM}(?:\\s*[-–—]\\s*${NUM})?(?:\\s*(?:mał|duż|płask|czubat|średni)\\S*(?=\\s+${UNIT}(?:\\s|$)))?(?:\\s*${UNIT}(?=\\s|$))?|szczypt\\S*|garś\\S*|pół\\s+${UNIT}(?=\\s|$))\\s+(\\S.*)$`, "i");
+  function shopLine(line) {
+    const s = line.replace(/\s*\[\?\]/g, "").replace(/\s+/g, " ").trim();
+    const m = s.match(AMOUNT);
+    if (m) return { qty: m[1].trim(), name: m[2].trim() };
+    const e = s.match(new RegExp(`^(\\D.*?)\\s*[-–—:]\\s*((?:ok\\.?\\s*)?${NUM}(?:\\s*[-–—]\\s*${NUM})?\\s*${UNIT})$`, "i"));
+    return e ? { qty: e[2], name: e[1] } : { qty: "", name: s };
+  }
+
+  const api = { scaleLine, portions, hot, baking, shopLine };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Ilosci = api;
 })(this);

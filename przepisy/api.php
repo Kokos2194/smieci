@@ -118,11 +118,14 @@ foreach ([
     'CREATE TABLE IF NOT EXISTS devices (id INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL UNIQUE, name TEXT NOT NULL, expires INTEGER NOT NULL, created_at INTEGER, seen_at INTEGER, ua TEXT)',
     // ing, steps: one per line, a line ending with ":" is a heading; [?] marks a place Claude was not sure about
     // st: ok | check (read, waits for a person) | queued (waits for Claude) | error (err says why) | photo (only a photo, no key)
-    // raw: text of a web page waiting to be read
+    // raw: text of a web page waiting to be read; pic: chosen drawing (obrazki.js), empty = by the title
+    // art: sketches from the card, as places on its photo in percent: [{p, x, y, w, h, s}], s = after which line of steps, 0 = under the title
     "CREATE TABLE IF NOT EXISTS recipes (id TEXT PRIMARY KEY, title TEXT NOT NULL, cat TEXT NOT NULL DEFAULT 'inne', yield TEXT NOT NULL DEFAULT '', time TEXT NOT NULL DEFAULT '',
         ing TEXT NOT NULL DEFAULT '', steps TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', src TEXT NOT NULL DEFAULT '', photos TEXT NOT NULL DEFAULT '[]',
         fav INTEGER NOT NULL DEFAULT 0, st TEXT NOT NULL DEFAULT 'ok', err TEXT NOT NULL DEFAULT '', tries INTEGER NOT NULL DEFAULT 0, raw TEXT,
-        by_name TEXT, at INTEGER NOT NULL, upd INTEGER NOT NULL, del INTEGER NOT NULL DEFAULT 0)",
+        by_name TEXT, at INTEGER NOT NULL, upd INTEGER NOT NULL, del INTEGER NOT NULL DEFAULT 0, pic TEXT NOT NULL DEFAULT '', art TEXT NOT NULL DEFAULT '[]')",
+    // shopping list; rid + line: which ingredient of which recipe it came from
+    "CREATE TABLE IF NOT EXISTS shop (id TEXT PRIMARY KEY, name TEXT NOT NULL, qty TEXT NOT NULL DEFAULT '', rid TEXT NOT NULL DEFAULT '', line TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)",
 ] as $sql) {
     $db->exec($sql);
 }
@@ -220,12 +223,31 @@ function cleanPhotos($list, string $photoDir): array
     return array_values($r);
 }
 
+function cleanArt($list, array $photos): array
+{
+    $ids = array_column($photos, 'id');
+    $r = [];
+    foreach (is_array($list) ? $list : [] as $a) {
+        if (!is_array($a) || !in_array($a['p'] ?? '', $ids, true)) continue;
+        $n = function (string $k) use ($a): float { return is_numeric($a[$k] ?? null) ? max(0.0, min(100.0, (float) $a[$k])) : 0.0; };
+        $x = $n('x');
+        $y = $n('y');
+        $w = min($n('w'), 100 - $x);
+        $h = min($n('h'), 100 - $y);
+        if ($w < 2 || $h < 2) continue;
+        $r[] = ['p' => $a['p'], 'x' => round($x, 1), 'y' => round($y, 1), 'w' => round($w, 1), 'h' => round($h, 1), 's' => max(0, min(300, (int) ($a['s'] ?? 0)))];
+        if (count($r) >= 6) break;
+    }
+    return $r;
+}
+
 /* ---------- recipes ---------- */
 function rowOut(array $r): array
 {
     $ph = json_decode((string) $r['photos'], true);
+    $art = json_decode((string) $r['art'], true);
     return ['id' => $r['id'], 'title' => $r['title'], 'cat' => $r['cat'], 'yield' => $r['yield'], 'time' => $r['time'], 'ing' => $r['ing'], 'steps' => $r['steps'],
-        'note' => $r['note'], 'src' => $r['src'], 'photos' => is_array($ph) ? $ph : [], 'fav' => (int) $r['fav'] === 1, 'st' => $r['st'], 'err' => $r['err'],
+        'note' => $r['note'], 'src' => $r['src'], 'photos' => is_array($ph) ? $ph : [], 'art' => is_array($art) ? $art : [], 'pic' => $r['pic'], 'fav' => (int) $r['fav'] === 1, 'st' => $r['st'], 'err' => $r['err'],
         'by' => (string) $r['by_name'], 'at' => (int) $r['at'], 'upd' => (int) $r['upd'], 'del' => (int) $r['del']];
 }
 function getRecipe(PDO $db, $id): ?array
@@ -246,8 +268,8 @@ function insertRecipe(PDO $db, string $id, array $c, array $photos, string $st, 
 {
     if ((int) $db->query('SELECT COUNT(*) FROM recipes')->fetchColumn() >= MAX_RECIPES) throw new UserError('Baza jest pełna (' . MAX_RECIPES . ' przepisów).');
     $now = now_ms();
-    $db->prepare('INSERT INTO recipes (id, title, cat, yield, time, ing, steps, note, src, photos, st, raw, by_name, at, upd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        ->execute([$id, $c['title'], $c['cat'], $c['yield'], $c['time'], $c['ing'], $c['steps'], $c['note'], $c['src'], json_encode($photos), $st, $raw, $who, $at ?: $now, $now]);
+    $db->prepare('INSERT INTO recipes (id, title, cat, yield, time, ing, steps, note, src, photos, st, raw, by_name, at, upd, art) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$id, $c['title'], $c['cat'], $c['yield'], $c['time'], $c['ing'], $c['steps'], $c['note'], $c['src'], json_encode($photos), $st, $raw, $who, $at ?: $now, $now, json_encode(cleanArt($c['art'] ?? [], $photos))]);
 }
 function workerAlive(PDO $db): bool
 {
@@ -259,7 +281,9 @@ function statePayload(PDO $db, array $dev): array
     $list = [];
     foreach ($db->query('SELECT * FROM recipes ORDER BY at DESC') as $r) $list[] = rowOut($r);
     $key = metaGet($db, 'anthropic_key');
-    return ['ok' => true, 'rev' => metaGet($db, 'rev') ?: '0', 'recipes' => $list, 'me' => $dev['name'], 'names' => knownNames($db),
+    $shop = [];
+    foreach ($db->query('SELECT * FROM shop ORDER BY at, id') as $r) $shop[] = ['done' => (int) $r['done'], 'at' => (int) $r['at']] + $r;
+    return ['ok' => true, 'rev' => metaGet($db, 'rev') ?: '0', 'recipes' => $list, 'shop' => $shop, 'me' => $dev['name'], 'names' => knownNames($db),
         'ai' => $key !== null, 'aiKey' => $key !== null ? '…' . substr($key, -4) : null];
 }
 
@@ -550,9 +574,12 @@ function askClaude(string $api, string $key, array $content): array
 {
     $str = ['type' => 'string'];
     $list = ['type' => 'array', 'items' => $str];
+    $num = ['type' => 'number'];
+    $draw = ['type' => 'array', 'items' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['photo', 'x', 'y', 'w', 'h', 'step'],
+        'properties' => ['photo' => ['type' => 'integer'], 'x' => $num, 'y' => $num, 'w' => $num, 'h' => $num, 'step' => ['type' => 'integer']]]];
     $schema = ['type' => 'object', 'additionalProperties' => false, 'required' => ['recipes'], 'properties' => ['recipes' => ['type' => 'array', 'items' => [
-        'type' => 'object', 'additionalProperties' => false, 'required' => ['title', 'category', 'yield', 'time', 'ingredients', 'steps', 'note'],
-        'properties' => ['title' => $str, 'category' => ['type' => 'string', 'enum' => CATS], 'yield' => $str, 'time' => $str, 'ingredients' => $list, 'steps' => $list, 'note' => $str],
+        'type' => 'object', 'additionalProperties' => false, 'required' => ['title', 'category', 'yield', 'time', 'ingredients', 'steps', 'note', 'drawings'],
+        'properties' => ['title' => $str, 'category' => ['type' => 'string', 'enum' => CATS], 'yield' => $str, 'time' => $str, 'ingredients' => $list, 'steps' => $list, 'note' => $str, 'drawings' => $draw],
     ]]]];
     $rules = implode("\n", [
         'Przepisujesz przepisy kulinarne do domowej książki kucharskiej. Zasady:',
@@ -564,6 +591,7 @@ function askClaude(string $api, string $key, array $content): array
         '- Przeczytaj też tekst pisany bokiem lub do góry nogami na marginesie i idź za strzałkami, klamrami i ramkami: dopisany składnik dodaj do ingredients, czynność do właściwego kroku, resztę (np. "mniej!") do note razem z informacją, czego dotyczy.',
         '- Mnożnika przy klamrze (np. "×2") nie przeliczaj: zostaw ilości i dopisz go w nazwie części, np. "Kruche ciasto (×2, podwójna porcja):". Jeśli przepis nie ma części, wpisz mnożnik do note.',
         '- Rysunek, który coś wyjaśnia (np. jak zwijać rogaliki), opisz krótko w odpowiednim kroku.',
+        '- drawings: każdy odręczny rysunek z kartki (nie podkreślenia, strzałki, ramki ani plamy). photo to numer zdjęcia od 1; x, y to lewy górny róg, a w, h szerokość i wysokość prostokąta wokół rysunku, w procentach szerokości i wysokości całego zdjęcia; step to numer kroku na liście steps, liczony od 1, którego rysunek dotyczy, a 0, gdy to ozdoba. Obejmij cały rysunek, ale jak najmniej tekstu. Brak rysunków to pusta lista.',
         '- Osobę, od której jest przepis, zostaw w nazwie, jeśli tam stoi, np. "Rogaliki babci Basi".',
         '- Ucięte fragmenty sąsiednich kartek przy brzegu zdjęcia pomiń.',
         '- title: nazwa potrawy; jeśli jej nie ma, krótka nazwa wynikająca ze składników, ze znacznikiem [?].',
@@ -623,9 +651,23 @@ function askClaude(string $api, string $key, array $content): array
             'ing' => $lines($x['ingredients'] ?? []), 'steps' => $lines($x['steps'] ?? []), 'note' => $x['note'] ?? '']);
         if ($c['title'] === '' && $c['ing'] === '' && $c['steps'] === '') continue;
         if ($c['title'] === '') $c['title'] = 'Bez nazwy [?]';
+        $c['draw'] = is_array($x['drawings'] ?? null) ? $x['drawings'] : [];
         $r[] = $c;
     }
     if (!$r) throw new UserError('Nie widać tu przepisu. Zrób wyraźniejsze zdjęcie całej kartki albo wpisz przepis ręcznie.');
+    return $r;
+}
+// places of the drawings as Claude gave them, with a small margin because they are never exact
+function artFromClaude(array $draw, array $cards): array
+{
+    $r = [];
+    foreach ($draw as $d) {
+        $p = is_array($d) ? ($cards[(int) ($d['photo'] ?? 1) - 1] ?? null) : null;
+        if (!$p) continue;
+        $x = max(0, (float) ($d['x'] ?? 0) - 1.5);
+        $y = max(0, (float) ($d['y'] ?? 0) - 1);
+        $r[] = ['p' => $p['id'], 'x' => $x, 'y' => $y, 'w' => (float) ($d['w'] ?? 0) + 3, 'h' => (float) ($d['h'] ?? 0) + 2, 's' => (int) ($d['step'] ?? 0)];
+    }
     return $r;
 }
 /**
@@ -688,10 +730,12 @@ function runQueue(PDO $db, string $photoDir, string $api): void
                 // typed in by hand or deleted while Claude was reading: leave it alone
                 if ($cur && $cur['st'] === 'queued' && (int) $cur['del'] === 0) {
                     if ((string) $row['raw'] !== '') $got = array_slice($got, 0, 1);
+                    $cards = array_values(array_filter($photos, function ($p) { return $p['k'] === 'card'; }));
                     foreach ($got as $i => $c) {
+                        $c['art'] = artFromClaude($c['draw'], $cards);
                         if ($i === 0) {
-                            $db->prepare("UPDATE recipes SET title = ?, cat = ?, yield = ?, time = ?, ing = ?, steps = ?, note = ?, st = 'check', err = '', raw = NULL, upd = ? WHERE id = ?")
-                                ->execute([$c['title'], $c['cat'], $c['yield'], $c['time'], $c['ing'], $c['steps'], $c['note'], now_ms(), $row['id']]);
+                            $db->prepare("UPDATE recipes SET title = ?, cat = ?, yield = ?, time = ?, ing = ?, steps = ?, note = ?, art = ?, st = 'check', err = '', raw = NULL, upd = ? WHERE id = ?")
+                                ->execute([$c['title'], $c['cat'], $c['yield'], $c['time'], $c['ing'], $c['steps'], $c['note'], json_encode(cleanArt($c['art'], $photos)), now_ms(), $row['id']]);
                         } else {
                             $c['src'] = $row['src'];
                             insertRecipe($db, bin2hex(random_bytes(8)), $c, $photos, 'check', (string) $row['by_name'], null, (int) $row['at'] + $i);
@@ -890,10 +934,10 @@ try {
                 fail('Ktoś w międzyczasie zmienił ten przepis na innym telefonie.', 409, ['conflict' => true]);
             }
             if ($cur) {
-                $db->prepare("UPDATE recipes SET title = ?, cat = ?, yield = ?, time = ?, ing = ?, steps = ?, note = ?, src = ?, photos = ?, st = 'ok', err = '', raw = NULL, upd = ? WHERE id = ?")
-                    ->execute([$c['title'], $c['cat'], $c['yield'], $c['time'], $c['ing'], $c['steps'], $c['note'], $c['src'], json_encode($photos), now_ms(), $id]);
+                $db->prepare("UPDATE recipes SET title = ?, cat = ?, yield = ?, time = ?, ing = ?, steps = ?, note = ?, src = ?, photos = ?, art = ?, st = 'ok', err = '', raw = NULL, upd = ? WHERE id = ?")
+                    ->execute([$c['title'], $c['cat'], $c['yield'], $c['time'], $c['ing'], $c['steps'], $c['note'], $c['src'], json_encode($photos), json_encode(cleanArt($body['art'] ?? [], $photos)), now_ms(), $id]);
             } else {
-                insertRecipe($db, $id, $c, $photos, 'ok', $me['name']);
+                insertRecipe($db, $id, $c + ['art' => $body['art'] ?? []], $photos, 'ok', $me['name']);
             }
             bump($db);
             $db->exec('COMMIT');
@@ -914,6 +958,48 @@ try {
                 $db->prepare('UPDATE recipes SET del = ? WHERE id = ?')->execute([$a === 'del' ? now_ms() : 0, $r['id']]);
             }
             bump($db);
+            out(['ok' => true]);
+
+        /* ----- the picture of a dish: a drawing from obrazki.js or an own photo ----- */
+        case 'look':
+            $r = getRecipe($db, $body['id'] ?? '');
+            if (!$r) fail('Nie ma już tego przepisu.', 404);
+            if (isset($body['photo'])) {
+                $photos = json_decode((string) $r['photos'], true) ?: [];
+                if (count($photos) >= MAX_PHOTOS) fail('Przepis ma już ' . MAX_PHOTOS . ' zdjęć. Usuń jedno w edycji.');
+                $new = cleanPhotos([['id' => $body['photo'], 'k' => 'dish']], $photoDir);
+                if (!$new) fail('Nieprawidłowe zdjęcie.');
+                $db->prepare('UPDATE recipes SET photos = ?, upd = ? WHERE id = ?')->execute([json_encode(array_merge($new, $photos)), now_ms(), $r['id']]);
+            } else {
+                $pic = is_string($body['pic'] ?? null) && preg_match('/^[a-z]{0,20}$/D', $body['pic']) ? $body['pic'] : '';
+                $db->prepare('UPDATE recipes SET pic = ? WHERE id = ?')->execute([$pic, $r['id']]);
+            }
+            bump($db);
+            out(['ok' => true]);
+
+        /* ----- shopping list ----- */
+        case 'shop_add':
+            $db->beginTransaction();
+            $ins = $db->prepare('INSERT OR IGNORE INTO shop (id, name, qty, rid, line, at) VALUES (?, ?, ?, ?, ?, ?)');
+            $left = 1000 - (int) $db->query('SELECT COUNT(*) FROM shop')->fetchColumn();
+            foreach (array_slice(is_array($body['items'] ?? null) ? $body['items'] : [], 0, min(200, max(0, $left))) as $i => $x) {
+                $name = is_array($x) ? cleanLine($x['name'] ?? '', 200) : '';
+                if ($name === '' || !validId($x['id'] ?? '')) continue;
+                $ins->execute([$x['id'], $name, cleanLine($x['qty'] ?? '', 60), validId($x['rid'] ?? '') ? $x['rid'] : '', cleanLine($x['line'] ?? '', 3000), now_ms() + $i]);
+            }
+            bump($db);
+            $db->commit();
+            if ($left <= 0) fail('Lista zakupów jest pełna. Usuń kupione.');
+            out(['ok' => true]);
+
+        case 'shop_done':
+        case 'shop_del':
+            $ids = array_slice(array_values(array_filter(is_array($body['ids'] ?? null) ? $body['ids'] : [], 'validId')), 0, 1000);
+            $q = $db->prepare($a === 'shop_del' ? 'DELETE FROM shop WHERE id = ?' : 'UPDATE shop SET done = ' . (!empty($body['done']) ? 1 : 0) . ' WHERE id = ?');
+            $db->beginTransaction();
+            foreach ($ids as $x) $q->execute([$x]);
+            bump($db);
+            $db->commit();
             out(['ok' => true]);
 
         /* ----- settings ----- */

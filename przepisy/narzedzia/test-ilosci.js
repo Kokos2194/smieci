@@ -1,5 +1,5 @@
 // node przepisy/narzedzia/test-ilosci.js
-const { scaleLine, portions } = require("../ilosci.js");
+const { scaleLine, portions, baking, shopLine } = require("../ilosci.js");
 const s = (l, k) => scaleLine(l, k).map(p => p.t).join("");
 let bad = 0;
 const eq = (a, b, n) => { if (a !== b) { bad++; console.log(`ŹLE ${n}: „${a}”, a miało być „${b}”`); } };
@@ -14,5 +14,10 @@ for (const [l, k, w] of [
   ["500 g mąki", 1, "500 g mąki"], ["2 liście laurowe", 2, "4 liście laurowe"], ["2 gałązki tymianku", 1.5, "3 gałązki tymianku"],
 ]) eq(s(l, k), w, `${l} × ${k}`);
 for (const [y, n] of [["4 porcje", 4], ["4-6 porcji", 4], ["tortownica 24 cm", 0], ["", 0], ["dla 6 osób", 6], ["12 babeczek", 12], ["6", 6], ["blacha 20x30", 0]]) eq(portions(y), n, `porcje „${y}”`);
+for (const [t, w] of [["Piec w temperaturze 165°C około 50 minut.", "165°C|50 minut"], ["Piec 20 min w 180°, a gdy wyrosną, podkręcić do 200°.", "180 → 200°C|20 min"],
+  ["Wstaw do lodówki na 30 minut.\nPodsmaż pieczarki 5 min.\nNagrzej piekarnik do 180 stopni.\nOdstaw na 1 godz., potem piecz 1 h 10 min.", "180°C|1 h 10 min"], ["Upiec w temp. 170 przez 45-50 min", "170°C|45-50 min"],
+  ["Piec ok. 40 min.", "|40 min"], ["Gotuj 20 minut.", "|"], ["Dodaj 2 łyżeczki proszku do pieczenia i mieszaj 5 min.", "|"], ["Wyłóż na papier do pieczenia, odstaw na 10 min.", "|"]]) { const b = baking(t); eq(b.temp + "|" + b.time, w, `pieczenie „${t}”`); }
+for (const [t, w] of [["25 dkg miodu", "25 dkg|miodu"], ["2 jajka", "2|jajka"], ["1 [?] żółtko", "1|żółtko"], ["sól", "|sól"], ["2 szt. cebuli zwykłej", "2 szt.|cebuli zwykłej"], ["1/3 kostki masła", "1/3 kostki|masła"],
+  ["2 duże łyżki śmietany", "2 duże łyżki|śmietany"], ["ziemniaki (sałatkowe) - 1kg", "1kg|ziemniaki (sałatkowe)"], ["4 gałki muszkatołowe", "4|gałki muszkatołowe"], ["250 ml mleka 3,2%", "250 ml|mleka 3,2%"], ["olej - do smażenia", "|olej - do smażenia"]]) { const b = shopLine(t); eq(b.qty + "|" + b.name, w, `zakupy „${t}”`); }
 console.log(bad ? `${bad} błędów` : "Wszystko się zgadza");
 process.exit(bad ? 1 : 0);

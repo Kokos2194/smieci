@@ -10,6 +10,11 @@ Na GitHub Pages (https://kokos2194.github.io/smieci/przepisy/) działa **pokaz**
 - **Wiele kartek naraz:** do 40 zdjęć. Kolejkę czyta NAS, więc po wysłaniu zdjęć można zamknąć aplikację. Błąd odczytu nie gubi zdjęcia.
 - **Z linku:** najpierw dane przepisu zapisane na stronie (schema.org, za darmo), a gdy ich nie ma, tekst strony czyta Claude. Zapisuje też zdjęcie potrawy.
 - **Ręcznie**, z edycją wszystkiego później.
+- **Ekran główny z kafli:** Ostatnie, Ciasta, Dania główne, Zupy, Desery i inne używane kategorie. Trójkąt rozwija całą listę.
+- **Pieczenie na wierzchu:** temperatura i czas z kroków są w ramce nad składnikami i wyróżnione w tekście.
+- **Lista zakupów:** koszyk przy każdym składniku albo „Wszystko na listę”. Ten sam produkt z kilku przepisów jest w jednym wierszu. Listę wysyła się jako tekst. Bezpośredniego połączenia z apką Zakupy jeszcze nie ma.
+- **Obrazki:** rysunek dobrany do nazwy, propozycje dla nietypowych nazw albo własne zdjęcie.
+- **Szkice z kartki:** rysunek wycięty ze zdjęcia przy właściwym kroku. Można go też wyciąć samemu w edycji.
 - **Szukanie** po nazwie, składnikach i notatkach, także w odmianie („z cukinii” znajdzie „cukinia”). Kategorie i ulubione.
 - **Przeliczanie porcji.** Przelicza składniki, ale nie ilości w opisie przygotowania.
 - **Tryb gotowania:** duże litery, odhaczanie, ekran nie gaśnie.
@@ -19,11 +24,12 @@ Na GitHub Pages (https://kokos2194.github.io/smieci/przepisy/) działa **pokaz**
 ## Pliki
 
 - `index.html`, `app.js`: wygląd i działanie aplikacji.
-- `ilosci.js`: przeliczanie ilości. Test: `node przepisy/narzedzia/test-ilosci.js`.
+- `obrazki.js`: rysunki potraw (Fluent Emoji, MIT) i dobieranie ich do nazwy przepisu.
+- `ilosci.js`: przeliczanie ilości, wyszukiwanie temperatury i czasu pieczenia, podział składnika na ilość i nazwę do listy zakupów. Test: `node przepisy/narzedzia/test-ilosci.js`.
 - `api.php`: serwer (SQLite, zdjęcia, linki, kolejka odczytu przez Claude), bez zewnętrznych bibliotek.
 - `sw.js`, `manifest.webmanifest`, ikony: instalacja na telefonie i czytanie bez zasięgu.
 - `narzedzia/podglad/`: podgląd aplikacji na claude.ai przed wgraniem na NAS (`node przepisy/narzedzia/podglad/zbuduj.js FOLDER`). Na NAS-ie niepotrzebny.
-- `vendor/`: czcionka Jost (licencja w środku).
+- `vendor/`: czcionka Jost i licencja obrazków.
 
 Na NAS-ie powstają `config.local.php` i `data-…/` (baza `przepisy.sqlite`, `photos`, `backup`). Nie trafiają do repozytorium.
 
