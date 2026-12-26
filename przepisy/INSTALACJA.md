@@ -137,6 +137,9 @@ Dodatek na Samsungu: na stronie z przepisem w Chrome **⋮** → **Udostępnij**
 | **Dodaj** → **Zdjęcie** → **Zrób zdjęcie** jednej kartki → **Odczytaj** | „Claude czyta przepis”, a zwykle przed upływem minuty przepis do sprawdzenia |
 | Popraw miejsca z żółtym **?** → **Zapisz w przepisach** | Przepis przechodzi z „Do sprawdzenia” na listę |
 | **Dodaj** → **Link** → wklej adres przepisu → **Wczytaj** | Przepis ze zdjęciem potrawy |
+| **WWW** → **Ania gotuje** → wpisz „gofry” → **Szukaj** → **Dodaj** przy jednym z wyników | Po kilku sekundach przepis ze zdjęciem |
+| Koło zębate → **Aplikacja Zakupy** → wpisz hasło do Zakupów → **Połącz** | „Połączona” |
+| W przepisie dotknij koszyka przy składniku → **Lista zakupów** → **Wyślij do Zakupów** | Produkt jest w aplikacji Zakupy |
 | Tryb samolotowy → otwórz aplikację | Przepisy dalej można czytać |
 
 ## Krok 11. Kopie zapasowe (ważne, to przepisy rodzinne)
@@ -176,5 +179,7 @@ Rozpakuj nową paczkę i przeciągnij pliki do **web/przepisy** → **Zastąp**.
 - **Odczyt stoi na „Claude czyta…”** dłużej niż 5 minut → otwórz aplikację i zostaw ją na chwilę na ekranie, wznowi odczyt sama.
 - **„Na koncie Claude API skończyły się środki”** → **console.anthropic.com** → **Billing**. Zdjęcia nie przepadły: otwórz przepis → **Odczytaj ponownie**.
 - **„Ta strona nie pozwala się wczytać”** → niektóre strony blokują takie programy. Zrób zrzut ekranu przepisu i dodaj go przez **Dodaj** → **Zdjęcie** → **Z galerii**.
+- **„Zakupy nie odpowiadają”** → sprawdź, czy aplikacja Zakupy działa na tym samym NAS-ie na porcie **8092**.
+- **„Zakupy wylogowały Przepisy”** → hasło do Zakupów się zmieniło. Połącz je ponownie w Ustawieniach.
 - **Usunięty przepis** → koło zębate → **Kosz** → **Przywróć** (przez 60 dni).
 - **Zapomniane hasło** → jeśli nikt nie jest zalogowany, zapytaj mnie. Nie usuwaj bazy, bo znikną przepisy.

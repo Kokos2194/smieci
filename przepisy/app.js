@@ -16,6 +16,8 @@
     basket: I('<path d="M3.500 10h17l-1.800 9.500H5.300zM8 10l3-5.500M16 10l-3-5.500"/>'),
     basketAdd: I('<path d="M3.500 10h17l-1.800 9.500H5.300zM8 10l3-5.500M16 10l-3-5.500M12 12.300v5M9.500 14.800h5"/>'),
     basketOk: I('<path d="M3.500 10h17l-1.800 9.500H5.300zM8 10l3-5.500M16 10l-3-5.500M9.300 14.700l2 2 3.500-3.700"/>'),
+    www: I('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.500 2.300 3.700 5.200 3.700 8.500s-1.200 6.200-3.700 8.500c-2.500-2.300-3.700-5.200-3.700-8.500s1.200-6.200 3.700-8.500z"/>'),
+    out: I('<path d="M13.500 4.500h6v6M19.500 4.500l-8.500 8.500M17 13.500v5.500H5V7h5.500"/>'),
     lupa: I('<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/>'), plus: I('<circle cx="12" cy="12" r="8.500"/><path d="M12 8v8M8 12h8"/>'),
     temp: I('<path d="M10 13.500V5.500a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0zM12 9v8"/>'), clock: I('<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>'),
     pot: I('<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM3 10h18M9 6.500c0-1.500 1-1.500 1-3M14 6.500c0-1.500 1-1.500 1-3"/>'),
@@ -101,7 +103,7 @@
   function setOnline(v) {
     if (online === v) return;
     online = v;
-    if (["list", "search", "shop"].includes(route().v)) render();
+    if (["list", "search", "shop"].includes(route().v) || route().v === "web") render();
   }
   let pollT, polling = false, again = false;
   async function refresh() {
@@ -139,6 +141,7 @@
     if (location.hash === "#nowy") return { v: "edit", id: null };
     if (location.hash === "#ustawienia") return { v: "settings" };
     if (location.hash === "#szukaj") return { v: "search" };
+    if (location.hash === "#www") return { v: "web" };
     if (location.hash === "#lista") return { v: "shop" };
     return { v: "list" };
   }
@@ -176,10 +179,10 @@
     if (!same) scrolls[shown] = y;
     const focus = same && document.activeElement && document.activeElement.id;
     const pos = focus === "q" ? document.activeElement.selectionStart : null;
-    $app.replaceChildren(...[].concat({ list: viewHome, search: viewSearch, shop: viewShop, recipe: viewRecipe, edit: viewEdit, settings: viewSettings }[r.v](r.id)).filter(Boolean));
+    $app.replaceChildren(...[].concat({ list: viewHome, search: viewSearch, web: viewWeb, shop: viewShop, recipe: viewRecipe, edit: viewEdit, settings: viewSettings }[r.v](r.id)).filter(Boolean));
     if (r.v === "edit") $app.querySelectorAll("textarea").forEach(grow);
     if (focus) { const f = document.getElementById(focus); if (f) { f.focus({ preventScroll: true }); if (pos != null) f.setSelectionRange(pos, pos); } }
-    scrollTo(0, same ? y : ["list", "search", "shop"].includes(r.v) ? scrolls[key] || 0 : 0);
+    scrollTo(0, same ? y : ["list", "search", "shop", "web"].includes(r.v) ? scrolls[key] || 0 : 0);
     shown = key;
   }
 
@@ -187,15 +190,16 @@
   // without waiting for the address to change, so that the keyboard may open right after the tap
   function tab(h) {
     if ((h || HOME) !== (location.hash || HOME)) history.pushState({ in: 1 }, "", h || HOME);
-    delete scrolls[{ "": "list", "#szukaj": "search", "#lista": "shop" }[h]];
+    delete scrolls[{ "": "list", "#szukaj": "search", "#www": "web", "#lista": "shop" }[h]];
     if (!h) tile = "";
     render(); scrollTo(0, 0);
     if (h === "#szukaj") document.getElementById("q").focus();
+    if (h === "#www" && !web.q) document.getElementById("wq").focus();
   }
   function menu() {
     const v = route().v, n = shopRows().filter(x => !x.done).length;
     const b = (h, me, ic, t, badge) => el("button", { type: "button", "aria-current": v === me ? "page" : null, onclick: () => tab(h) }, icon(ic), el("span", {}, t), badge > 0 && el("i", { "aria-label": `${badge} do kupienia` }, String(badge)));
-    return el("nav", { className: "menu", "aria-label": "Menu" }, el("div", {}, b("", "list", "book", "Przepisy"), b("#lista", "shop", "basket", "Lista zakupów", n), b("#szukaj", "search", "lupa", "Szukaj"),
+    return el("nav", { className: "menu", "aria-label": "Menu" }, el("div", {}, b("", "list", "book", "Przepisy"), b("#lista", "shop", "basket", "Lista zakupów", n), b("#szukaj", "search", "lupa", "Szukaj"), b("#www", "web", "www", "WWW"),
       el("button", { type: "button", onclick: addSheet }, icon("plus"), el("span", {}, "Dodaj"))));
   }
   function addSheet() {
@@ -279,12 +283,21 @@
       el("form", { className: "addrow", onsubmit: add }, el("input", { type: "text", id: "ni", placeholder: "Dopisz, np. 2 kg ziemniaków", "aria-label": "Dopisz do listy", autocomplete: "off", enterKeyHint: "done", maxLength: 200, value: newItem, oninput: e => { newItem = e.target.value; } }), el("button", { className: "btn" }, "Dopisz")),
       rows.length ? [
         el("div", { className: "sec" }, el("h2", {}, todo.length ? `Do kupienia: ${todo.length}` : "Wszystko kupione")),
-        todo.length > 0 && [el("ul", { className: "shop" }, todo.map(line)), el("div", { className: "acts", style: "margin-top:12px" }, el("button", { type: "button", className: "ghost", onclick: () => sendList(todo) }, icon("send"), "Wyślij listę"))],
+        todo.length > 0 && [el("ul", { className: "shop" }, todo.map(line)), el("div", { className: "acts", style: "margin-top:12px" }, el("button", { type: "button", className: "ghost", onclick: e => S.zk ? toZakupy(todo, e.currentTarget) : sendList(todo) }, icon("send"), S.zk ? "Wyślij do Zakupów" : "Wyślij listę")), !S.zk && !cloud && !demo && el("p", { className: "hint", style: "margin-top:8px" }, "W ustawieniach możesz połączyć Przepisy z aplikacją Zakupy. Lista trafi wtedy prosto do niej.")],
         done.length > 0 && [el("div", { className: "sec" }, el("h2", {}, `W koszyku: ${done.length}`), el("button", { type: "button", onclick: () => shopDel(done.flat()) }, "Usuń kupione")), el("ul", { className: "shop" }, done.map(line))]]
         : el("div", { className: "empty", style: "margin-top:16px" }, el("b", {}, "Lista jest pusta"), "Otwórz przepis i dotknij koszyka przy składniku.")),
     menu()];
   }
-  // the household app Zakupy takes the list as text, one product in a row
+  // straight to the household app Zakupy; what was sent leaves this list
+  async function toZakupy(groups, b) {
+    b.disabled = true;
+    try {
+      const j = await api("zk_send", { rows: groups.map(g => ({ ids: g.map(x => x.id), name: rowText(g), cat: Ilosci.shopCat(g[0].name) })) });
+      await refresh();
+      toast(`Wysłane do Zakupów: ${j.n}`);
+    } catch (e) { b.disabled = false; toast(e.message); refresh(); }
+  }
+  // without the connection the list goes as text, one product in a row
   async function sendList(groups) {
     const t = groups.map(rowText).join("\n");
     try {
@@ -361,6 +374,57 @@
       el("header", { className: "hero" }, el("h1", {}, "Szukaj")),
       el("input", { type: "search", id: "q", className: "search", placeholder: "Nazwa albo składnik", "aria-label": "Szukaj przepisu", autocomplete: "off", enterKeyHint: "search", value: q, oninput: e => { q = e.target.value; fill(); } }),
       ok.length > 0 && chips, res),
+    menu()];
+  }
+  /* ---------- recipes from the internet ---------- */
+  const SITES = {
+    all: { t: "Cała sieć", host: "Google", url: q => "https://www.google.com/search?q=" + encodeURIComponent("przepis " + q) },
+    ania: { t: "Ania gotuje", host: "aniagotuje.pl", url: q => "https://aniagotuje.pl/szukaj?s=" + encodeURIComponent(q) },
+    kwestia: { t: "Kwestia smaku", host: "kwestiasmaku.com", url: q => "https://www.kwestiasmaku.com/szukaj?search_api_views_fulltext=" + encodeURIComponent(q) },
+  };
+  const web = { q: "", site: SITES[ls.get("prz-web")] ? ls.get("prz-web") : "all", asked: "", list: null, busy: false, err: "", adding: "" };
+  async function webFind() {
+    const q = web.q.trim(), site = web.site;
+    if (!q) { document.getElementById("wq").focus(); return; }
+    Object.assign(web, { asked: q, list: null, err: "", busy: site !== "all" && !cloud && !demo });
+    if (document.activeElement) document.activeElement.blur();
+    if (!web.busy) { render(); if (site === "all" && !cloud) window.open(SITES.all.url(q), "_blank", "noopener"); return; }
+    render();
+    const mine = () => web.asked === q && web.site === site;
+    try { const j = await api("web", { site, q }); if (mine()) web.list = j.list; } catch (e) { if (mine()) web.err = e.message; }
+    if (mine()) { web.busy = false; if (route().v === "web") render(); }
+  }
+  async function webAdd(url) {
+    if (web.adding) return;
+    web.adding = url; render();
+    try {
+      const j = await api("link", { url });
+      if (j.queued) kick();
+      await refresh();
+      web.adding = "";
+      if (route().v === "web") go("#r/" + j.id);
+    } catch (e) { web.adding = ""; if (route().v === "web") render(); toast(e.message); }
+  }
+  function viewWeb() {
+    const s = SITES[web.site], ext = (href, kids, cls) => el("a", { className: cls || "ghost", href, target: "_blank", rel: "noopener noreferrer" }, kids);
+    const row = x => {
+      const got = S.recipes.find(r => !r.del && r.src === x.url);
+      return el("li", {}, ext(x.url, [el("b", {}, x.title), el("span", { className: "hint" }, "Zobacz na stronie")], "see"),
+        got ? el("button", { type: "button", className: "ghost", onclick: () => go("#r/" + got.id) }, "Już macie")
+          : el("button", { type: "button", className: "btn", disabled: !!web.adding, "aria-label": "Dodaj: " + x.title, onclick: () => webAdd(x.url) }, web.adding === x.url ? el("span", { className: "spinner" }) : "Dodaj"));
+    };
+    const n = web.list ? web.list.length : 0;
+    return [el("div", { className: "wrap" },
+      el("header", { className: "hero" }, el("h1", {}, "Przepisy z sieci")),
+      !online && el("p", { className: "status", role: "status" }, "Brak połączenia z NAS-em."),
+      el("div", { className: "chips", role: "group", "aria-label": "Gdzie szukać" }, Object.entries(SITES).map(([k, x]) => el("button", { type: "button", className: "chip", "aria-pressed": String(web.site === k), onclick: () => { Object.assign(web, { site: k, asked: "", list: null, err: "", busy: false }); ls.set("prz-web", k); render(); if (web.q.trim() && k !== "all") webFind(); } }, x.t))),
+      el("form", { className: "addrow", noValidate: true, onsubmit: e => { e.preventDefault(); webFind(); } }, el("input", { type: "search", id: "wq", placeholder: "Czego szukasz? Np. gofry", "aria-label": "Szukaj przepisu w sieci", autocomplete: "off", enterKeyHint: "search", maxLength: 80, value: web.q, oninput: e => { web.q = e.target.value; } }), el("button", { className: "btn" }, "Szukaj")),
+      web.busy && el("p", { className: "muted", style: "display:flex;gap:10px;align-items:center;margin-top:18px" }, el("span", { className: "spinner" }), `Szukam w ${s.host}…`),
+      web.err && el("p", { className: "err", role: "alert", style: "margin-top:16px" }, web.err),
+      web.list && [el("div", { className: "sec" }, el("h2", { "aria-live": "polite" }, n ? `${n} ${plural(n, "przepis", "przepisy", "przepisów")}` : "Nic nie znaleziono")), n > 0 && el("ul", { className: "found" }, web.list.map(row))],
+      web.asked && !web.busy && el("div", { className: "acts", style: "margin-top:16px" }, ext(s.url(web.asked), [icon("out"), `${n ? "Więcej" : "Wyniki"} w ${s.host}`], web.list || web.err ? "ghost" : "btn")),
+      web.asked && (cloud || demo) && web.site !== "all" && el("p", { className: "hint", style: "margin-top:8px" }, "Tutaj wyniki otwierają się na stronie. W wersji na NAS-ie będą w aplikacji, z przyciskiem „Dodaj”."),
+      el("div", { className: "box", style: "margin-top:24px" }, el("p", {}, "Masz już stronę z przepisem? Skopiuj jej adres i wklej go tutaj."), el("div", { className: "acts" }, el("button", { type: "button", className: "ghost", onclick: () => linkSheet("") }, icon("link"), "Wklej link")))),
     menu()];
   }
   function stText(r) {
@@ -716,6 +780,7 @@
     const fld = (label, props) => { const i = el("input", Object.assign({ autocomplete: "off" }, props)); return [i, el("label", { style: "display:grid;gap:5px" }, el("span", { className: "label" }, label), i)]; };
     const [nI, nL] = fld("Imię na tym urządzeniu", { type: "text", value: S.me, maxLength: 30 });
     const [kI, kL] = fld("Klucz Claude API", { type: "password", placeholder: "sk-ant-…" });
+    const [zI, zL] = fld("Hasło do Zakupów", { type: "password" });
     const [oI, oL] = fld("Obecne hasło", { type: "password", autocomplete: "current-password" }), [pI, pL] = fld("Nowe hasło", { type: "password", autocomplete: "new-password" });
     return [el("div", { className: "wrap" }, el("div", { className: "top" }, iconBtn("back", "Wróć", back), el("h1", { style: "font-weight:500;font-size:1.35rem" }, "Ustawienia")),
       el("div", { className: "sets" },
@@ -723,6 +788,9 @@
           el("p", { className: "muted" }, S.ai ? `Włączony, klucz ${S.aiKey}. Zdjęcia kartek trafiają do Anthropic tylko do odczytania.` : "Wyłączony. Wklej klucz Claude API – może być ten sam, co w Zakupach. Klucz zostaje na NAS-ie. Zdjęcia kartek trafiają do Anthropic tylko do odczytania."),
           form(kL, S.ai ? "Zmień klucz" : "Zapisz klucz", async () => { if (!kI.value.trim()) throw new Error("Wklej klucz."); await api("key_save", { key: kI.value }); toast("Klucz zapisany"); }),
           S.ai && el("div", { className: "acts" }, el("button", { type: "button", className: "ghost danger", onclick: async () => { if (await post("key_save", { key: "" }, "Odczyt zdjęć wyłączony")) render(); } }, "Usuń klucz"))),
+        !demo && !cloud && el("section", {}, el("h2", {}, "Aplikacja Zakupy"),
+          S.zk ? [el("p", { className: "muted" }, "Połączona. Lista zakupów trafia prosto do Zakupów, a druga osoba dostaje powiadomienie."), el("div", { className: "acts" }, el("button", { type: "button", className: "ghost danger", onclick: async () => { if (await post("zk_off", {}, "Rozłączone z Zakupami")) render(); } }, "Rozłącz"))]
+            : [el("p", { className: "muted" }, "Podaj raz hasło do Zakupów. Hasło nie zostaje zapisane, Przepisy logują się nim tylko teraz."), form(zL, "Połącz", async () => { if (!zI.value) throw new Error("Wpisz hasło do Zakupów."); await api("zk_connect", { password: zI.value }); toast("Połączone z Zakupami"); })]),
         el("section", {}, el("h2", {}, "Kosz"), trash.length ? [el("p", { className: "muted" }, "Usunięte przepisy znikają na dobre po 60 dniach."), el("ul", { className: "cards" }, trash.map(r => el("li", { style: "display:flex;align-items:center;gap:10px;padding:10px 12px" }, el("span", { style: "flex:1;overflow-wrap:anywhere" }, r.title.replace(/ ?\[\?\]/g, "")), el("button", { type: "button", className: "ghost", onclick: async () => { if (await post("restore", { id: r.id }, "Przywrócone")) render(); } }, "Przywróć"))))] : el("p", { className: "muted" }, "Pusty.")),
         !demo && !cloud && el("section", {}, el("h2", {}, "To urządzenie"), form(nL, "Zapisz imię", async () => { await api("name_save", { name: nI.value }); toast("Zapisane"); }),
           el("div", { className: "acts" }, el("button", { type: "button", className: "ghost", onclick: async () => { try { await api("logout", {}); } catch (e) { toast(e.message); return; } await idb.set("state", null); if (window.caches) await caches.delete("przepisy-foto"); location.replace("./"); } }, "Wyloguj"))),

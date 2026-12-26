@@ -8,11 +8,12 @@ Na GitHub Pages (https://kokos2194.github.io/smieci/przepisy/) działa **pokaz**
 
 - **Ze zdjęcia kartki:** Claude odczytuje pismo i dzieli przepis na nazwę, składniki, kroki i notatki. Niepewne miejsca oznacza żółtym **?**. Przepis czeka w „Do sprawdzenia”, aż ktoś porówna go z kartką. Zdjęcie kartki zostaje przy przepisie.
 - **Wiele kartek naraz:** do 40 zdjęć. Kolejkę czyta NAS, więc po wysłaniu zdjęć można zamknąć aplikację. Błąd odczytu nie gubi zdjęcia.
-- **Z linku:** najpierw dane przepisu zapisane na stronie (schema.org, za darmo), a gdy ich nie ma, tekst strony czyta Claude. Zapisuje też zdjęcie potrawy.
+- **WWW:** szukanie w Ania gotuje i Kwestia smaku z wynikami w aplikacji i przyciskiem „Dodaj” (działa przez NAS). „Cała sieć” otwiera Google.
+- **Z linku:** najpierw dane przepisu zapisane na stronie (schema.org, układ Kwestii smaku, za darmo), a gdy ich nie ma, tekst strony czyta Claude. Zapisuje też zdjęcie potrawy.
 - **Ręcznie**, z edycją wszystkiego później.
 - **Ekran główny z kafli:** Ostatnie, Ciasta, Dania główne, Zupy, Desery i inne używane kategorie. Trójkąt rozwija całą listę.
 - **Pieczenie na wierzchu:** temperatura i czas z kroków są w ramce nad składnikami i wyróżnione w tekście.
-- **Lista zakupów:** koszyk przy każdym składniku albo „Wszystko na listę”. Ten sam produkt z kilku przepisów jest w jednym wierszu. Listę wysyła się jako tekst. Bezpośredniego połączenia z apką Zakupy jeszcze nie ma.
+- **Lista zakupów:** koszyk przy każdym składniku albo „Wszystko na listę”. Ten sam produkt z kilku przepisów jest w jednym wierszu. Po połączeniu w Ustawieniach lista trafia prosto do domowej aplikacji Zakupy (ten sam NAS, port 8092; inny adres: `zakupy` w `config.local.php`). Bez połączenia wysyła się ją jako tekst.
 - **Obrazki:** rysunek dobrany do nazwy, propozycje dla nietypowych nazw albo własne zdjęcie.
 - **Szkice z kartki:** rysunek wycięty ze zdjęcia przy właściwym kroku. Można go też wyciąć samemu w edycji.
 - **Szukanie** po nazwie, składnikach i notatkach, także w odmianie („z cukinii” znajdzie „cukinia”). Kategorie i ulubione.

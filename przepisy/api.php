@@ -16,6 +16,11 @@ const KEEP_SNAPSHOTS = 14;
 const TRASH_DAYS = 60;
 const MAX_RECIPES = 5000;
 const MAX_PHOTOS = 8;
+// recipe services searched by the app: address of the search, path of a recipe
+const SITES = [
+    'ania' => ['https://aniagotuje.pl/szukaj?s=', '#^/przepis/[^/]+/?$#'],
+    'kwestia' => ['https://www.kwestiasmaku.com/szukaj?search_api_views_fulltext=', '#^/przepis/[^/]+/?$|/przepis\.html$#'],
+];
 const CATS = ['zupy', 'obiady', 'salatki', 'przekaski', 'sniadania', 'ciasta', 'desery', 'pieczywo', 'przetwory', 'napoje', 'inne'];
 // the reader is considered dead (NAS restarted, PHP killed) after this many seconds without a sign of life
 const WORKER_STALE = 260;
@@ -284,7 +289,25 @@ function statePayload(PDO $db, array $dev): array
     $shop = [];
     foreach ($db->query('SELECT * FROM shop ORDER BY at, id') as $r) $shop[] = ['done' => (int) $r['done'], 'at' => (int) $r['at']] + $r;
     return ['ok' => true, 'rev' => metaGet($db, 'rev') ?: '0', 'recipes' => $list, 'shop' => $shop, 'me' => $dev['name'], 'names' => knownNames($db),
-        'ai' => $key !== null, 'aiKey' => $key !== null ? '…' . substr($key, -4) : null];
+        'zk' => metaGet($db, 'zk_on') !== null, 'ai' => $key !== null, 'aiKey' => $key !== null ? '…' . substr($key, -4) : null];
+}
+
+/* ---------- the household app Zakupy on the same NAS ---------- */
+/** @return array{0:int,1:?array,2:string} HTTP status, answer, device token when it gave one */
+function zakupy(string $base, string $a, array $body, string $token = ''): array
+{
+    if (!function_exists('curl_init')) throw new UserError('Do połączenia z Zakupami potrzebne jest rozszerzenie PHP „curl” (INSTALACJA.md, krok 3).');
+    $new = '';
+    $ch = curl_init(rtrim($base, '/') . '/api.php?a=' . $a);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_PROXY => '', CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($body),
+        CURLOPT_USERAGENT => 'Przepisy', CURLOPT_HTTPHEADER => array_merge(['Content-Type: application/json', 'X-Requested-With: zk'], $token !== '' ? ['Cookie: zk_token=' . $token] : []),
+        CURLOPT_HEADERFUNCTION => function ($c, $h) use (&$new) {
+            if (preg_match('/^set-cookie:\s*zk_token=([a-f0-9]{32,})/i', $h, $m)) $new = $m[1];
+            return strlen($h);
+        }]);
+    $res = curl_exec($ch);
+    $j = is_string($res) ? json_decode($res, true) : null;
+    return [(int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE), is_array($j) ? $j : null, $new];
 }
 
 /* ---------- http ---------- */
@@ -480,7 +503,7 @@ function guessCat(string $title, string $more): string
         'przetwory' => 'przetwor|dzem|konfitur|kiszon|ogorki w |powidl|marynow|do sloik',
         'pieczywo' => 'chleb|bulk|bulecz|pieczyw|focacc|bagiet|chalk',
         'ciasta' => 'ciast|sernik|tort|szarlotk|makowiec|piernik|babk|muffin|brownie|drozdzow|biszkopt|faworki|paczk',
-        'desery' => 'deser|lody|budyn|kisiel|mus |tiramisu|panna cotta|galaretk',
+        'desery' => 'gofr|deser|lody|budyn|kisiel|mus |tiramisu|panna cotta|galaretk',
         'salatki' => 'salatk|surowk|salad',
         'napoje' => 'napoj|napoje|koktajl|kompot|lemoniad|nalewk|smoothie|drink',
         'sniadania' => 'sniadani|kolacj|omlet|owsiank|jajeczn|nalesnik|placuszk|breakfast',
@@ -524,6 +547,84 @@ function recipeFromLd(string $html): ?array
     }
     return null;
 }
+/** Contents of the elements marked itemprop="…" (nested tags of the same kind are counted) */
+function props(string $html, string $name): array
+{
+    $r = [];
+    preg_match_all('#<(\w+)\b[^>]*\bitemprop="' . $name . '"[^>]*>#i', $html, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+    foreach ($m as $x) {
+        if (preg_match('/\bcontent="([^"]*)"/i', $x[0][0], $c)) {
+            $r[] = $c[1];
+            continue;
+        }
+        $from = $x[0][1] + strlen($x[0][0]);
+        $deep = 1;
+        $at = $from;
+        while ($deep > 0 && preg_match('#<(/?)' . $x[1][0] . '\b[^>]*>#i', $html, $t, PREG_OFFSET_CAPTURE, $at)) {
+            $deep += $t[1][0] === '/' ? -1 : 1;
+            $at = $t[0][1] + strlen($t[0][0]);
+            if ($deep === 0) $r[] = substr($html, $from, $t[0][1] - $from);
+        }
+    }
+    return $r;
+}
+/** The same schema.org data written inside the page (microdata), e.g. Ania gotuje */
+function recipeFromMicrodata(string $html): ?array
+{
+    if (!preg_match('#<\w+\b[^>]*itemtype="https?://schema\.org/Recipe"#i', $html, $m, PREG_OFFSET_CAPTURE)) return null;
+    $html = (string) preg_replace('#<(script|style|svg|noscript)\b.*?</\1>|<!--.*?-->#is', '', substr($html, $m[0][1]));
+    $text = function (string $h): string { return cleanLine(html_entity_decode(strip_tags((string) preg_replace('#<(br|/p|/div|/li)\b[^>]*>#i', ' ', $h)), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 3000); };
+    $ing = [];
+    foreach (props($html, '(?:recipeIngredient|ingredients)') as $x) {
+        // Ania gotuje: the name, then the amount in two units: "mąka - 320 g / 2 szklanki"
+        if (preg_match('#^(.*?)<span class="qty[^>]*>(.*?)</span>#s', $x, $q)) {
+            $a = str_replace([' - ', ' – '], ' / ', $text($q[2]));
+            $ing[] = $text($q[1]) . ($a !== '' ? ' - ' . $a : '');
+        } else {
+            $ing[] = $text($x);
+        }
+    }
+    $steps = [];
+    foreach (props($html, 'recipeInstructions') as $x) {
+        $t = props($x, 'text');
+        if ($t) $steps[] = $text(implode(' ', $t));
+        else $steps = array_merge($steps, explode("\n", plain($x)));
+    }
+    $ld = ['@type' => 'Recipe', 'recipeIngredient' => $ing, 'recipeInstructions' => array_values(array_filter(array_map('trim', $steps), 'strlen'))];
+    foreach (['recipeYield', 'totalTime', 'prepTime', 'cookTime', 'recipeCategory', 'keywords'] as $k) $ld[$k] = $text(props($html, $k)[0] ?? '');
+    $ld['name'] = preg_match('#<h1\b[^>]*>(.*?)</h1>#is', $html, $h) ? $text($h[1]) : $text(props($html, 'name')[0] ?? '');
+    $ld['image'] = preg_match('#<meta itemprop="image" content="([^"]+)"#i', $html, $h) ? $text($h[1]) : '';
+    return recipeFromLd('<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) . '</script>');
+}
+/** Kwestia smaku has no schema.org data, but every recipe has the same fields */
+function recipeFromKwestia(string $html): ?array
+{
+    $field = function (string $n) use ($html): string {
+        return preg_match('#<div class="field field-name-field-' . $n . '\b[^>]*>(.*?)</div>#s', $html, $m) ? $m[1] : '';
+    };
+    $list = function (string $h): string {
+        $r = [];
+        // points are lines, a short text between the lists is a heading (e.g. "Krem")
+        preg_match_all('#<(li|p|h[2-6])\b[^>]*>(.*?)(?=</\1>|<(?:li|p|h[2-6]|ul|ol)\b)#is', $h, $m, PREG_SET_ORDER);
+        foreach ($m as $x) {
+            $t = cleanLine(html_entity_decode(strip_tags($x[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 3000);
+            if ($t !== '') $r[] = strtolower($x[1]) !== 'li' && u_len($t) < 60 && preg_match('/^\p{L}/u', $t) && !preg_match('/[.:!?]$/', $t) ? $t . ':' : $t;
+        }
+        return implode("\n", $r);
+    };
+    $ing = $list($field('skladniki'));
+    $steps = $list($field('przygotowanie'));
+    $title = metaTag($html, 'og:title');
+    if ($title === '' && preg_match('#<h1\b[^>]*>(.*?)</h1>#is', $html, $m)) $title = plain($m[1]);
+    $title = cleanLine((string) preg_replace('/\s*[|–-]\s*Kwestia Smaku\s*$/iu', '', $title), 160);
+    // "* 1 szklanka = 250 ml" is a remark
+    $note = preg_match_all('/^\*\s*(.+)$/mu', $ing, $m) ? implode("\n", $m[1]) : '';
+    $ing = trim((string) preg_replace('/^\*.*\n?/mu', '', $ing));
+    if ($title === '' || $ing === '' || $steps === '') return null;
+    $img = metaTag($html, 'og:image');
+    if ($img === '' && preg_match('#class="view view-zdjecia\b.*?<img\b[^>]*\bsrc="([^"]+)"#s', $html, $m)) $img = html_entity_decode($m[1], ENT_QUOTES);
+    return ['title' => $title, 'cat' => guessCat($title, plain($field('przepisy'))), 'yield' => cleanLine(plain($field('ilosc-porcji')), 80), 'time' => '', 'ing' => $ing, 'steps' => $steps, 'note' => $note, 'image' => $img];
+}
 function metaTag(string $html, string $prop): string
 {
     if (!preg_match_all('/<meta\b[^>]*>/i', $html, $m)) return '';
@@ -531,6 +632,31 @@ function metaTag(string $html, string $prop): string
         if (preg_match('/(?:property|name)=["\']' . preg_quote($prop, '/') . '["\']/i', $t) && preg_match('/content=(["\'])(.*?)\1/is', $t, $c)) return plain($c[2]);
     }
     return '';
+}
+/** links to recipes on a page with search results: [{url, title}], each recipe once */
+function recipeLinks(string $html, string $base, string $pattern): array
+{
+    // menus and "most popular" boxes are not results
+    $html = (string) preg_replace('#<(script|style|noscript|svg|nav|header|footer|aside|template)\b.*?</\1>#is', ' ', $html);
+    $r = [];
+    preg_match_all('#<a\b([^>]*)>(.*?)</a>#is', $html, $m, PREG_SET_ORDER);
+    $attr = function (string $n, string $in): string {
+        return preg_match('/(?<![\w-])' . $n . '\s*=\s*("([^"]*)"|\'([^\']*)\')/i', $in, $k) ? html_entity_decode($k[3] ?? $k[2], ENT_QUOTES | ENT_HTML5, 'UTF-8') : '';
+    };
+    foreach ($m as $a) {
+        $h = trim($attr('href', $a[1]));
+        // „#comments” and „#vote”: the number of comments and the rating, not a name
+        if ($h === '' || strpos($h, '#') !== false) continue;
+        $u = (string) preg_replace('/[?#].*$/s', '', absUrl($base, $h));
+        if (strcasecmp((string) parse_url($u, PHP_URL_HOST), (string) parse_url($base, PHP_URL_HOST)) !== 0 || !preg_match($pattern, (string) parse_url($u, PHP_URL_PATH))) continue;
+        $t = cleanLine(html_entity_decode(strip_tags($a[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 200);
+        if ($t === '') $t = cleanLine($attr('title', $a[1]) ?: $attr('alt', $a[2]), 200);
+        // a recipe is often linked twice, by its picture and by its name: the shortest text is the name
+        if ($t !== '' && (!isset($r[$u]) || u_len($t) < u_len($r[$u]))) $r[$u] = $t;
+    }
+    $l = [];
+    foreach ($r as $u => $t) if (count($l) < 30) $l[] = ['url' => $u, 'title' => $t];
+    return $l;
 }
 function pageText(string $html): string
 {
@@ -802,6 +928,8 @@ if ($method === 'POST') {
 }
 $api = rtrim((string) ($cfg['claude_api'] ?? 'https://api.anthropic.com'), '/');
 $allowLan = !empty($cfg['allow_lan']); // only for tests
+// Zakupy: the port from their INSTALACJA.md; another address may be given in config.local.php
+$zkUrl = (string) ($cfg['zakupy'] ?? 'http://127.0.0.1:8092');
 $hasPass = metaGet($db, 'pass') !== null;
 $me = currentDevice($db);
 
@@ -893,8 +1021,18 @@ try {
             exit;
 
         /* ----- from a link ----- */
+        /* ----- searching in the two services the family uses ----- */
+        case 'web':
+            $sites = ($cfg['sites'] ?? []) + SITES;
+            $s = $sites[is_string($body['site'] ?? null) ? $body['site'] : ''] ?? null;
+            $q = cleanLine($body['q'] ?? '', 80);
+            if (!$s || $q === '') fail('Wpisz, czego szukasz.');
+            [$html, $type, $final] = fetchPublic($s[0] . rawurlencode($q), 6 * 1024 * 1024, 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5', $allowLan);
+            out(['ok' => true, 'list' => recipeLinks(toUtf8($html, $type), $final, $s[1])]);
+
         case 'link':
-            $url = trim((string) ($body['url'] ?? ''));
+            // what follows # is only a place on the page (e.g. #google_vignette from an advert)
+            $url = (string) preg_replace('/#.*$/s', '', trim((string) ($body['url'] ?? '')));
             if (strlen($url) > 1000 || !preg_match('#^https?://[^\s<>"]+$#i', $url)) fail('To nie wygląda na link. Skopiuj cały adres strony, od „https://”.');
             $dup = $db->prepare('SELECT id FROM recipes WHERE src = ? AND del = 0');
             $dup->execute([$url]);
@@ -904,7 +1042,9 @@ try {
             [$html, $type, $final] = fetchPublic($url, 6 * 1024 * 1024, 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5', $allowLan);
             if ($type !== '' && strpos($type, 'html') === false) fail('Pod tym linkiem nie ma strony z przepisem.');
             $html = toUtf8($html, $type);
-            $r = recipeFromLd($html);
+            $r = recipeFromLd($html) ?? recipeFromMicrodata($html) ?? recipeFromKwestia($html);
+            // "1 i 1/2 szklanki" → "1 1/2 szklanki", so that the portions can be recalculated
+            if ($r) $r['ing'] = (string) preg_replace('#(\d) i (\d/\d|[½¼¾⅓⅔])#u', '$1 $2', $r['ing']);
             $raw = null;
             if (!$r) {
                 $raw = pageText($html);
@@ -1001,6 +1141,59 @@ try {
             bump($db);
             $db->commit();
             out(['ok' => true]);
+
+        /* ----- to the household app Zakupy ----- */
+        case 'zk_connect':
+            $tok = [];
+            // two people there, On and Ona: whoever sends, the other one gets the notification
+            foreach (['zk_on' => 'On', 'zk_ona' => 'Ona'] as $k => $n) {
+                [$code, $j, $tok[$k]] = zakupy($zkUrl, 'login', ['password' => (string) ($body['password'] ?? ''), 'name' => $n]);
+                if ($code === 401) fail('Zakupy nie przyjęły tego hasła.');
+                if (!$j) fail('Zakupy nie odpowiadają. Sprawdź, czy działają na tym NAS-ie na porcie 8092.');
+                if ($code !== 200 || $tok[$k] === '') fail('Zakupy odpowiedziały: ' . cleanLine($j['error'] ?? 'nieznany błąd', 200));
+            }
+            foreach ($tok as $k => $t) metaSet($db, $k, $t);
+            bump($db);
+            out(['ok' => true]);
+
+        case 'zk_off':
+            foreach (['zk_on', 'zk_ona'] as $k) {
+                $t = metaGet($db, $k);
+                if ($t !== null) zakupy($zkUrl, 'logout', [], $t);
+                metaDel($db, $k);
+            }
+            bump($db);
+            out(['ok' => true]);
+
+        case 'zk_send':
+            $she = $me['name'] === 'Ona' || (preg_match('/a$/iu', $me['name']) && !preg_match('/^(kuba|barnaba|bonawentura|kosma)$/iu', $me['name']));
+            $t = metaGet($db, $she ? 'zk_ona' : 'zk_on');
+            if ($t === null) fail('Najpierw połącz Przepisy z Zakupami w ustawieniach.');
+            $ops = [];
+            $ids = [];
+            foreach (array_slice(is_array($body['rows'] ?? null) ? $body['rows'] : [], 0, 300) as $x) {
+                $own = array_values(array_filter(is_array($x['ids'] ?? null) ? $x['ids'] : [], 'validId'));
+                $name = cleanLine($x['name'] ?? '', 120);
+                if (!$own || $name === '') continue;
+                // the id stays the same when the phone sends the list again, so nothing is added twice
+                $ops[] = ['op' => 'add', 'id' => $own[0], 'name' => $name, 'cat' => is_string($x['cat'] ?? null) ? $x['cat'] : 'other', 'at' => now_ms()];
+                $ids = array_merge($ids, $own);
+            }
+            if (!$ops) fail('Nie ma czego wysłać.');
+            [$code, $j] = zakupy($zkUrl, 'ops', ['ops' => $ops], $t);
+            if ($code === 401) {
+                metaDel($db, 'zk_on');
+                metaDel($db, 'zk_ona');
+                bump($db);
+                fail('Zakupy wylogowały Przepisy, np. po zmianie hasła. Połącz je ponownie w ustawieniach.');
+            }
+            if ($code !== 200 || empty($j['ok'])) fail('Zakupy nie odpowiadają. Lista została w Przepisach, spróbuj za chwilę.', 502);
+            $db->beginTransaction();
+            $q = $db->prepare('DELETE FROM shop WHERE id = ?');
+            foreach ($ids as $x) $q->execute([$x]);
+            bump($db);
+            $db->commit();
+            out(['ok' => true, 'n' => count($ops)]);
 
         /* ----- settings ----- */
         case 'name_save':
