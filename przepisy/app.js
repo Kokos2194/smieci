@@ -69,9 +69,12 @@
   /* ---------- server ---------- */
   let S = { rev: "", recipes: [], me: "", ai: false };
   let demo = false, online = true;
+  // another server than api.php: the preview on claude.ai (narzedzia/podglad)
+  const cloud = window.PRZ_CLOUD || null;
   class ApiError extends Error { constructor(m, code, data) { super(m); this.code = code; this.data = data || {}; } }
   async function api(a, body, query) {
     if (demo) return demoApi(a, body || {});
+    if (cloud) { try { return await cloud.api(a, body || {}); } catch (e) { throw new ApiError(e.message || "Błąd zapisu.", e.code || 0, e.data); } }
     let res, j;
     try {
       res = await fetch(`api.php?a=${a}${query || ""}`, body ? { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "prz" }, body: JSON.stringify(body) } : {});
@@ -92,27 +95,29 @@
     online = v;
     if (route().v === "list") render();
   }
-  let pollT, polling = false;
+  let pollT, polling = false, again = false;
   async function refresh() {
     clearTimeout(pollT);
-    if (polling || gated) return;
+    if (gated) return;
+    if (polling) { again = true; return; }
     polling = true;
     try {
       const j = await api("state", null, "&rev=" + encodeURIComponent(S.rev));
       if (j.idle) kick();
-      if (!j.same) { S = j; if (!demo) idb.set("state", j); softRender(); }
+      if (!j.same) { S = j; if (!demo && !cloud) idb.set("state", j); softRender(); }
     } catch (e) { /* the "no connection" bar is enough */ }
     polling = false;
+    if (again) { again = false; return refresh(); }
     schedule();
   }
-  const schedule = () => { clearTimeout(pollT); if (!demo && !document.hidden) pollT = setTimeout(refresh, S.recipes.some(r => r.st === "queued" && !r.del) ? 3000 : 30000); };
+  const schedule = () => { clearTimeout(pollT); if (!demo && !cloud && !document.hidden) pollT = setTimeout(refresh, S.recipes.some(r => r.st === "queued" && !r.del) ? 3000 : 30000); };
   // start reading the queue on the NAS; the answer does not matter
   const kick = () => { if (!demo) api("work", {}).catch(() => {}); };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   window.addEventListener("online", refresh);
 
   const find = id => S.recipes.find(r => r.id === id);
-  const photoUrl = (p, small) => demo ? (demoPhotos[p.id] || "") : `api.php?a=photo&id=${p.id}${small ? "&t=1" : ""}`;
+  const photoUrl = (p, small) => demo ? (demoPhotos[p.id] || "") : cloud ? cloud.photo(p.id, small) : `api.php?a=photo&id=${p.id}${small ? "&t=1" : ""}`;
   function pic(p, small, props) {
     return el("img", Object.assign({ src: photoUrl(p, small), alt: p.k === "dish" ? "Zdjęcie potrawy" : "Zdjęcie kartki", loading: "lazy", decoding: "async" }, props));
   }
@@ -126,13 +131,19 @@
     if (location.hash === "#ustawienia") return { v: "settings" };
     return { v: "list" };
   }
-  const go = (h, replace) => { if (replace) { history.replaceState(null, "", h || "./"); render(); } else location.hash = h; };
+  const HOME = location.pathname; // the list: an address without #
+  const go = (h, replace) => { if (replace) { history.replaceState(null, "", h || HOME); render(); } else location.hash = h; };
   // "back" inside the app; opened straight from a link there is nothing to go back to
-  const back = () => { if (history.state && history.state.in) history.back(); else go("", true); };
+  const back = () => { if (history.state && history.state.in) history.back(); else if (dirty) askLeave(() => go("", true)); else go("", true); };
+  function askLeave(yes) {
+    const d = openDialog("sheet", "Niezapisane zmiany", [el("h2", {}, "Porzucić niezapisane zmiany?"), el("div", { className: "acts" },
+      el("button", { type: "button", className: "ghost danger", onclick: () => { dirty = false; d.close(); yes(); } }, "Porzuć zmiany"),
+      el("button", { type: "button", className: "btn", onclick: () => d.close() }, "Wróć do edycji"))]);
+  }
   let lastHash = location.hash;
   window.addEventListener("popstate", () => {
     if (location.hash === lastHash) return;
-    if (dirty && !confirm("Porzucić niezapisane zmiany?")) { history.pushState({ in: 1 }, "", lastHash || "./"); return; }
+    if (dirty) { history.pushState({ in: 1 }, "", lastHash || HOME); askLeave(() => history.back()); return; }
     dirty = false;
     lastHash = location.hash;
     if (!history.state) history.replaceState({ in: 1 }, "");
@@ -200,6 +211,7 @@
     if (old) requestAnimationFrame((x => () => { chips.scrollLeft = x; })(old.scrollLeft));
     return [el("div", { className: "wrap" },
       el("header", { className: "hero" }, el("h1", {}, "Przepisy"), el("span", { className: "grow" }), iconBtn("gear", "Ustawienia", () => go("#ustawienia"))),
+      cloud && el("div", { className: "notice" }, el("p", {}, cloud.notice)),
       demo && el("div", { className: "notice" }, el("p", {}, "To pokaz z przykładowymi przepisami. Zmiany zostają tylko w tej przeglądarce, a zdjęcia i linki wczytuje dopiero wersja na NAS-ie.")),
       !online && el("p", { className: "status", role: "status" }, "Brak połączenia z NAS-em. Przepisy możesz czytać, ale nie dodasz nowych."),
       installHint(),
@@ -215,7 +227,7 @@
   function stText(r) {
     if (r.st === "queued") return "Claude czyta…";
     if (r.st === "error") return "Nie odczytano – dotknij, żeby zobaczyć";
-    if (r.st === "photo") return "Samo zdjęcie – przepisz albo dodaj klucz";
+    if (r.st === "photo") return (S.ai ? "Czeka na odczytanie" : cloud ? "Samo zdjęcie – przepisz ręcznie" : "Samo zdjęcie – przepisz albo dodaj klucz");
     const n = doubts(r);
     return n ? `Sprawdź ${n} ${plural(n, "niepewne miejsce", "niepewne miejsca", "niepewnych miejsc")}` : "Odczytane – sprawdź i zapisz";
   }
@@ -229,7 +241,7 @@
   }
   function installHint() {
     const ua = navigator.userAgent, ios = /iPhone|iPad/.test(ua), and = /Android/.test(ua);
-    if (demo || (!ios && !and) || matchMedia("(display-mode: standalone)").matches || navigator.standalone || ls.get("prz-hint")) return null;
+    if (demo || cloud || (!ios && !and) || matchMedia("(display-mode: standalone)").matches || navigator.standalone || ls.get("prz-hint")) return null;
     const box = el("div", { className: "notice" }, el("p", {}, ios ? "Dodaj ikonę: w Safari dotknij Udostępnij (kwadrat ze strzałką) → Do ekranu początkowego → Dodaj."
       : "Dodaj ikonę: w Chrome dotknij menu ⋮ → Dodaj do ekranu głównego → Zainstaluj."), el("button", { type: "button", "aria-label": "Zamknij podpowiedź", html: IC.x, onclick: () => { ls.set("prz-hint", "1"); box.remove(); } }));
     return box;
@@ -270,9 +282,9 @@
     const photoStrip = list => el("div", { className: "photos" }, list.map(p => el("button", { type: "button", className: "p", "aria-label": "Powiększ zdjęcie", onclick: () => viewer(p) }, pic(p, true, { onerror: e => { e.target.style.opacity = 0; } }))));
     const retry = () => post("retry", { id }).then(j => j && kick());
     let box = null;
-    if (r.st === "queued") box = el("div", { className: "box" }, el("p", { style: "display:flex;gap:10px;align-items:center" }, el("span", { className: "spinner" }), "Claude czyta przepis. Trwa to zwykle poniżej minuty."), el("p", { className: "muted" }, "Możesz zamknąć aplikację, odczyt działa na NAS-ie."), photoStrip(cards));
+    if (r.st === "queued") box = el("div", { className: "box" }, el("p", { style: "display:flex;gap:10px;align-items:center" }, el("span", { className: "spinner" }), "Claude czyta przepis. Trwa to zwykle poniżej minuty."), el("p", { className: "muted" }, cloud ? "Zostaw stronę otwartą, w podglądzie odczyt działa tylko wtedy." : "Możesz zamknąć aplikację, odczyt działa na NAS-ie."), photoStrip(cards));
     else if (r.st === "error") box = el("div", { className: "box bad" }, el("p", { className: "err" }, r.err), photoStrip(cards), el("div", { className: "acts" }, S.ai && el("button", { type: "button", className: "btn", onclick: retry }, "Odczytaj ponownie"), el("button", { type: "button", className: "ghost", onclick: () => go("#e/" + id) }, "Wpisz ręcznie")));
-    else if (r.st === "photo") box = el("div", { className: "box" }, el("p", {}, "Zdjęcie jest zapisane, ale nieodczytane, bo w ustawieniach nie ma klucza Claude API."), photoStrip(cards), el("div", { className: "acts" }, S.ai ? el("button", { type: "button", className: "btn", onclick: retry }, "Odczytaj") : null, el("button", { type: "button", className: "ghost", onclick: () => go("#e/" + id) }, "Przepisz ręcznie")));
+    else if (r.st === "photo") box = el("div", { className: "box" }, el("p", {}, S.ai ? "Zdjęcie czeka na odczytanie." : cloud ? "Zdjęcie jest zapisane, ale tutaj Claude nie może go odczytać." : "Zdjęcie jest zapisane, ale nieodczytane, bo w ustawieniach nie ma klucza Claude API."), photoStrip(cards), el("div", { className: "acts" }, S.ai ? el("button", { type: "button", className: "btn", onclick: retry }, "Odczytaj") : null, el("button", { type: "button", className: "ghost", onclick: () => go("#e/" + id) }, "Przepisz ręcznie")));
     else if (r.st === "check") box = el("div", { className: "box warn" }, el("p", {}, el("strong", {}, cards.length ? "Porównaj z kartką. " : "Sprawdź przed zapisaniem. "), n ? [`${n} ${plural(n, "miejsce oznaczone", "miejsca oznaczone", "miejsc oznaczonych")} `, el("mark", {}, "?"), " było trudne do odczytania."] : cards.length ? "Zwróć uwagę na ilości." : ""),
       cards.length > 0 && photoStrip(cards),
       el("div", { className: "acts" }, el("button", { type: "button", className: "btn", onclick: () => post("approve", { id }, "Zapisane w Waszych przepisach") }, "Zgadza się, zapisz"), el("button", { type: "button", className: "ghost", onclick: () => go("#e/" + id) }, "Popraw")));
@@ -412,7 +424,7 @@
       const radio = (v, t, h) => el("label", { className: "radio" }, el("input", { type: "radio", name: "pm", checked: mode === v, onchange: () => { mode = v; draw(); } }), el("span", {}, t, el("br"), el("span", { className: "hint" }, h)));
       body.replaceChildren(...[
         !list.length && !work && el("p", { className: "muted" }, "Połóż kartkę płasko, w dobrym świetle, i zrób zdjęcie z bliska. Możesz wybrać z galerii wiele kartek naraz."),
-        !S.ai && el("p", { className: "notice", style: "margin:0" }, "Bez klucza Claude API zdjęcie zostanie zapisane, ale przepis trzeba będzie przepisać ręcznie. Klucz dodasz w ustawieniach."),
+        !S.ai && el("p", { className: "notice", style: "margin:0" }, cloud ? "Tutaj Claude nie może czytać zdjęć. Zdjęcie zostanie zapisane, a przepis trzeba będzie wpisać ręcznie." : "Bez klucza Claude API zdjęcie zostanie zapisane, ale przepis trzeba będzie przepisać ręcznie. Klucz dodasz w ustawieniach."),
         list.length > 0 && el("div", { className: "photos" }, list.map((p, i) => el("div", { className: "ed-photo" }, el("img", { src: p.thumb, alt: `Zdjęcie ${i + 1}`, style: "border-radius:4px" }), !work && el("button", { type: "button", className: "x", onclick: () => { list.splice(i, 1); draw(); } }, "Usuń")))),
         !work && list.length > 1 && [radio("each", "Każde zdjęcie to osobny przepis", "Gdy na jednym zdjęciu są dwa przepisy, Claude je rozdzieli."), radio("one", "Wszystkie zdjęcia to jeden przepis", "Dwie strony kartki albo kilka kartek, najwyżej 8 zdjęć.")],
         el("p", { className: "err", role: "alert" }, err || (list.length > max ? `Jeden przepis może mieć najwyżej ${max} zdjęć.` : "")),
@@ -426,6 +438,7 @@
 
   /* ---------- link ---------- */
   function linkSheet(start) {
+    if (cloud) { toast("Linki wczytuje dopiero wersja na NAS-ie. Podgląd nie ma dostępu do innych stron."); return; }
     if (demo) { toast("Wczytywanie z linku działa w wersji na NAS-ie."); return; }
     let busy = false;
     const inp = el("input", { type: "url", id: "lnk", placeholder: "https://…", value: start, autocomplete: "off", inputMode: "url" }), err = el("p", { className: "err", role: "alert" }), b = el("button", { className: "btn" }, "Wczytaj");
@@ -524,14 +537,14 @@
     const [oI, oL] = fld("Obecne hasło", { type: "password", autocomplete: "current-password" }), [pI, pL] = fld("Nowe hasło", { type: "password", autocomplete: "new-password" });
     return el("div", { className: "wrap" }, el("div", { className: "top" }, iconBtn("back", "Wróć", back), el("h1", { style: "font-weight:500;font-size:1.35rem" }, "Ustawienia")),
       el("div", { className: "sets" },
-        !demo && el("section", {}, el("h2", {}, "Odczyt zdjęć (Claude)"),
+        !demo && !cloud && el("section", {}, el("h2", {}, "Odczyt zdjęć (Claude)"),
           el("p", { className: "muted" }, S.ai ? `Włączony, klucz ${S.aiKey}. Zdjęcia kartek trafiają do Anthropic tylko do odczytania.` : "Wyłączony. Wklej klucz Claude API – może być ten sam, co w Zakupach. Klucz zostaje na NAS-ie. Zdjęcia kartek trafiają do Anthropic tylko do odczytania."),
           form(kL, S.ai ? "Zmień klucz" : "Zapisz klucz", async () => { if (!kI.value.trim()) throw new Error("Wklej klucz."); await api("key_save", { key: kI.value }); toast("Klucz zapisany"); }),
           S.ai && el("div", { className: "acts" }, el("button", { type: "button", className: "ghost danger", onclick: async () => { if (await post("key_save", { key: "" }, "Odczyt zdjęć wyłączony")) render(); } }, "Usuń klucz"))),
         el("section", {}, el("h2", {}, "Kosz"), trash.length ? [el("p", { className: "muted" }, "Usunięte przepisy znikają na dobre po 60 dniach."), el("ul", { className: "cards" }, trash.map(r => el("li", { style: "display:flex;align-items:center;gap:10px;padding:10px 12px" }, el("span", { style: "flex:1;overflow-wrap:anywhere" }, r.title.replace(/ ?\[\?\]/g, "")), el("button", { type: "button", className: "ghost", onclick: async () => { if (await post("restore", { id: r.id }, "Przywrócone")) render(); } }, "Przywróć"))))] : el("p", { className: "muted" }, "Pusty.")),
-        !demo && el("section", {}, el("h2", {}, "To urządzenie"), form(nL, "Zapisz imię", async () => { await api("name_save", { name: nI.value }); toast("Zapisane"); }),
+        !demo && !cloud && el("section", {}, el("h2", {}, "To urządzenie"), form(nL, "Zapisz imię", async () => { await api("name_save", { name: nI.value }); toast("Zapisane"); }),
           el("div", { className: "acts" }, el("button", { type: "button", className: "ghost", onclick: async () => { try { await api("logout", {}); } catch (e) { toast(e.message); return; } await idb.set("state", null); if (window.caches) await caches.delete("przepisy-foto"); location.replace("./"); } }, "Wyloguj"))),
-        !demo && el("section", {}, el("h2", {}, "Hasło"), el("p", { className: "muted" }, "Po zmianie pozostałe telefony i komputery muszą zalogować się od nowa."), form([oL, pL], "Zmień hasło", async () => { await api("pass_change", { old: oI.value, password: pI.value }); toast("Hasło zmienione"); }))));
+        !demo && !cloud && el("section", {}, el("h2", {}, "Hasło"), el("p", { className: "muted" }, "Po zmianie pozostałe telefony i komputery muszą zalogować się od nowa."), form([oL, pL], "Zmień hasło", async () => { await api("pass_change", { old: oI.value, password: pI.value }); toast("Hasło zmienione"); }))));
   }
 
   /* ---------- login ---------- */
@@ -587,7 +600,14 @@
     if (p.has("url") || p.has("text")) {
       const m = `${p.get("url") || ""} ${p.get("text") || ""}`.match(/https?:\/\/[^\s<>"]+/i);
       shared = m ? m[0] : null;
-      history.replaceState(null, "", "./");
+      history.replaceState(null, "", HOME);
+    }
+    if (cloud) {
+      $app.replaceChildren(el("div", { className: "gate" }, el("p", { className: "muted" }, "Otwieram książkę…")));
+      gated = true;
+      try { await cloud.open(() => refresh()); } catch (e) { $app.replaceChildren(el("div", { className: "gate" }, el("p", { className: "status" }, e.message))); return; }
+      gated = false;
+      await refresh(); render(); cloud.restore(); return;
     }
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
     const saved = await idb.get("state");
