@@ -103,7 +103,7 @@
   function setOnline(v) {
     if (online === v) return;
     online = v;
-    if (["list", "search", "shop"].includes(route().v) || route().v === "web") render();
+    if (["list", "favs", "search", "shop"].includes(route().v) || route().v === "web") render();
   }
   let pollT, polling = false, again = false;
   async function refresh() {
@@ -141,6 +141,7 @@
     if (location.hash === "#nowy") return { v: "edit", id: null };
     if (location.hash === "#ustawienia") return { v: "settings" };
     if (location.hash === "#szukaj") return { v: "search" };
+    if (location.hash === "#ulubione") return { v: "favs" };
     if (location.hash === "#www") return { v: "web" };
     if (location.hash === "#lista") return { v: "shop" };
     return { v: "list" };
@@ -179,10 +180,10 @@
     if (!same) scrolls[shown] = y;
     const focus = same && document.activeElement && document.activeElement.id;
     const pos = focus === "q" ? document.activeElement.selectionStart : null;
-    $app.replaceChildren(...[].concat({ list: viewHome, search: viewSearch, web: viewWeb, shop: viewShop, recipe: viewRecipe, edit: viewEdit, settings: viewSettings }[r.v](r.id)).filter(Boolean));
+    $app.replaceChildren(...[].concat({ list: viewHome, search: viewSearch, favs: viewFavs, web: viewWeb, shop: viewShop, recipe: viewRecipe, edit: viewEdit, settings: viewSettings }[r.v](r.id)).filter(Boolean));
     if (r.v === "edit") $app.querySelectorAll("textarea").forEach(grow);
     if (focus) { const f = document.getElementById(focus); if (f) { f.focus({ preventScroll: true }); if (pos != null) f.setSelectionRange(pos, pos); } }
-    scrollTo(0, same ? y : ["list", "search", "shop", "web"].includes(r.v) ? scrolls[key] || 0 : 0);
+    scrollTo(0, same ? y : ["list", "favs", "search", "shop", "web"].includes(r.v) ? scrolls[key] || 0 : 0);
     shown = key;
   }
 
@@ -190,7 +191,7 @@
   // without waiting for the address to change, so that the keyboard may open right after the tap
   function tab(h) {
     if ((h || HOME) !== (location.hash || HOME)) history.pushState({ in: 1 }, "", h || HOME);
-    delete scrolls[{ "": "list", "#szukaj": "search", "#www": "web", "#lista": "shop" }[h]];
+    delete scrolls[{ "": "list", "#szukaj": "search", "#www": "web", "#ulubione": "favs", "#lista": "shop" }[h]];
     if (!h) tile = "";
     render(); scrollTo(0, 0);
     if (h === "#szukaj") document.getElementById("q").focus();
@@ -199,7 +200,7 @@
   function menu() {
     const v = route().v, n = shopRows().filter(x => !x.done).length;
     const b = (h, me, ic, t, badge) => el("button", { type: "button", "aria-current": v === me ? "page" : null, onclick: () => tab(h) }, icon(ic), el("span", {}, t), badge > 0 && el("i", { "aria-label": `${badge} do kupienia` }, String(badge)));
-    return el("nav", { className: "menu", "aria-label": "Menu" }, el("div", {}, b("", "list", "book", "Przepisy"), b("#lista", "shop", "basket", "Lista zakupów", n), b("#szukaj", "search", "lupa", "Szukaj"), b("#www", "web", "www", "WWW"),
+    return el("nav", { className: "menu", "aria-label": "Menu" }, el("div", {}, b("", "list", "book", "Przepisy"), b("#ulubione", "favs", "heart", "Ulubione"), b("#lista", "shop", "basket", "Lista zakupów", n), b("#szukaj", "search", "lupa", "Szukaj"), b("#www", "web", "www", "WWW"),
       el("button", { type: "button", onclick: addSheet }, icon("plus"), el("span", {}, "Dodaj"))));
   }
   function addSheet() {
@@ -354,6 +355,14 @@
       }
       return score + 1;
     };
+  }
+  function viewFavs() {
+    const l = S.recipes.filter(r => !r.del && r.st === "ok" && r.fav).sort((a, b) => a.title.localeCompare(b.title, "pl"));
+    return [el("div", { className: "wrap" }, el("header", { className: "hero" }, el("h1", {}, "Ulubione")),
+      !online && el("p", { className: "status", role: "status" }, "Brak połączenia z NAS-em. Przepisy możesz czytać."),
+      l.length ? [el("div", { className: "sec" }, el("h2", {}, `${l.length} ${plural(l.length, "przepis", "przepisy", "przepisów")}`)), el("ul", { className: "cards" }, l.map(r => el("li", {}, card(r))))]
+        : el("div", { className: "empty", style: "margin-top:16px" }, el("b", {}, "Nie macie jeszcze ulubionych"), "Otwórz przepis i dotknij serca u góry.")),
+    menu()];
   }
   function viewSearch() {
     const all = S.recipes.filter(r => !r.del), ok = all.filter(r => r.st === "ok");
