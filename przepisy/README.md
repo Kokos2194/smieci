@@ -25,8 +25,9 @@ Na GitHub Pages (https://kokos2194.github.io/smieci/przepisy/) działa **pokaz**
 ## Pliki
 
 - `index.html`, `app.js`: wygląd i działanie aplikacji.
+- `produkty.js`: ze składnika robi nazwę do kupienia bez ilości („3 szklanki mąki pszennej” → „mąka pszenna”). Słownik produktów jest na początku pliku.
 - `obrazki.js`: rysunki potraw (Fluent Emoji, MIT) i dobieranie ich do nazwy przepisu.
-- `ilosci.js`: przeliczanie ilości, wyszukiwanie temperatury i czasu pieczenia, podział składnika na ilość i nazwę do listy zakupów. Test: `node przepisy/narzedzia/test-ilosci.js`.
+- `ilosci.js`: przeliczanie ilości, wyszukiwanie temperatury i czasu pieczenia, podział dopisanej pozycji na ilość i nazwę. Test: `node przepisy/narzedzia/test-ilosci.js`.
 - `api.php`: serwer (SQLite, zdjęcia, linki, kolejka odczytu przez Claude), bez zewnętrznych bibliotek.
 - `sw.js`, `manifest.webmanifest`, ikony: instalacja na telefonie i czytanie bez zasięgu.
 - `narzedzia/podglad/`: podgląd aplikacji na claude.ai przed wgraniem na NAS (`node przepisy/narzedzia/podglad/zbuduj.js FOLDER`). Na NAS-ie niepotrzebny.

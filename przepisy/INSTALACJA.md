@@ -20,7 +20,7 @@ Instaluje się tak samo jak Zakupy i Rodzina, tylko z innym folderem i innym por
 1. Kliknij `przepisy.zip` prawym przyciskiem → **Wyodrębnij wszystkie…** → **Wyodrębnij**.
 2. Wejdź do folderu **`przepisy`**.
 
-✅ **Sprawdź:** widać `api.php`, `index.html`, `app.js`, `ilosci.js`, `obrazki.js`, `sw.js`, `manifest.webmanifest`, cztery ikony `.png` i folder `vendor`. Jeśli w środku jest drugi folder `przepisy`, wejdź do niego.
+✅ **Sprawdź:** widać `api.php`, `index.html`, `app.js`, `ilosci.js`, `produkty.js`, `obrazki.js`, `sw.js`, `manifest.webmanifest`, cztery ikony `.png` i folder `vendor`. Jeśli w środku jest drugi folder `przepisy`, wejdź do niego.
 
 ## Krok 2. Sprawdź pakiety
 

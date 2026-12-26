@@ -114,9 +114,9 @@
 
   /* ---------- which department of the app Zakupy a product belongs to: the same words as in Zakupy ---------- */
   const DICT = {
-    veg: "pomidor ogor ogórek marchew marchw ziemniak kartof cebul czosn salat kapust papryk brokul kalafior cukini baklazan dyni dynia burak seler pietrusz =por =pory rzodkiew szpinak rukol koper koperk szczypior pieczark grzyb kukurydz fasolk groszek awokado jabl grusz banan pomarancz mandaryn cytryn limonk grejpfrut winogron truskaw malin borowk jagod wisni czeresn sliwk brzoskwin morel nektaryn arbuz melon ananas =kiwi mango granat owoc warzyw imbir natk bazyli miet rabarbar jarmuz szparag ziol kielki kiełki salatk soczewic ciecierzyc pomelo figi daktyl",
+    veg: "szalotk kolendr botwink kurki szczaw wloszczyzn porzecz zurawin =chrzan pomidor ogor ogórek marchew marchw ziemniak kartof cebul czosn salat kapust papryk brokul kalafior cukini baklazan dyni dynia burak seler pietrusz =por =pory rzodkiew szpinak rukol koper koperk szczypior pieczark grzyb kukurydz fasolk groszek awokado jabl grusz banan pomarancz mandaryn cytryn limonk grejpfrut winogron truskaw malin borowk jagod wisni czeresn sliwk brzoskwin morel nektaryn arbuz melon ananas =kiwi mango granat owoc warzyw imbir natk bazyli miet rabarbar jarmuz szparag ziol kielki kiełki salatk soczewic ciecierzyc pomelo figi daktyl",
     chem: "plyn proszek kapsul mydl szampon odzywk =zel zelu pasta szczoteczk papier recznik chusteczk domestos ludwik wybielacz odplamiacz plukan gabk gabek worki worek folia folie sciereczk scierk dezodorant antyperspir krem balsam golark maszynk podpask tampon pieluch pieluszk patyczk wacik srodek odswiezacz zmywar pran perfum lakier zmywacz serwetk serwetek nawilzacz chusteczki wkladk mopa =mop zarowk baterie bateri tabletk dentyst nic dentystyczn plastr =wc kostk_wc",
-    dairy: "mlek mleko mleka =masla =ser =sera serek serki serow twarog twarozek jogurt kefir maslank smietan smietank =maslo masla =jaja =jajka jajek jajk mozzarel parmezan =feta fety gouda camembert brie skyr mascarpone ricott halloumi =maslanka",
+    dairy: "margaryn kremowk mlek mleko mleka =masla =ser =sera serek serki serow twarog twarozek jogurt kefir maslank smietan smietank =maslo masla =jaja =jajka jajek jajk mozzarel parmezan =feta fety gouda camembert brie skyr mascarpone ricott halloumi =maslanka",
     meat: "mies kurczak kurczk indyk wolow wieprz schab karkow boczek boczk szynk kielbas parowk paroweczk salam kabanos poledwic mielon filet =udka udek udko skrzydel golonk zeberk watrob watrobk pasztet wedlin baleron =ryba ryby rybn losos dorsz tunczyk sledz sledzi makrel krewetk pstrag mintaj kacz cielec cielecin jagniec =stek steki burger kotlet gulasz rostbef antrykot mortadel",
     other: "=make =maki chleb bulk bagiet rogal =sok soki soku =woda wody wode makaron =ryz ryzu kasz =maka maki cukier =sol soli kawa kawy herbat =olej oleju oliw ketchup majonez musztard piwo =wino wina czekolad ciast ciastk chips platki musli dzem miod orzech przypraw pieprz =ocet sos =kawe karma kakao napoj lody pizza paluszk krakers baton wafl budyn galaret drozdz"
   };
@@ -125,7 +125,7 @@
     ["sol do zmywar", "chem", 4], ["plyn do", "chem", 4], ["pasta do zebow", "chem", 4],
     ["mleko kokos", "other", 3], ["mleko owsian", "other", 3], ["mleko roslin", "other", 3], ["mleko sojow", "other", 3],
     ["sok z", "other", 3], ["pianka do golen", "chem", 4], ["tabletki do", "chem", 4], ["chusteczki naw", "chem", 4],
-    ["kostka do wc", "chem", 4], ["kostki do wc", "chem", 4], ["maslo orzech", "other", 4], ["jogurt rosl", "other", 3]
+    ["kostka do wc", "chem", 4], ["kostki do wc", "chem", 4], ["kremowk", "dairy", 4], ["maslo orzech", "other", 4], ["jogurt rosl", "other", 3]
   ];
   const RULES = [];
   for (const [cat, list] of Object.entries(DICT)) for (const w of plain(list).split(/\s+/)) RULES.push(w[0] === "=" ? { cat, exact: w.slice(1) } : { cat, stem: w });

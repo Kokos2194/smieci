@@ -240,7 +240,8 @@
   }
 
   /* ---------- shopping list ---------- */
-  const shopRows = () => S.shop || [];
+  // rows added from a recipe before names lost their amounts are shown the new way too
+  const shopRows = () => (S.shop || []).map(x => x.line && x.qty ? Object.assign({}, x, { qty: "", name: Produkty.names(x.line).join(", ") }) : x);
   const onList = (r, l) => shopRows().filter(x => x.rid === r.id && x.line === l);
   // shown at once, sent in the background; when the NAS does not answer, it goes back
   async function shopOp(a, body, next) {
@@ -254,21 +255,24 @@
   const shopDel = rows => shopOp("shop_del", { ids: rows.map(x => x.id) }, shopRows().filter(x => !rows.some(y => y.id === x.id)));
   const shopDone = (rows, done) => shopOp("shop_done", { ids: rows.map(x => x.id), done }, shopRows().map(x => rows.some(y => y.id === x.id) ? Object.assign({}, x, { done: done ? 1 : 0 }) : x));
   // amount from the recalculated line, so that a double portion is bought double
-  const toShop = (r, l) => Object.assign({ id: newId(), rid: r.id, line: l }, Ilosci.shopLine(Ilosci.scaleLine(l, factor[r.id] || 1).map(p => p.t).join("")));
+  // just the product, without the amount: "3 szklanki mąki pszennej" → "mąka pszenna"; "sól i pieprz" makes two rows
+  const toShop = (r, l) => Produkty.names(l).map(name => ({ id: newId(), rid: r.id, line: l, qty: "", name }));
   // the same product from several recipes in one row
   function shopGroups(rows) {
     const m = new Map();
-    for (const x of rows) { const k = x.done + norm(x.name); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
+    for (const x of rows) { const k = x.done + norm(Produkty.names(x.name).join()); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
     return [...m.values()];
   }
-  const rowText = g => [g.map(x => x.qty).filter(Boolean).join(" + "), g[0].name].filter(Boolean).join(" ");
+  // an amount is shown only when somebody typed it in: "2 kg ziemniaków"
+  const groupOf = g => { const q = g.filter(x => x.qty); return { qty: q.map(x => x.qty).join(" + "), name: (q[0] || g[0]).name }; };
+  const rowText = g => { const { qty, name } = groupOf(g); return [qty, name].filter(Boolean).join(" "); };
   let newItem = "";
   function viewShop() {
     const rows = shopRows(), todo = shopGroups(rows.filter(x => !x.done)), done = shopGroups(rows.filter(x => x.done));
     const line = g => {
-      const from = [...new Set(g.map(x => x.rid).filter(Boolean))].map(find).filter(Boolean).map(r => r.title.replace(/ ?\[\?\]/g, "")), qty = g.map(x => x.qty).filter(Boolean).join(" + ");
-      return el("li", { className: g[0].done ? "done" : "" }, el("button", { type: "button", className: "tick", "aria-pressed": String(!!g[0].done), onclick: () => shopDone(g, !g[0].done) }, el("span", {}, el("span", { className: "w" }, qty && el("b", { className: "q" }, qty + " "), g[0].name), from.length > 0 && el("span", { className: "hint" }, from.join(", ")))),
-        el("button", { type: "button", className: "rm", "aria-label": "Usuń z listy: " + g[0].name, html: IC.x, onclick: () => shopDel(g) }));
+      const from = [...new Set(g.map(x => x.rid).filter(Boolean))].map(find).filter(Boolean).map(r => r.title.replace(/ ?\[\?\]/g, "")), { qty, name } = groupOf(g);
+      return el("li", { className: g[0].done ? "done" : "" }, el("button", { type: "button", className: "tick", "aria-pressed": String(!!g[0].done), onclick: () => shopDone(g, !g[0].done) }, el("span", {}, el("span", { className: "w" }, qty && el("b", { className: "q" }, qty + " "), name), from.length > 0 && el("span", { className: "hint" }, from.join(", ")))),
+        el("button", { type: "button", className: "rm", "aria-label": "Usuń z listy: " + name, html: IC.x, onclick: () => shopDel(g) }));
     };
     const add = e => {
       e.preventDefault();
@@ -288,11 +292,13 @@
         : el("div", { className: "empty", style: "margin-top:16px" }, el("b", {}, "Lista jest pusta"), "Otwórz przepis i dotknij koszyka przy składniku.")),
     menu()];
   }
+  // an ingredient is never household chemistry ("proszek do pieczenia")
+  const shopCat = g => { const c = Ilosci.shopCat(g[0].name); return c === "chem" && g[0].rid ? "other" : c; };
   // straight to the household app Zakupy; what was sent leaves this list
   async function toZakupy(groups, b) {
     b.disabled = true;
     try {
-      const j = await api("zk_send", { rows: groups.map(g => ({ ids: g.map(x => x.id), name: rowText(g), cat: Ilosci.shopCat(g[0].name) })) });
+      const j = await api("zk_send", { rows: groups.map(g => ({ ids: g.map(x => x.id), name: rowText(g), cat: shopCat(g) })) });
       await refresh();
       toast(`Wysłane do Zakupów: ${j.n}`);
     } catch (e) { b.disabled = false; toast(e.message); refresh(); }
@@ -481,12 +487,12 @@
         el("ul", { className: "ing" }, lines(r.ing).map((l, i) => el("li", { className: isHead(l) ? "h" : "" }, isHead(l) ? marked(l) : [el("span", {}, ingLine(l, k)), basketBtn(l, i)]))));
     };
     const basketBtn = (l, i) => {
-      const got = onList(r, l), name = Ilosci.shopLine(l).name;
+      const got = onList(r, l), name = Produkty.names(l).join(", ");
       return el("button", { type: "button", id: "kosz" + i, className: "add", "aria-pressed": String(got.length > 0), "aria-label": (got.length ? "Usuń z listy zakupów: " : "Dodaj do listy zakupów: ") + name, html: got.length ? IC.basketOk : IC.basketAdd,
-        onclick: () => got.length ? shopDel(got) : shopAdd([toShop(r, l)]) });
+        onclick: () => got.length ? shopDel(got) : shopAdd(toShop(r, l)) });
     };
     // water is not bought
-    const missing = lines(r.ing).filter(l => !isHead(l) && !onList(r, l).length && !/^(\S+ )?wod[ay]\b/i.test(Ilosci.shopLine(l).name));
+    const missing = lines(r.ing).filter(l => !isHead(l) && !onList(r, l).length && !/^(\S+ )?woda\b/i.test(Produkty.names(l)[0]));
     const steps = lines(r.steps), bake = Ilosci.baking(r.steps);
     if (r.ing && ready) drawIng();
     const n = doubts(r);
@@ -516,7 +522,7 @@
       box,
       ready && !dish && !look.sure && el("div", { className: "box" }, el("p", {}, "Po nazwie nie wiem, jak to danie wygląda. Wybierz obrazek albo dodaj zdjęcie."), el("div", { className: "picks" }, Obrazki.propose(r, 5).map(k => drawBtn(r, k))), el("div", { className: "acts" }, el("button", { type: "button", className: "ghost", onclick: () => ownPhoto(r) }, icon("cam"), "Własne zdjęcie"))),
       ready && (r.ing || r.steps) && el("div", { className: "acts r-acts" }, el("button", { type: "button", className: "btn", onclick: () => cook(r) }, icon("pot"), "Gotuję"),
-        r.ing && el("button", { type: "button", className: "ghost", disabled: !missing.length, onclick: async () => { if (await shopAdd(missing.map(l => toShop(r, l)))) toast("Składniki są na liście zakupów"); } }, icon("basket"), missing.length ? "Wszystko na listę" : "Jest na liście")),
+        r.ing && el("button", { type: "button", className: "ghost", disabled: !missing.length, onclick: async () => { if (await shopAdd(missing.flatMap(l => toShop(r, l)))) toast("Składniki są na liście zakupów"); } }, icon("basket"), missing.length ? "Wszystko na listę" : "Jest na liście")),
       ready && bakeBox(bake),
       el("div", { className: "r-body" },
         el("div", {}, r.ing && ready && ingBox),
