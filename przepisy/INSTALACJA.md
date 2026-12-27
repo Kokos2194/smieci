@@ -177,7 +177,7 @@ Kartkę zapisaną z dwóch stron dodaj osobno: dwa zdjęcia i **Wszystkie zdjęc
 
 ## Aktualizacja
 
-Rozpakuj nową paczkę i przeciągnij pliki do **web/przepisy** → **Zastąp**. Na telefonie zamknij i otwórz aplikację (czasem dwa razy).
+Rozpakuj nową paczkę i przeciągnij pliki do **web/przepisy** → **Zastąp**. Na telefonie zamknij i otwórz aplikację. Nowa wersja wczyta się sama po chwili. Jej numer jest na samym dole Ustawień.
 
 **Nigdy nie usuwaj `config.local.php` ani folderu `data-…`.** Tam są przepisy, zdjęcia, hasło i klucz.
 

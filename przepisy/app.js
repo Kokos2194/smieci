@@ -1,6 +1,7 @@
 /* Przepisy – cała aplikacja po stronie telefonu. Serwer: api.php. */
 "use strict";
 (() => {
+  const VERSION = 12; // the same number as in sw.js; shown at the bottom of the settings
   const CATS = { zupy: "Zupy", obiady: "Dania główne", salatki: "Sałatki i surówki", przekaski: "Przekąski", sniadania: "Śniadania i kolacje", ciasta: "Ciasta", desery: "Desery",
     pieczywo: "Pieczywo", przetwory: "Przetwory", napoje: "Napoje", inne: "Inne" };
   const I = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -941,7 +942,7 @@
         el("section", {}, el("h2", {}, "Kosz"), trash.length ? [el("p", { className: "muted" }, "Usunięte przepisy znikają na dobre po 60 dniach."), el("ul", { className: "cards" }, trash.map(r => el("li", { style: "display:flex;align-items:center;gap:10px;padding:10px 12px" }, el("span", { style: "flex:1;overflow-wrap:anywhere" }, r.title.replace(/ ?\[\?\]/g, "")), el("button", { type: "button", className: "ghost", onclick: async () => { if (await post("restore", { id: r.id }, "Przywrócone")) render(); } }, "Przywróć"))))] : el("p", { className: "muted" }, "Pusty.")),
         !demo && !cloud && el("section", {}, el("h2", {}, "To urządzenie"), form(nL, "Zapisz imię", async () => { await api("name_save", { name: nI.value }); toast("Zapisane"); }),
           el("div", { className: "acts" }, el("button", { type: "button", className: "ghost", onclick: async () => { try { await api("logout", {}); } catch (e) { toast(e.message); return; } await idb.set("state", null); if (window.caches) await caches.delete("przepisy-foto"); location.replace("./"); } }, "Wyloguj"))),
-        !demo && !cloud && el("section", {}, el("h2", {}, "Hasło"), el("p", { className: "muted" }, "Po zmianie pozostałe telefony i komputery muszą zalogować się od nowa."), form([oL, pL], "Zmień hasło", async () => { await api("pass_change", { old: oI.value, password: pI.value }); toast("Hasło zmienione"); })))), menu()];
+        !demo && !cloud && el("section", {}, el("h2", {}, "Hasło"), el("p", { className: "muted" }, "Po zmianie pozostałe telefony i komputery muszą zalogować się od nowa."), form([oL, pL], "Zmień hasło", async () => { await api("pass_change", { old: oI.value, password: pI.value }); toast("Hasło zmienione"); }))), el("p", { className: "hint", style: "margin:18px 0 0;text-align:center" }, "Wersja " + VERSION)), menu()];
   }
 
   /* ---------- login ---------- */
@@ -1010,7 +1011,13 @@
       gated = false;
       await refresh(); render(); cloud.restore(); return;
     }
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+    if ("serviceWorker" in navigator) {
+      // after an update on the NAS the new version comes in by itself, unless somebody is just writing something
+      let old = !!navigator.serviceWorker.controller;
+      const swap = () => { if (dirty || document.querySelector("dialog") || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) setTimeout(swap, 5000); else location.reload(); };
+      navigator.serviceWorker.addEventListener("controllerchange", () => { if (old) { old = false; swap(); } });
+      navigator.serviceWorker.register("sw.js").then(g => document.addEventListener("visibilitychange", () => { if (!document.hidden) g.update().catch(() => {}); })).catch(() => {});
+    }
     const saved = await idb.get("state");
     if (saved && saved.recipes) { S = saved; if (!S.shop) { S.shop = []; S.rev = ""; } render(); }
     let me = null;
