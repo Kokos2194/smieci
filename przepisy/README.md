@@ -21,6 +21,7 @@ Na GitHub Pages (https://kokos2194.github.io/smieci/przepisy/) działa **pokaz**
 - **Przeliczanie porcji.** Przelicza składniki, ale nie ilości w opisie przygotowania.
 - **Tryb gotowania:** duże litery, odhaczanie, ekran nie gaśnie.
 - **Bez zasięgu** przepisy można czytać. Dodawanie i zmiany wymagają połączenia z NAS-em.
+- **Wysyłanie:** przepis jako PDF (A4, z rysunkiem albo zdjęciem, przeliczonymi ilościami i szkicami z kartki) lub jako tekst. PDF powstaje na telefonie, także bez zasięgu.
 - **Kosz** na 60 dni i ostrzeżenie, gdy dwie osoby zmieniają ten sam przepis.
 
 ## Pliki
@@ -31,10 +32,11 @@ Na GitHub Pages (https://kokos2194.github.io/smieci/przepisy/) działa **pokaz**
 - `obrazki.js`: rysunki potraw (Fluent Emoji, MIT) i dobieranie ich do nazwy przepisu.
 - `ilosci.js`: przeliczanie ilości, wyszukiwanie temperatury i czasu pieczenia, podział dopisanej pozycji na ilość i nazwę. Test: `node przepisy/narzedzia/test-ilosci.js`.
 - `api.php`: serwer (SQLite, zdjęcia, linki, kolejka odczytu przez Claude), bez zewnętrznych bibliotek.
+- `pdf.js`: układ strony PDF. Bibliotekę (`vendor/jspdf.js`) i czcionki (`vendor/figtree-pdf*.ttf`) wczytuje dopiero przy wysyłaniu.
 - `cookidoo.php`: połączenie z kontem Cookidoo. Hasło nie jest zapisywane, w bazie na NAS-ie jest tylko token logowania. Inny kraj: `cookidoo` i `cookidoo_lang` w `config.local.php`.
 - `sw.js`, `manifest.webmanifest`, ikony: instalacja na telefonie i czytanie bez zasięgu.
 - `narzedzia/podglad/`: podgląd aplikacji na claude.ai przed wgraniem na NAS (`node przepisy/narzedzia/podglad/zbuduj.js FOLDER`). Na NAS-ie niepotrzebny.
-- `vendor/`: czcionka Figtree i licencja obrazków.
+- `vendor/`: czcionka Figtree, jsPDF (MIT) i licencja obrazków.
 
 Na NAS-ie powstają `config.local.php` i `data-…/` (baza `przepisy.sqlite`, `photos`, `backup`). Nie trafiają do repozytorium.
 

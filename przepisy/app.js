@@ -17,6 +17,8 @@
     basketAdd: I('<path d="M3.500 10h17l-1.800 9.500H5.300zM8 10l3-5.500M16 10l-3-5.500M12 12.300v5M9.500 14.800h5"/>'),
     basketOk: I('<path d="M3.500 10h17l-1.800 9.500H5.300zM8 10l3-5.500M16 10l-3-5.500M9.300 14.700l2 2 3.500-3.700"/>'),
     www: I('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.500 2.300 3.700 5.200 3.700 8.500s-1.200 6.200-3.700 8.500c-2.500-2.300-3.700-5.200-3.700-8.500s1.200-6.200 3.700-8.500z"/>'),
+    page: I('<path d="M6.500 3.500h7l4 4v13h-11zM13.500 3.500v4h4M9.500 12h5M9.500 15.500h5"/>'),
+    text: I('<path d="M4 5.500h16v11h-9l-4 3.500v-3.500H4zM8 9.500h8M8 12.500h5"/>'),
     out: I('<path d="M13.500 4.500h6v6M19.500 4.500l-8.500 8.500M17 13.500v5.500H5V7h5.500"/>'),
     lupa: I('<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/>'), plus: I('<circle cx="12" cy="12" r="8.500"/><path d="M12 8v8M8 12h8"/>'),
     temp: I('<path d="M10 13.500V5.500a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0zM12 9v8"/>'), clock: I('<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>'),
@@ -567,7 +569,7 @@
     const url = /^https?:\/\//i.test(r.src);
     return [el("div", { className: "wrap" },
       el("div", { className: "top" }, iconBtn("back", "Wróć do listy", back), el("span", { className: "grow" }),
-        ready && iconBtn("send", "Wyślij przepis", () => share(r)),
+        ready && iconBtn("send", "Wyślij przepis", () => sendSheet(r)),
         r.st === "ok" && iconBtn("heart", r.fav ? "Usuń z ulubionych" : "Dodaj do ulubionych", () => post("fav", { id, fav: !r.fav }), r.fav ? "on" : ""),
         ready && iconBtn("pen", "Popraw przepis", () => go("#e/" + id))),
       dish ? pic(dish, false, { className: "dish", onclick: () => viewer(dish), onerror: e => e.target.remove() })
@@ -592,6 +594,40 @@
     menu()];
   }
   const bakeBox = b => (b.temp || b.time) ? el("dl", { className: "bake" }, b.temp && el("div", {}, icon("temp"), el("dt", {}, "Piekarnik"), el("dd", {}, marked(b.temp))), b.time && el("div", {}, icon("clock"), el("dt", {}, "Czas pieczenia"), el("dd", {}, marked(b.time)))) : null;
+  const sayK = k => String(Math.round(k * 100) / 100).replace(".", ",");
+  function pdfOf(r) {
+    const k = factor[r.id] || 1, steps = lines(r.steps), bake = Ilosci.baking(r.steps), dish = dishOf(r);
+    const arts = i => (r.art || []).filter(a => Math.min(a.s, steps.length) === i).map(a => { const p = r.photos.find(x => x.id === a.p); return p && { src: photoUrl(p, false), x: a.x, y: a.y, w: a.w, h: a.h }; }).filter(Boolean);
+    // the colour under the drawing is the one from the screen
+    const probe = el("span", { className: "c-" + r.cat }); document.body.append(probe); const ground = getComputedStyle(probe).backgroundColor; probe.remove();
+    return Pdf.make({ title: r.title, meta: [CATS[r.cat], r.time, r.yield].filter(Boolean), bake: [bake.temp && ["Piekarnik", bake.temp], bake.time && ["Czas pieczenia", bake.time]].filter(Boolean),
+      ing: lines(r.ing).map(l => isHead(l) ? { h: true, t: l } : { t: Ilosci.scaleLine(l, k).map(p => p.t).join("") }), ingNote: k !== 1 ? `Ilości przeliczone: × ${sayK(k)}. Liczby w opisie przygotowania są z oryginału.` : "",
+      top: arts(0), steps: steps.map((l, i) => ({ h: isHead(l), t: l, art: arts(i + 1) })), note: r.note, src: r.src,
+      dish: dish ? photoUrl(dish, false) : "", svg: Obrazki.svg(Obrazki.pick(r).key).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" '), ground });
+  }
+  function saveFile(file) {
+    const a = el("a", { href: URL.createObjectURL(file), download: file.name });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  // the PDF is made as soon as the window opens: Safari shares a file only right after a touch
+  function sendSheet(r) {
+    const o = (ic, t, h, fn, off) => el("button", { type: "button", className: "opt", disabled: !!off, onclick: fn }, icon(ic), el("span", {}, el("b", {}, t), el("span", { className: "hint" }, h)));
+    const box = el("div", { style: "display:grid;gap:10px", "aria-live": "polite" });
+    const d = openDialog("sheet", "Wyślij przepis", [sheetHead("Wyślij przepis", () => d.close()), box, o("text", "Tekst", navigator.share ? "Treść w wiadomości, bez obrazków" : "Skopiuj i wklej w wiadomości", () => { d.close(); share(r); })]);
+    const make = async () => {
+      box.replaceChildren(el("div", { className: "opt" }, el("span", { className: "spinner" }), el("span", {}, el("b", {}, "PDF"), el("span", { className: "hint" }, "Przygotowuję…"))));
+      try {
+        const { blob, pages } = await pdfOf(r);
+        const name = (Pdf.clean(r.title).replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+|\.+$/g, "").slice(0, 80) || "Przepis") + ".pdf";
+        const file = new File([blob], name, { type: "application/pdf" }), info = `${pages} ${plural(pages, "strona", "strony", "stron")} A4, ${blob.size < 1e6 ? Math.max(1, Math.round(blob.size / 1000)) + " KB" : (blob.size / 1e6).toFixed(1).replace(".", ",") + " MB"}`;
+        const can = !cloud && !!(navigator.canShare && navigator.canShare({ files: [file] })), touch = matchMedia("(pointer: coarse)").matches;
+        const send = async () => { try { await navigator.share({ files: [file], title: r.title.replace(/ ?\[\?\]/g, "") }); d.close(); } catch (e) { if (e.name !== "AbortError") { toast("Nie udało się wysłać. PDF zostanie zapisany."); saveFile(file); } } };
+        const save = async () => { try { if (cloud) { if (await cloud.save(file) === false) return; } else saveFile(file); d.close(); toast("PDF zapisany"); } catch (e) { toast(e.message || "Nie udało się zapisać PDF."); } };
+        box.replaceChildren(...[can && o("page", "PDF", info + ". Wyślij, wydrukuj albo zapisz", send), (!can || !touch) && o("page", "Zapisz PDF", info, save)].filter(Boolean));
+      } catch (e) { box.replaceChildren(o("page", "PDF: spróbuj jeszcze raz", e.message, make)); }
+    };
+    make();
+  }
   async function share(r) {
     const k = factor[r.id] || 1;
     const t = [r.title, [r.time, r.yield].filter(Boolean).join(", ") + (k !== 1 ? ` (składniki × ${String(Math.round(k * 100) / 100).replace(".", ",")})` : ""), "", r.ing && "Składniki:", ...lines(r.ing).map(l => isHead(l) ? l : "• " + Ilosci.scaleLine(l, k).map(p => p.t).join("")), "", r.steps && "Przygotowanie:",

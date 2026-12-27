@@ -146,6 +146,7 @@ Dodatek na Samsungu: na stronie z przepisem w Chrome **⋮** → **Udostępnij**
 | Otwórz przepis → **Wyślij do Cookidoo** | Przepis jest w aplikacji Cookidoo w Utworzonych przepisach |
 | **Lista zakupów** → **Pobierz z Cookidoo** | Produkty z listy w Cookidoo są w Przepisach |
 | **WWW** → **Cookidoo** → wpisz „gofry” → **Szukaj** → **Na Thermomix** | Przepis jest w Cookidoo i na Thermomixie w **Moim tygodniu**, pod dzisiejszą datą |
+| W przepisie strzałka u góry (**Wyślij przepis**) → **PDF** | Okno udostępniania: Wiadomości, WhatsApp, Drukuj albo Zachowaj w Plikach |
 | Tryb samolotowy → otwórz aplikację | Przepisy dalej można czytać |
 
 ## Krok 11. Kopie zapasowe (ważne, to przepisy rodzinne)

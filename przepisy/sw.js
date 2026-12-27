@@ -1,7 +1,7 @@
 // Przepisy: działanie bez zasięgu. Lista przepisów jest w IndexedDB, tu są pliki aplikacji i obejrzane zdjęcia.
-const C = 'przepisy-v10', FOTO = 'przepisy-foto';
-const ASSETS = ['./', 'index.html', 'app.js', 'ilosci.js', 'produkty.js', 'obrazki.js', 'tlo.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
-  'vendor/figtree-latin.woff2', 'vendor/figtree-latin-ext.woff2'];
+const C = 'przepisy-v11', FOTO = 'przepisy-foto';
+const ASSETS = ['./', 'index.html', 'app.js', 'ilosci.js', 'produkty.js', 'obrazki.js', 'pdf.js', 'tlo.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
+  'vendor/figtree-latin.woff2', 'vendor/figtree-latin-ext.woff2', 'vendor/jspdf.js', 'vendor/figtree-pdf.ttf', 'vendor/figtree-pdf-bold.ttf'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 // remove only this app's old caches
 self.addEventListener('activate', e => {

@@ -217,6 +217,13 @@ window.PRZ_CLOUD = (() => {
     setTimeout(() => { const f = fields(); if (f.length === k.v.length) f.forEach((x, i) => { if (x.value !== k.v[i]) { x.value = k.v[i]; x.dispatchEvent(new Event("input", { bubbles: true })); } }); }, 60);
   }
 
-  return { api, open, restore, photo: (id, small) => PH.test(id) ? "/_blob/" + id.split(".")[small ? 1 : 0] : "",
+  // a file from this page is saved only through claude.ai
+  async function save(file) {
+    const d = window.claude && await window.claude.use("downloads");
+    if (!d) throw new Error("Tutaj nie da się zapisać pliku. W wersji na NAS-ie PDF działa.");
+    try { await d.save({ filename: file.name, data: file }); return true; } catch (e) { return false; }
+  }
+
+  return { api, open, restore, save, photo: (id, small) => PH.test(id) ? "/_blob/" + id.split(".")[small ? 1 : 0] : "",
     notice: "To podgląd przed wgraniem na NAS. Zdjęcia kartek czyta tu Claude z Twojego konta. Linki będą działać dopiero na NAS-ie." };
 })();
