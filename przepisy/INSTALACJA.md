@@ -142,6 +142,9 @@ Dodatek na Samsungu: na stronie z przepisem w Chrome **⋮** → **Udostępnij**
 | **WWW** → **Ania gotuje** → wpisz „gofry” → **Szukaj** → **Dodaj** przy jednym z wyników | Po kilku sekundach przepis ze zdjęciem |
 | Koło zębate → **Aplikacja Zakupy** → wpisz hasło do Zakupów → **Połącz** | „Połączona” |
 | W przepisie dotknij koszyka przy składniku → **Lista zakupów** → **Wyślij do Zakupów** | Produkt jest w aplikacji Zakupy |
+| Koło zębate → **Cookidoo (Thermomix)** → e-mail i hasło do Cookidoo → **Połącz z Cookidoo** | „Połączone” i Twój e-mail |
+| Otwórz przepis → **Wyślij do Cookidoo** | Przepis jest w aplikacji Cookidoo w Utworzonych przepisach |
+| **Lista zakupów** → **Pobierz z Cookidoo** | Produkty z listy w Cookidoo są w Przepisach |
 | Tryb samolotowy → otwórz aplikację | Przepisy dalej można czytać |
 
 ## Krok 11. Kopie zapasowe (ważne, to przepisy rodzinne)
@@ -160,6 +163,14 @@ W folderze `data-…` są przepisy i zdjęcia kartek (`photos`). Aplikacja robi 
 4. Przepisy pojawiają się w **Do sprawdzenia**. Przy każdym porównaj ilości ze zdjęciem.
 
 Kartkę zapisaną z dwóch stron dodaj osobno: dwa zdjęcia i **Wszystkie zdjęcia to jeden przepis**.
+
+## Thermomix (Cookidoo)
+
+- **Wysłany przepis to kopia.** Późniejsze zmiany w Przepisach nie przechodzą same. Dotknij **Jest w Cookidoo** → **Zastąp w Cookidoo**.
+- **Czas, temperaturę i obroty** dopisujesz w Cookidoo: otwórz przepis → edycja. „Zastąp” je skasuje, dlatego najpierw popraw przepis u nas, a dopiero potem dopisuj ustawienia.
+- **Zdjęcia nie są wysyłane**, tylko tekst.
+- **Liczba porcji:** gdy przepis jej nie podaje, w Cookidoo będzie 1 porcja, a np. „blacha 20 × 30 cm” trafi do wskazówek.
+- **Lista zakupów:** kolejne pobranie dodaje tylko nowe produkty. W Cookidoo nic się nie zmienia, więc kupione odhaczasz tam osobno.
 
 ## Aktualizacja
 
@@ -183,5 +194,7 @@ Rozpakuj nową paczkę i przeciągnij pliki do **web/przepisy** → **Zastąp**.
 - **„Ta strona nie pozwala się wczytać”** → niektóre strony blokują takie programy. Zrób zrzut ekranu przepisu i dodaj go przez **Dodaj** → **Zdjęcie** → **Z galerii**.
 - **„Zakupy nie odpowiadają”** → sprawdź, czy aplikacja Zakupy działa na tym samym NAS-ie na porcie **8092**.
 - **„Zakupy wylogowały Przepisy”** → hasło do Zakupów się zmieniło. Połącz je ponownie w Ustawieniach.
+- **„Cookidoo odmówiło (…, kod 403)”** → Cookidoo zablokowało połączenie. Odczekaj godzinę. Jeśli wraca, przyślij mi cały komunikat.
+- **„Cookidoo wylogowało Przepisy”** → połącz je ponownie w Ustawieniach.
 - **Usunięty przepis** → koło zębate → **Kosz** → **Przywróć** (przez 60 dni).
 - **Zapomniane hasło** → jeśli nikt nie jest zalogowany, zapytaj mnie. Nie usuwaj bazy, bo znikną przepisy.

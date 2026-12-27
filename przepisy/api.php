@@ -28,6 +28,8 @@ const CLAUDE_TIMEOUT = 240;
 const CLAUDE_MODEL = 'claude-opus-5-6';
 const CLAUDE_VERSION = '2026-10-21';
 
+require __DIR__ . '/cookidoo.php';
+
 /** An error with a message meant for the person using the app. */
 class UserError extends RuntimeException
 {
@@ -131,8 +133,21 @@ foreach ([
         by_name TEXT, at INTEGER NOT NULL, upd INTEGER NOT NULL, del INTEGER NOT NULL DEFAULT 0, pic TEXT NOT NULL DEFAULT '', art TEXT NOT NULL DEFAULT '[]')",
     // shopping list; rid + line: which ingredient of which recipe it came from
     "CREATE TABLE IF NOT EXISTS shop (id TEXT PRIMARY KEY, name TEXT NOT NULL, qty TEXT NOT NULL DEFAULT '', rid TEXT NOT NULL DEFAULT '', line TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)",
+    // products already taken from the Cookidoo list, so that the next time brings only new ones
+    'CREATE TABLE IF NOT EXISTS ck_seen (id TEXT PRIMARY KEY)',
 ] as $sql) {
     $db->exec($sql);
+}
+// ck: id of the copy in Cookidoo, ck_at: when it was sent
+$cols = array_column($db->query('PRAGMA table_info(recipes)')->fetchAll(), 'name');
+foreach (['ck' => "TEXT NOT NULL DEFAULT ''", 'ck_at' => 'INTEGER NOT NULL DEFAULT 0'] as $k => $type) {
+    if (in_array($k, $cols, true)) continue;
+    try {
+        $db->exec("ALTER TABLE recipes ADD COLUMN $k $type");
+    } catch (PDOException $e) {
+        // two phones at the same moment after an update
+        if (strpos($e->getMessage(), 'duplicate column') === false) throw $e;
+    }
 }
 
 function metaGet(PDO $db, string $k): ?string
@@ -253,7 +268,7 @@ function rowOut(array $r): array
     $art = json_decode((string) $r['art'], true);
     return ['id' => $r['id'], 'title' => $r['title'], 'cat' => $r['cat'], 'yield' => $r['yield'], 'time' => $r['time'], 'ing' => $r['ing'], 'steps' => $r['steps'],
         'note' => $r['note'], 'src' => $r['src'], 'photos' => is_array($ph) ? $ph : [], 'art' => is_array($art) ? $art : [], 'pic' => $r['pic'], 'fav' => (int) $r['fav'] === 1, 'st' => $r['st'], 'err' => $r['err'],
-        'by' => (string) $r['by_name'], 'at' => (int) $r['at'], 'upd' => (int) $r['upd'], 'del' => (int) $r['del']];
+        'by' => (string) $r['by_name'], 'at' => (int) $r['at'], 'upd' => (int) $r['upd'], 'del' => (int) $r['del'], 'ck' => $r['ck'], 'ckAt' => (int) $r['ck_at']];
 }
 function getRecipe(PDO $db, $id): ?array
 {
@@ -281,7 +296,7 @@ function workerAlive(PDO $db): bool
     $w = explode('|', (string) metaGet($db, 'worker'));
     return isset($w[1]) && (int) $w[1] > time() - WORKER_STALE;
 }
-function statePayload(PDO $db, array $dev): array
+function statePayload(PDO $db, array $dev, array $cfg): array
 {
     $list = [];
     foreach ($db->query('SELECT * FROM recipes ORDER BY at DESC') as $r) $list[] = rowOut($r);
@@ -289,7 +304,8 @@ function statePayload(PDO $db, array $dev): array
     $shop = [];
     foreach ($db->query('SELECT * FROM shop ORDER BY at, id') as $r) $shop[] = ['done' => (int) $r['done'], 'at' => (int) $r['at']] + $r;
     return ['ok' => true, 'rev' => metaGet($db, 'rev') ?: '0', 'recipes' => $list, 'shop' => $shop, 'me' => $dev['name'], 'names' => knownNames($db),
-        'zk' => metaGet($db, 'zk_on') !== null, 'ai' => $key !== null, 'aiKey' => $key !== null ? '…' . substr($key, -4) : null];
+        'zk' => metaGet($db, 'zk_on') !== null, 'ck' => metaGet($db, 'ck_token') !== null ? metaGet($db, 'ck_mail') : null,
+        'ckUrl' => rtrim((string) ($cfg['cookidoo'] ?? 'https://cookidoo.pl'), '/') . '/created-recipes/' . ($cfg['cookidoo_lang'] ?? 'pl') . '/', 'ai' => $key !== null, 'aiKey' => $key !== null ? '…' . substr($key, -4) : null];
 }
 
 /* ---------- the household app Zakupy on the same NAS ---------- */
@@ -966,7 +982,7 @@ try {
             $idle = !workerAlive($db) && (int) $db->query("SELECT COUNT(*) FROM recipes WHERE st = 'queued' AND del = 0")->fetchColumn() > 0;
             $rev = metaGet($db, 'rev') ?: '0';
             if (($_GET['rev'] ?? '') === $rev) out(['ok' => true, 'same' => true, 'rev' => $rev, 'idle' => $idle]);
-            out(statePayload($db, $me) + ['idle' => $idle]);
+            out(statePayload($db, $me, $cfg) + ['idle' => $idle]);
 
         case 'photo':
             $id = $_GET['id'] ?? '';
@@ -1147,6 +1163,8 @@ try {
                 if ($name === '' || !validId($x['id'] ?? '')) continue;
                 $ins->execute([$x['id'], $name, cleanLine($x['qty'] ?? '', 60), validId($x['rid'] ?? '') ? $x['rid'] : '', cleanLine($x['line'] ?? '', 3000), now_ms() + $i]);
             }
+            $seen = $db->prepare('INSERT OR IGNORE INTO ck_seen (id) VALUES (?)');
+            foreach (array_slice(is_array($body['ck'] ?? null) ? $body['ck'] : [], 0, 1000) as $x) if ($left > 0 && validId($x)) $seen->execute([$x]);
             bump($db);
             $db->commit();
             if ($left <= 0) fail('Lista zakupów jest pełna. Usuń kupione.');
@@ -1214,6 +1232,44 @@ try {
             bump($db);
             $db->commit();
             out(['ok' => true, 'n' => count($ops)]);
+
+        /* ----- Cookidoo (Thermomix) ----- */
+        case 'ck_connect':
+            $mail = cleanLine($body['email'] ?? '', 200);
+            $pass = is_string($body['password'] ?? null) ? $body['password'] : '';
+            if ($mail === '' || $pass === '') fail('Wpisz e-mail i hasło do Cookidoo.');
+            $ck = new Cookidoo($db, $dataDir, $cfg);
+            $ck->login($mail, $pass);
+            try {
+                metaSet($db, 'ck_tm', (string) json_encode($ck->machines()));
+            } catch (UserError $e) {
+                // the model only labels the recipe
+            }
+            bump($db);
+            out(['ok' => true]);
+
+        case 'ck_off':
+            Cookidoo::forget($db);
+            out(['ok' => true]);
+
+        case 'ck_send':
+            $r = getRecipe($db, $body['id'] ?? '');
+            if (!$r || $r['st'] !== 'ok' || (int) $r['del'] !== 0) fail('Najpierw zapisz ten przepis.');
+            if ($r['ck'] !== '' && empty($body['force'])) fail('Ten przepis jest już w Cookidoo.', 409, ['sent' => true]);
+            $new = (new Cookidoo($db, $dataDir, $cfg))->send($r, $r['ck']);
+            $db->prepare('UPDATE recipes SET ck = ?, ck_at = ? WHERE id = ?')->execute([$new, now_ms(), $r['id']]);
+            bump($db);
+            out(['ok' => true]);
+
+        case 'ck_list':
+            $list = (new Cookidoo($db, $dataDir, $cfg))->shopping();
+            $seen = array_flip($db->query('SELECT id FROM ck_seen')->fetchAll(PDO::FETCH_COLUMN));
+            $here = array_flip(array_column($list, 'id'));
+            // removed there: forgotten here
+            $q = $db->prepare('DELETE FROM ck_seen WHERE id = ?');
+            foreach ($seen as $x => $i) if (!isset($here[$x])) $q->execute([(string) $x]);
+            $new = array_values(array_filter($list, function ($x) use ($seen, $body) { return !empty($body['all']) || !isset($seen[$x['id']]); }));
+            out(['ok' => true, 'items' => $new, 'total' => count($list)]);
 
         /* ----- settings ----- */
         case 'name_save':

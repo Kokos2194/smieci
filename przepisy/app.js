@@ -242,7 +242,7 @@
 
   /* ---------- shopping list ---------- */
   // rows added from a recipe before names lost their amounts are shown the new way too
-  const shopRows = () => (S.shop || []).map(x => x.line && x.qty ? Object.assign({}, x, { qty: "", name: Produkty.names(x.line).join(", ") }) : x);
+  const shopRows = () => (S.shop || []).map(x => x.rid && x.line && x.qty ? Object.assign({}, x, { qty: "", name: Produkty.names(x.line).join(", ") }) : x);
   const onList = (r, l) => shopRows().filter(x => x.rid === r.id && x.line === l);
   // shown at once, sent in the background; when the NAS does not answer, it goes back
   async function shopOp(a, body, next) {
@@ -271,7 +271,7 @@
   function viewShop() {
     const rows = shopRows(), todo = shopGroups(rows.filter(x => !x.done)), done = shopGroups(rows.filter(x => x.done));
     const line = g => {
-      const from = [...new Set(g.map(x => x.rid).filter(Boolean))].map(find).filter(Boolean).map(r => r.title.replace(/ ?\[\?\]/g, "")), { qty, name } = groupOf(g);
+      const from = [...new Set(g.map(x => { const r = x.rid && find(x.rid); return r ? r.title.replace(/ ?\[\?\]/g, "") : /^Cookidoo/.test(x.line) ? x.line : ""; }).filter(Boolean))], { qty, name } = groupOf(g);
       return el("li", { className: g[0].done ? "done" : "" }, el("button", { type: "button", className: "tick", "aria-pressed": String(!!g[0].done), onclick: () => shopDone(g, !g[0].done) }, el("span", {}, el("span", { className: "w" }, qty && el("b", { className: "q" }, qty + " "), name), from.length > 0 && el("span", { className: "hint" }, from.join(", ")))),
         el("button", { type: "button", className: "rm", "aria-label": "Usuń z listy: " + name, html: IC.x, onclick: () => shopDel(g) }));
     };
@@ -290,11 +290,11 @@
         el("div", { className: "sec" }, el("h2", {}, todo.length ? `Do kupienia: ${todo.length}` : "Wszystko kupione")),
         todo.length > 0 && [el("ul", { className: "shop" }, todo.map(line)), el("div", { className: "acts", style: "margin-top:12px" }, el("button", { type: "button", className: "ghost", onclick: e => S.zk ? toZakupy(todo, e.currentTarget) : sendList(todo) }, icon("send"), S.zk ? "Wyślij do Zakupów" : "Wyślij listę")), !S.zk && !cloud && !demo && el("p", { className: "hint", style: "margin-top:8px" }, "W ustawieniach możesz połączyć Przepisy z aplikacją Zakupy. Lista trafi wtedy prosto do niej.")],
         done.length > 0 && [el("div", { className: "sec" }, el("h2", {}, `W koszyku: ${done.length}`), el("button", { type: "button", onclick: () => shopDel(done.flat()) }, "Usuń kupione")), el("ul", { className: "shop" }, done.map(line))]]
-        : el("div", { className: "empty", style: "margin-top:16px" }, el("b", {}, "Lista jest pusta"), "Otwórz przepis i dotknij koszyka przy składniku.")),
+        : el("div", { className: "empty", style: "margin-top:16px" }, el("b", {}, "Lista jest pusta"), "Otwórz przepis i dotknij koszyka przy składniku."), ckBtns()),
     menu()];
   }
   // an ingredient is never household chemistry ("proszek do pieczenia")
-  const shopCat = g => { const c = Ilosci.shopCat(g[0].name); return c === "chem" && g[0].rid ? "other" : c; };
+  const shopCat = g => { const c = Ilosci.shopCat(g[0].name); return c === "chem" && g[0].line && g[0].line !== "Cookidoo" ? "other" : c; };
   // straight to the household app Zakupy; what was sent leaves this list
   async function toZakupy(groups, b) {
     b.disabled = true;
@@ -303,6 +303,37 @@
       await refresh();
       toast(`Wysłane do Zakupów: ${j.n}`);
     } catch (e) { b.disabled = false; toast(e.message); refresh(); }
+  }
+  // from the Cookidoo list only the products, like everywhere here; the list there stays as it was
+  let ckAll = 0; // how many were already taken, when nothing is new
+  async function fromCookidoo(all, b) {
+    b.disabled = true;
+    try {
+      const j = await api("ck_list", { all });
+      const parts = j.items.map(x => {
+        const base = { rid: "", line: x.from ? "Cookidoo: " + x.from : "Cookidoo" }, own = x.own ? Ilosci.shopLine(x.name) : null;
+        return own ? [Object.assign({}, base, own, { id: x.id })] : (n => n.length ? n : [x.name])(Produkty.names(x.name)).map((name, i) => Object.assign({ id: i ? newId() : x.id, qty: "", name }, base));
+      });
+      ckAll = j.items.length ? 0 : j.total;
+      for (let i = 0; i < parts.length; i += 50) await api("shop_add", { items: parts.slice(i, i + 50).flat(), ck: j.items.slice(i, i + 50).map(x => x.id) });
+      await refresh(); render();
+      toast(j.items.length ? `Dodane z Cookidoo: ${j.items.length}` : j.total ? "Wszystko z Cookidoo było już pobrane" : "Lista w Cookidoo jest pusta");
+    } catch (e) { b.disabled = false; toast(e.message); refresh(); }
+  }
+  const ckBtns = () => S.ck ? el("div", { className: "acts", style: "margin-top:12px" }, el("button", { type: "button", className: "ghost", onclick: e => fromCookidoo(false, e.currentTarget) }, icon("basket"), "Pobierz z Cookidoo"),
+    ckAll > 0 && el("button", { type: "button", className: "ghost", onclick: e => fromCookidoo(true, e.currentTarget) }, `Pobierz jeszcze raz wszystko (${ckAll})`)) : null;
+  // a copy to "Utworzone przepisy" on the Cookidoo account, from there it is on the Thermomix
+  async function toCookidoo(r, b, force) {
+    b.disabled = true;
+    try { await api("ck_send", { id: r.id, force }); toast("Przepis jest w Cookidoo, w Utworzonych przepisach"); await refresh(); render(); return true; }
+    catch (e) { b.disabled = false; toast(e.message); refresh(); return false; }
+  }
+  function ckSheet(r) {
+    const d = openDialog("sheet", "Przepis w Cookidoo", [sheetHead("Przepis w Cookidoo", () => d.close()),
+      el("p", {}, `Wysłany ${new Date(r.ckAt).toLocaleDateString("pl-PL")}.${r.upd > r.ckAt ? " Od tego czasu przepis się tu zmienił." : ""}`),
+      el("a", { className: "btn", href: S.ckUrl + encodeURIComponent(r.ck), target: "_blank", rel: "noopener noreferrer" }, "Otwórz w Cookidoo"),
+      el("p", { className: "muted" }, "Ponowne wysłanie zastąpi przepis w Cookidoo. Zniknie to, co zostało tam dopisane, także czas, temperatura i obroty Thermomixa."),
+      el("button", { type: "button", className: "ghost danger", onclick: async e => { if (await toCookidoo(r, e.currentTarget, true)) d.close(); } }, "Zastąp w Cookidoo")]);
   }
   // without the connection the list goes as text, one product in a row
   async function sendList(groups) {
@@ -531,7 +562,8 @@
       box,
       ready && !dish && !look.sure && el("div", { className: "box" }, el("p", {}, "Po nazwie nie wiem, jak to danie wygląda. Wybierz obrazek albo dodaj zdjęcie."), el("div", { className: "picks" }, Obrazki.propose(r, 5).map(k => drawBtn(r, k))), el("div", { className: "acts" }, el("button", { type: "button", className: "ghost", onclick: () => ownPhoto(r) }, icon("cam"), "Własne zdjęcie"))),
       ready && (r.ing || r.steps) && el("div", { className: "acts r-acts" }, el("button", { type: "button", className: "btn", onclick: () => cook(r) }, icon("pot"), "Gotuję"),
-        r.ing && el("button", { type: "button", className: "ghost", disabled: !missing.length, onclick: async () => { if (await shopAdd(missing.flatMap(l => toShop(r, l)))) toast("Składniki są na liście zakupów"); } }, icon("basket"), missing.length ? "Wszystko na listę" : "Jest na liście")),
+        r.ing && el("button", { type: "button", className: "ghost", disabled: !missing.length, onclick: async () => { if (await shopAdd(missing.flatMap(l => toShop(r, l)))) toast("Składniki są na liście zakupów"); } }, icon("basket"), missing.length ? "Wszystko na listę" : "Jest na liście"),
+        S.ck && r.st === "ok" && el("button", { type: "button", className: "ghost", onclick: e => r.ck ? ckSheet(r) : toCookidoo(r, e.currentTarget) }, icon("send"), r.ck ? "Jest w Cookidoo" : "Wyślij do Cookidoo")),
       ready && bakeBox(bake),
       el("div", { className: "r-body" },
         el("div", {}, r.ing && ready && ingBox),
@@ -839,6 +871,7 @@
     const [nI, nL] = fld("Imię na tym urządzeniu", { type: "text", value: S.me, maxLength: 30 });
     const [kI, kL] = fld("Klucz Claude API", { type: "password", placeholder: "sk-ant-…" });
     const [zI, zL] = fld("Hasło do Zakupów", { type: "password" });
+    const [cI, cL] = fld("E-mail do Cookidoo", { type: "email", autocapitalize: "none" }), [hI, hL] = fld("Hasło do Cookidoo", { type: "password" });
     const [oI, oL] = fld("Obecne hasło", { type: "password", autocomplete: "current-password" }), [pI, pL] = fld("Nowe hasło", { type: "password", autocomplete: "new-password" });
     return [el("div", { className: "wrap" }, el("div", { className: "top" }, iconBtn("back", "Wróć", back), el("h1", { style: "font-weight:700;font-size:1.35rem" }, "Ustawienia")),
       el("div", { className: "sets" },
@@ -849,6 +882,9 @@
         !demo && !cloud && el("section", {}, el("h2", {}, "Aplikacja Zakupy"),
           S.zk ? [el("p", { className: "muted" }, "Połączona. Lista zakupów trafia prosto do Zakupów, a druga osoba dostaje powiadomienie."), el("div", { className: "acts" }, el("button", { type: "button", className: "ghost danger", onclick: async () => { if (await post("zk_off", {}, "Rozłączone z Zakupami")) render(); } }, "Rozłącz"))]
             : [el("p", { className: "muted" }, "Podaj raz hasło do Zakupów. Hasło nie zostaje zapisane, Przepisy logują się nim tylko teraz."), form(zL, "Połącz", async () => { if (!zI.value) throw new Error("Wpisz hasło do Zakupów."); await api("zk_connect", { password: zI.value }); toast("Połączone z Zakupami"); })]),
+        !demo && !cloud && el("section", {}, el("h2", {}, "Cookidoo (Thermomix)"),
+          S.ck ? [el("p", { className: "muted" }, `Połączone: ${S.ck}. W przepisie jest przycisk „Wyślij do Cookidoo”, a na liście zakupów „Pobierz z Cookidoo”.`), el("div", { className: "acts" }, el("button", { type: "button", className: "ghost danger", onclick: async () => { if (await post("ck_off", {}, "Rozłączone z Cookidoo")) render(); } }, "Rozłącz Cookidoo"))]
+            : [el("p", { className: "muted" }, "Dane te same, co w aplikacji Cookidoo. Hasło nie zostaje zapisane, Przepisy logują się nim tylko teraz. To połączenie nieoficjalne: Vorwerk może je zablokować."), form([cL, hL], "Połącz z Cookidoo", async () => { if (!cI.value.trim() || !hI.value) throw new Error("Wpisz e-mail i hasło do Cookidoo."); await api("ck_connect", { email: cI.value, password: hI.value }); toast("Połączone z Cookidoo"); })]),
         !demo && !cloud && importBox(),
         el("section", {}, el("h2", {}, "Kosz"), trash.length ? [el("p", { className: "muted" }, "Usunięte przepisy znikają na dobre po 60 dniach."), el("ul", { className: "cards" }, trash.map(r => el("li", { style: "display:flex;align-items:center;gap:10px;padding:10px 12px" }, el("span", { style: "flex:1;overflow-wrap:anywhere" }, r.title.replace(/ ?\[\?\]/g, "")), el("button", { type: "button", className: "ghost", onclick: async () => { if (await post("restore", { id: r.id }, "Przywrócone")) render(); } }, "Przywróć"))))] : el("p", { className: "muted" }, "Pusty.")),
         !demo && !cloud && el("section", {}, el("h2", {}, "To urządzenie"), form(nL, "Zapisz imię", async () => { await api("name_save", { name: nI.value }); toast("Zapisane"); }),

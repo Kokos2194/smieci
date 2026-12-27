@@ -14,6 +14,7 @@ Na GitHub Pages (https://kokos2194.github.io/smieci/przepisy/) działa **pokaz**
 - **Ekran główny z kafli:** Ostatnie, Ciasta, Dania główne, Zupy, Desery i inne używane kategorie. Trójkąt rozwija całą listę.
 - **Pieczenie na wierzchu:** temperatura i czas z kroków są w ramce nad składnikami i wyróżnione w tekście.
 - **Lista zakupów:** koszyk przy każdym składniku albo „Wszystko na listę”. Ten sam produkt z kilku przepisów jest w jednym wierszu. Po połączeniu w Ustawieniach lista trafia prosto do domowej aplikacji Zakupy (ten sam NAS, port 8092; inny adres: `zakupy` w `config.local.php`). Bez połączenia wysyła się ją jako tekst.
+- **Cookidoo (Thermomix):** po połączeniu w Ustawieniach przepis można wysłać do „Utworzonych przepisów” na własnym koncie, a listę zakupów z Cookidoo pobrać do Przepisów (same nazwy produktów; lista w Cookidoo zostaje bez zmian). Przepisów Vorwerka aplikacja nie kopiuje. Połączenie jest nieoficjalne i może przestać działać.
 - **Obrazki:** rysunek dobrany do nazwy, propozycje dla nietypowych nazw albo własne zdjęcie.
 - **Szkice z kartki:** rysunek wycięty ze zdjęcia przy właściwym kroku. Można go też wyciąć samemu w edycji.
 - **Szukanie** po nazwie, składnikach i notatkach, także w odmianie („z cukinii” znajdzie „cukinia”). Kategorie i ulubione.
@@ -30,6 +31,7 @@ Na GitHub Pages (https://kokos2194.github.io/smieci/przepisy/) działa **pokaz**
 - `obrazki.js`: rysunki potraw (Fluent Emoji, MIT) i dobieranie ich do nazwy przepisu.
 - `ilosci.js`: przeliczanie ilości, wyszukiwanie temperatury i czasu pieczenia, podział dopisanej pozycji na ilość i nazwę. Test: `node przepisy/narzedzia/test-ilosci.js`.
 - `api.php`: serwer (SQLite, zdjęcia, linki, kolejka odczytu przez Claude), bez zewnętrznych bibliotek.
+- `cookidoo.php`: połączenie z kontem Cookidoo. Hasło nie jest zapisywane, w bazie na NAS-ie jest tylko token logowania. Inny kraj: `cookidoo` i `cookidoo_lang` w `config.local.php`.
 - `sw.js`, `manifest.webmanifest`, ikony: instalacja na telefonie i czytanie bez zasięgu.
 - `narzedzia/podglad/`: podgląd aplikacji na claude.ai przed wgraniem na NAS (`node przepisy/narzedzia/podglad/zbuduj.js FOLDER`). Na NAS-ie niepotrzebny.
 - `vendor/`: czcionka Figtree i licencja obrazków.
