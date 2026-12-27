@@ -145,6 +145,7 @@ Dodatek na Samsungu: na stronie z przepisem w Chrome **⋮** → **Udostępnij**
 | Koło zębate → **Cookidoo (Thermomix)** → e-mail i hasło do Cookidoo → **Połącz z Cookidoo** | „Połączone” i Twój e-mail |
 | Otwórz przepis → **Wyślij do Cookidoo** | Przepis jest w aplikacji Cookidoo w Utworzonych przepisach |
 | **Lista zakupów** → **Pobierz z Cookidoo** | Produkty z listy w Cookidoo są w Przepisach |
+| **WWW** → **Cookidoo** → wpisz „gofry” → **Szukaj** → **Na Thermomix** | Przepis jest w Cookidoo i na Thermomixie w **Moim tygodniu**, pod dzisiejszą datą |
 | Tryb samolotowy → otwórz aplikację | Przepisy dalej można czytać |
 
 ## Krok 11. Kopie zapasowe (ważne, to przepisy rodzinne)
@@ -168,6 +169,7 @@ Kartkę zapisaną z dwóch stron dodaj osobno: dwa zdjęcia i **Wszystkie zdjęc
 
 - **Wysłany przepis to kopia.** Późniejsze zmiany w Przepisach nie przechodzą same. Dotknij **Jest w Cookidoo** → **Zastąp w Cookidoo**.
 - **Czas, temperaturę i obroty** dopisujesz w Cookidoo: otwórz przepis → edycja. „Zastąp” je skasuje, dlatego najpierw popraw przepis u nas, a dopiero potem dopisuj ustawienia.
+- **Przepis z szukania w Cookidoo** trafia do Mojego tygodnia na dziś. Usunąć go albo przenieść na inny dzień możesz w Cookidoo.
 - **Zdjęcia nie są wysyłane**, tylko tekst.
 - **Liczba porcji:** gdy przepis jej nie podaje, w Cookidoo będzie 1 porcja, a np. „blacha 20 × 30 cm” trafi do wskazówek.
 - **Lista zakupów:** kolejne pobranie dodaje tylko nowe produkty. W Cookidoo nic się nie zmienia, więc kupione odhaczasz tam osobno.

@@ -427,6 +427,7 @@
     all: { t: "Cała sieć", host: "Google", url: q => "https://www.google.com/search?q=" + encodeURIComponent("przepis " + q) },
     ania: { t: "Ania gotuje", host: "aniagotuje.pl", url: q => "https://aniagotuje.pl/szukaj?s=" + encodeURIComponent(q) },
     kwestia: { t: "Kwestia smaku", host: "kwestiasmaku.com", url: q => "https://www.kwestiasmaku.com/szukaj?search_api_views_fulltext=" + encodeURIComponent(q) },
+    cookidoo: { t: "Cookidoo", host: "cookidoo.pl", url: q => "https://cookidoo.pl/search/pl?query=" + encodeURIComponent(q) },
   };
   const web = { q: "", site: SITES[ls.get("prz-web")] ? ls.get("prz-web") : "all", asked: "", list: null, busy: false, err: "", adding: "" };
   async function webFind() {
@@ -451,9 +452,24 @@
       if (route().v === "web") go("#r/" + j.id);
     } catch (e) { web.adding = ""; if (route().v === "web") render(); toast(e.message); }
   }
+  // a Cookidoo recipe is not copied: it goes to "Mój tydzień" on the account, and the Thermomix shows it there
+  const planned = {}, dayKey = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+  async function webPlan(x) {
+    if (web.adding) return;
+    const day = dayKey();
+    web.adding = x.url; render();
+    try { await api("ck_plan", { id: x.ck, day }); planned[x.ck] = day; toast("Na Thermomixie: Mój tydzień, dziś"); } catch (e) { toast(e.message); refresh(); }
+    web.adding = "";
+    if (route().v === "web") render();
+  }
   function viewWeb() {
     const s = SITES[web.site], ext = (href, kids, cls) => el("a", { className: cls || "ghost", href, target: "_blank", rel: "noopener noreferrer" }, kids);
     const row = x => {
+      if (x.ck) {
+        const t = x.min ? [Math.floor(x.min / 60) && Math.floor(x.min / 60) + " h", x.min % 60 && x.min % 60 + " min"].filter(Boolean).join(" ") : "", done = planned[x.ck] === dayKey();
+        return el("li", {}, ext(x.url, [el("b", {}, x.title), el("span", { className: "hint" }, [t, x.stars && "ocena " + String(x.stars).replace(".", ",")].filter(Boolean).join(" · ") || "Zobacz w Cookidoo")], "see"),
+          S.ck && el("button", { type: "button", className: done ? "ghost" : "btn", disabled: !!web.adding || done, "aria-label": (done ? "Jest na Thermomixie: " : "Na Thermomix: ") + x.title, onclick: () => webPlan(x) }, web.adding === x.url ? el("span", { className: "spinner" }) : done ? "Na dziś" : "Na Thermomix"));
+      }
       const got = S.recipes.find(r => !r.del && r.src === x.url);
       return el("li", {}, ext(x.url, [el("b", {}, x.title), el("span", { className: "hint" }, "Zobacz na stronie")], "see"),
         got ? el("button", { type: "button", className: "ghost", onclick: () => go("#r/" + got.id) }, "Już macie")
@@ -463,13 +479,13 @@
     return [el("div", { className: "wrap" },
       el("header", { className: "hero" }, el("h1", {}, "Przepisy z sieci")),
       !online && el("p", { className: "status", role: "status" }, "Brak połączenia z NAS-em."),
-      el("div", { className: "chips", role: "group", "aria-label": "Gdzie szukać" }, Object.entries(SITES).map(([k, x]) => el("button", { type: "button", className: "chip", "aria-pressed": String(web.site === k), onclick: () => { Object.assign(web, { site: k, asked: "", list: null, err: "", busy: false }); ls.set("prz-web", k); render(); if (web.q.trim() && k !== "all") webFind(); } }, x.t))),
+      el("div", { className: "chips wrapped", role: "group", "aria-label": "Gdzie szukać" }, Object.entries(SITES).map(([k, x]) => el("button", { type: "button", className: "chip", "aria-pressed": String(web.site === k), onclick: () => { Object.assign(web, { site: k, asked: "", list: null, err: "", busy: false }); ls.set("prz-web", k); render(); if (web.q.trim() && k !== "all") webFind(); } }, x.t))),
       el("form", { className: "addrow", noValidate: true, onsubmit: e => { e.preventDefault(); webFind(); } }, el("input", { type: "search", id: "wq", placeholder: "Czego szukasz? Np. gofry", "aria-label": "Szukaj przepisu w sieci", autocomplete: "off", enterKeyHint: "search", maxLength: 80, value: web.q, oninput: e => { web.q = e.target.value; } }), el("button", { className: "btn" }, "Szukaj")),
       web.busy && el("p", { className: "muted", style: "display:flex;gap:10px;align-items:center;margin-top:18px" }, el("span", { className: "spinner" }), `Szukam w ${s.host}…`),
       web.err && el("p", { className: "err", role: "alert", style: "margin-top:16px" }, web.err),
-      web.list && [el("div", { className: "sec" }, el("h2", { "aria-live": "polite" }, n ? `${n} ${plural(n, "przepis", "przepisy", "przepisów")}` : "Nic nie znaleziono")), n > 0 && el("ul", { className: "found" }, web.list.map(row))],
+      web.list && [el("div", { className: "sec" }, el("h2", { "aria-live": "polite" }, n ? `${n} ${plural(n, "przepis", "przepisy", "przepisów")}` : "Nic nie znaleziono")), n > 0 && el("ul", { className: "found" }, web.list.map(row)), n > 0 && web.site === "cookidoo" && el("p", { className: "hint", style: "margin-top:8px" }, S.ck ? "„Na Thermomix” dodaje przepis do Mojego tygodnia w Cookidoo, na dziś. Tam znajdziesz go też na Thermomixie." : "Połącz Cookidoo w ustawieniach, żeby wysyłać te przepisy na Thermomix.")],
       web.asked && !web.busy && el("div", { className: "acts", style: "margin-top:16px" }, ext(s.url(web.asked), [icon("out"), `${n ? "Więcej" : "Wyniki"} w ${s.host}`], web.list || web.err ? "ghost" : "btn")),
-      web.asked && (cloud || demo) && web.site !== "all" && el("p", { className: "hint", style: "margin-top:8px" }, "Tutaj wyniki otwierają się na stronie. W wersji na NAS-ie będą w aplikacji, z przyciskiem „Dodaj”."),
+      web.asked && (cloud || demo) && web.site !== "all" && el("p", { className: "hint", style: "margin-top:8px" }, "Tutaj wyniki otwierają się na stronie. W wersji na NAS-ie będą w aplikacji, z przyciskiem " + (web.site === "cookidoo" ? "„Na Thermomix”." : "„Dodaj”.")),
       el("div", { className: "box", style: "margin-top:24px" }, el("p", {}, "Masz już stronę z przepisem? Skopiuj jej adres i wklej go tutaj."), el("div", { className: "acts" }, el("button", { type: "button", className: "ghost", onclick: () => linkSheet("") }, icon("link"), "Wklej link")))),
     menu()];
   }

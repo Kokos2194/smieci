@@ -1039,6 +1039,9 @@ try {
         /* ----- from a link ----- */
         /* ----- searching in the two services the family uses ----- */
         case 'web':
+            if (($body['site'] ?? '') === 'cookidoo' && cleanLine($body['q'] ?? '', 80) !== '') {
+                out(['ok' => true, 'list' => (new Cookidoo($db, $dataDir, $cfg))->search(cleanLine($body['q'], 80))]);
+            }
             $sites = ($cfg['sites'] ?? []) + SITES;
             $s = $sites[is_string($body['site'] ?? null) ? $body['site'] : ''] ?? null;
             $q = cleanLine($body['q'] ?? '', 80);
@@ -1259,6 +1262,14 @@ try {
             $new = (new Cookidoo($db, $dataDir, $cfg))->send($r, $r['ck']);
             $db->prepare('UPDATE recipes SET ck = ?, ck_at = ? WHERE id = ?')->execute([$new, now_ms(), $r['id']]);
             bump($db);
+            out(['ok' => true]);
+
+        case 'ck_plan':
+            $id = (string) ($body['id'] ?? '');
+            // the day comes from the phone, the clock of the NAS may be in another zone
+            $day = (string) ($body['day'] ?? '');
+            if (!preg_match('/^r\d+$/D', $id) || !preg_match('/^\d{4}-\d\d-\d\d$/D', $day) || abs((int) strtotime($day . ' 12:00 UTC') - time()) > 2 * 86400) fail('Nieprawidłowy przepis albo data w telefonie.');
+            (new Cookidoo($db, $dataDir, $cfg))->plan($id, $day);
             out(['ok' => true]);
 
         case 'ck_list':

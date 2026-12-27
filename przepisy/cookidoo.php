@@ -15,6 +15,8 @@ const CK_PATHS = [
     'list' => ['shopping', 'pantry:home', '/shopping/{lang}'],
     'new' => ['created-recipes', 'customer-recipes:recipe-create', '/created-recipes/{lang}'],
     'one' => ['created-recipes', 'customer-recipes:recipe-details', '/created-recipes/{lang}/{id}'],
+    'search' => ['search', 'search:home', '/search/{lang}'],
+    'day' => ['planning', 'planning:api-my-day', '/planning/{lang}/api/my-day'],
     'machines' => ['customer-devices', 'customer-devices:thermomix-versions', '/customer-devices/api/my-devices/versions'],
 ];
 
@@ -244,6 +246,29 @@ class Cookidoo
             throw $e;
         }
         return $new;
+    }
+
+    /** Names and links of Cookidoo recipes; the search is public, no account needed. */
+    public function search(string $q): array
+    {
+        [$code, $res] = $this->http('GET', $this->url('search') . '?query=' . rawurlencode($q), ['Accept: application/json']);
+        $j = json_decode($res, true);
+        if ($code !== 200 || !is_array($j['data'] ?? null)) throw $this->trouble($code, 'szukanie');
+        $l = [];
+        foreach ($j['data'] as $x) {
+            $id = is_string($x['id'] ?? null) ? $x['id'] : '';
+            $t = cleanLine($x['title'] ?? '', 200);
+            if ($t === '' || !preg_match('/^r\d+$/D', $id) || count($l) >= 30) continue;
+            $l[] = ['url' => "$this->base/recipes/recipe/$this->lang/$id", 'title' => $t, 'ck' => $id, 'min' => (int) round((float) ($x['totalTime'] ?? 0) / 60), 'stars' => round((float) ($x['rating'] ?? 0), 1)];
+        }
+        return $l;
+    }
+
+    /** Puts a Cookidoo recipe into "Mój tydzień", which the Thermomix shows too. */
+    public function plan(string $id, string $day): void
+    {
+        [$code] = $this->call('PUT', 'day', '', ['recipeIds' => [$id], 'dayKey' => $day]);
+        if ($code !== 200 && $code !== 204) throw $this->trouble($code, 'Mój tydzień');
     }
 
     public function page(): string
