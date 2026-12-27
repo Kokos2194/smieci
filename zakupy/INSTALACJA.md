@@ -369,6 +369,18 @@ Powiadomienia z Zakupów przychodzą także wtedy, gdy Tailscale akurat nie dzia
 
 ---
 
+### 9g. Telefony dzieci (Kacper i Hania)
+
+Wgranie nowej wersji nic nie zmienia na telefonach dzieci, trzeba je podłączyć tak samo jak telefon żony:
+
+1. **Tailscale.** Jeśli na telefonie dziecka działa już Rodzina, dostęp jest – przejdź do punktu 2. Jeśli nie, zrób kroki 9b–9e z kontem dziecka (każde dziecko ma swoje konto Tailscale i swoje zaproszenie **Share…**).
+2. **Zakupy.** Otwórz adres z kroku 6: na Samsungu w **Chrome** (jak w 9f), na iPhonie w **Safari** (jak w kroku 8). Wpisz hasło listy i dotknij **Kacper** albo **Hania** → **Wejdź**.
+3. Dodaj ikonę do ekranu głównego, otwórz z niej aplikację i włącz powiadomienia.
+
+Dzieci mają na liście te same możliwości co Wy: dopisują, odhaczają i usuwają, a w zębatce mogą też zmienić hasło listy. Jeśli dziecko nie ma dostawać powiadomień, nie włączaj ich na jego telefonie.
+
+---
+
 ## Krok 10. Test we dwoje
 
 | Co zrobić | Co powinno się stać |
@@ -403,7 +415,7 @@ Przycisk aparatu robi zdjęcie kartki, a Claude odczytuje z niej pozycje i dzia�
 1. Najprościej z komputera: otwórz adres z kroku 6 w przeglądarce (z włączonym Tailscale) albo w domu `http://ADRES-IP-NAS:8092/` i zaloguj się tym samym hasłem, wybierając **On**. Na komputerze żony wybierz **Ona**.
 2. Zębatka → **Skanowanie kartek** → wklej klucz → **Zapisz klucz**. Aplikacja sprawdzi go w Claude (kilka sekund).
 
-✅ **Sprawdź:** w ustawieniach jest „Włączone (klucz …abcd)”, a na dolnym pasku obu telefonów pojawił się przycisk aparatu (czasem trzeba zamknąć i otworzyć aplikację).
+✅ **Sprawdź:** w ustawieniach jest „Włączone (klucz …abcd)”, a na dolnym pasku wszystkich telefonów pojawił się przycisk aparatu (czasem trzeba zamknąć i otworzyć aplikację).
 
 **c) Użycie:** aparat → zrób zdjęcie kartki (blisko, przy dobrym świetle) → po kilkunastu sekundach lista do sprawdzenia → popraw, co trzeba → **Dodaj do listy**. Druga osoba dostanie jedno powiadomienie z całą kartką.
 
@@ -426,9 +438,9 @@ Aplikacja sama robi raz dziennie spójną kopię bazy w `web/zakupy/data-…/bac
 - **Zmiana działu:** strzałki ⇄ przy pozycji → wybierz dział. **Usunięcie:** ✕.
 - **Karty / Lista / Osoby:** trzy małe ikonki na dole, nad działami. Lista ma numerację 1, 2, 3…, a Osoby grupują listę według tego, kto kupuje.
 - **Kropka przy dacie:** zielona – na żywo, czerwona – brak połączenia z NAS-em.
-- **Kto kupuje:** przy każdym produkcie z lewej są zawsze dwie małe ikonki: mężczyzna (On) i kobieta (Ona). Dotknij jednej, żeby wybrać osobę; dotknięcie drugiej zmienia osobę, a ponowne dotknięcie tej samej odznacza.
-- **Tylko moje / tylko żony:** dotknij ikonki **On** albo **Ona** na dole (obok widać, ile każde ma do kupienia). Widać wtedy tylko rzeczy tej osoby, a to, co dopiszesz, od razu jest dla niej. **Wszystko** pokazuje całą listę.
-- **Dla kogo jest nowa pozycja:** przycisk z ikonką osoby obok pola na dole. Każde dotknięcie zmienia osobę.
+- **Kto kupuje:** przy każdym produkcie z lewej są zawsze cztery małe ikonki: u góry **On** i **Ona**, pod nimi **Kacper** i **Hania**. Dotknij jednej, żeby wybrać osobę; dotknięcie innej zmienia osobę, a ponowne dotknięcie tej samej odznacza.
+- **Rzeczy jednej osoby:** dotknij jej ikonki na dole (pod ikonką widać, ile ma do kupienia). Widać wtedy tylko rzeczy tej osoby, a to, co dopiszesz, od razu jest dla niej. **Wszystko** pokazuje całą listę.
+- **Dla kogo jest nowa pozycja:** przycisk z ikonką osoby obok pola na dole. Po dotknięciu w miejscu działów pokazują się osoby – wybierz jedną, a działy wrócą.
 - **Po zakupach:** na dole **Wyczyść kupione** → **Tak, usuń**.
 - **Wysłanie do sklepu / na WhatsApp:** ikona samolocika na dole → wybierz działy → **WhatsApp**, **Kopiuj tekst**, **PDF** albo **Obrazek** (otworzy menu udostępniania telefonu).
 - **Rzecz już jest na liście:** aplikacja to powie i nie doda drugi raz. Jeśli była już kupiona, wróci na listę.
@@ -474,7 +486,7 @@ Aplikacja sama robi raz dziennie spójną kopię bazy w `web/zakupy/data-…/bac
 - **iPhone: ikona otwiera Safari z paskiem adresu** → usuń ikonę i dodaj ją jeszcze raz z Safari (krok 8c), z włączonym **Otwórz jako aplikację internetową**.
 - **„Serwer powiadomień odrzucił wiadomość”** → zębatka → **Wyłącz**, potem **Włącz powiadomienia**.
 - **„PHP na NAS-ie nie ma rozszerzenia openssl”** → krok 3, zaznacz `openssl`.
-- **Próbne przychodzi, a o nowych pozycjach nie** → czy na Twoich urządzeniach jest wybrane **On**, a na urządzeniach żony **Ona**? Powiadomienia nie idą do urządzeń tej samej osoby, która dodała. Zmienisz to w zębatce → **Kto używa tego telefonu**.
+- **Próbne przychodzi, a o nowych pozycjach nie** → czy na każdym urządzeniu jest wybrana właściwa osoba (Twoje – **On**, żony – **Ona**, dzieci – **Kacper**, **Hania**)? Powiadomienia nie idą do urządzeń tej samej osoby, która dodała. Zmienisz to w zębatce → **Kto używa tego telefonu**.
 - **Powiadomienia przychodzą z opóźnieniem** (Samsung) → ustawienia baterii z kroku 9f.
 
 **Tailscale u żony (krok 9):**

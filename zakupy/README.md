@@ -11,20 +11,20 @@ Aplikacja powstała z artefaktu na claude.ai. Działa tak samo, a wygląd dosta�
 - **Działy:** Warzywa i owoce, Nabiał, Mięso, Pozostałe, Chemia. Dział dobiera się sam po słowie (np. „mleko” → Nabiał, „płyn do naczyń” → Chemia). Można go zmienić ręcznie przed dodaniem (kategorie nad polem tekstowym) albo później (strzałki przy pozycji).
 - **Pod prawy kciuk:** pasek dodawania jest przyklejony do dołu (kategorie, Wyślij, pole tekstowe, aparat, duży czarny „+”). Kółka do odhaczania są po prawej.
 - **Nagłówek (jeden wiersz):** mały rysunek torby, data z kropką połączenia (zielona – na żywo, czerwona – brak połączenia), tytuł i po prawej liczba rzeczy do kupienia, a pod nią „w koszyku · %”. Pod spodem cienki pasek postępu.
-- **Pasek na dole:** wiersz z widokiem (Karty / Lista / Osoby jako ikonki), filtrem Wszystko · On · Ona i zębatką; pod nim działy i pole do wpisywania. Krótkie komunikaty pokazują się na chwilę nad paskiem.
+- **Pasek na dole:** wiersz z widokiem (Karty / Lista / Osoby jako ikonki), filtrem Wszystko · On · Ona · Kacper · Hania i zębatką; pod nim działy i pole do wpisywania. Krótkie komunikaty pokazują się na chwilę nad paskiem.
 - **Wygląd:** jasne „papierowe” tło, czarne przyciski, cienkie linie i czcionka Jost (jak w aplikacji Opłaty). Kolory i piktogramy mają działy.
 - **Karty / Lista / Osoby:** Lista to ciągła numeracja 1, 2, 3… w kolejności działów. Wybór zostaje zapamiętany na telefonie.
-- **Kto kupuje:** są dwie osoby, **On** (ikonka mężczyzny) i **Ona** (ikonka kobiety). Przy każdej pozycji z lewej są zawsze obie ikonki: dotknięcie wybiera osobę, dotknięcie drugiej ją zmienia, ponowne dotknięcie tej samej odznacza. Na dole jest filtr **Wszystko / On / Ona**: po wybraniu osoby widać tylko jej rzeczy, a nowe pozycje dopisują się od razu dla niej. Przycisk z ikonką osoby obok pola tekstowego wybiera, dla kogo jest nowa pozycja. Trzeci widok, **Osoby**, grupuje listę według tego, kto kupuje.
+- **Kto kupuje:** są cztery osoby: **On**, **Ona** i dzieci, **Kacper** i **Hania** (ikonki mężczyzny, kobiety, chłopca i dziewczynki). Przy każdej pozycji z lewej są zawsze wszystkie cztery ikonki: dotknięcie wybiera osobę, dotknięcie innej ją zmienia, ponowne dotknięcie tej samej odznacza. Na dole jest filtr **Wszystko / On / Ona / Kacper / Hania**: po wybraniu osoby widać tylko jej rzeczy, a nowe pozycje dopisują się od razu dla niej. Przycisk z ikonką osoby obok pola tekstowego wybiera, dla kogo jest nowa pozycja. Trzeci widok, **Osoby**, grupuje listę według tego, kto kupuje.
 - **Odhaczanie, przenoszenie, usuwanie, „Wyczyść kupione”** (z potwierdzeniem). Gdy dopiszesz coś, co już jest na liście, aplikacja to powie. Gdy było już kupione, wraca na listę.
 - **Wyślij:** wybór działów, gotowa wiadomość, WhatsApp, kopiowanie, PDF i obrazek. PDF i obrazek otwierają na telefonie menu udostępniania (WhatsApp, Gmail…), a na komputerze zapisują się w Pobranych.
 - **Skanowanie kartki:** zdjęcie → Claude odczytuje pozycje i działy → przegląd i poprawki → dodanie do listy. Działa po wpisaniu klucza Claude API w ustawieniach. Bez klucza przycisku aparatu nie ma.
-- **Na żywo:** zmiany widać u drugiej osoby po około sekundzie.
-- **Powiadomienia:** „Ona dodała: Mleko 2 l, Pomidory”. Idą do drugiej osoby, nie do tej, która dodała. Kilka pozycji dodanych jedna po drugiej (albo całe zdjęcie kartki) daje jedno powiadomienie, które się uzupełnia.
+- **Na żywo:** zmiany widać u pozostałych osób po około sekundzie.
+- **Powiadomienia:** „Ona dodała: Mleko 2 l, Pomidory”. Idą do pozostałych osób, nie do tej, która dodała. Kilka pozycji dodanych jedna po drugiej (albo całe zdjęcie kartki) daje jedno powiadomienie, które się uzupełnia.
 - **Bez zasięgu** (np. w markecie w piwnicy): widać ostatnią wersję listy, a odhaczenia i dopisane rzeczy wysyłają się same, gdy wróci zasięg.
 
 ## Logowanie
 
-Jedno wspólne hasło listy dla Was dwojga. Wpisuje się je raz na każdym telefonie i wybiera, kto go używa: **On** albo **Ona** (na każdym swoim urządzeniu to samo; zmiana w zębatce). Telefon pamięta logowanie ponad rok i przedłuża je przy używaniu.
+Jedno wspólne hasło listy dla całej rodziny. Wpisuje się je raz na każdym telefonie i wybiera, kto go używa: **On**, **Ona**, **Kacper** albo **Hania** (na każdym swoim urządzeniu to samo; zmiana w zębatce). Telefon pamięta logowanie ponad rok i przedłuża je przy używaniu.
 
 ## Pliki
 

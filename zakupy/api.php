@@ -15,7 +15,8 @@ const TOKEN_DAYS = 400;
 const KEEP_SNAPSHOTS = 14;
 const CATS = ['veg', 'dairy', 'meat', 'other', 'chem'];
 const MAX_ITEMS = 500;
-const ROLES = ['On', 'Ona']; // the two people: he (man icon) and she (woman icon)
+// the family and their pictograms: man, woman, boy, girl (the same list is PEOPLE in index.html)
+const FAMILY = ['On' => 'm', 'Ona' => 'f', 'Kacper' => 'b', 'Hania' => 'g'];
 // notifications: wait this long for more items from the same person, then send one message
 const PUSH_WAIT = 6;
 // items added by one person within this window are listed in the same notification
@@ -249,18 +250,18 @@ function itemsAll(PDO $db): array
     }
     return $r;
 }
-/* ---------- two people: On (man) and Ona (woman) ---------- */
-/** "On" or "Ona" for any name: the two themselves, else by the Polish ending (Żona, Jola → Ona; Patryk → On). */
+/* ---------- the family: On, Ona, Kacper, Hania ---------- */
+/** One of the family for any name: the four themselves, else by the Polish ending (Żona, Jola → Ona; Patryk → On). */
 function role(PDO $db, string $name): string
 {
-    if (in_array($name, ROLES, true)) return $name;
+    if (isset(FAMILY[$name])) return $name;
     $icons = json_decode(metaGet($db, 'icons') ?? '{}', true) ?: [];
     $icon = in_array($icons[$name] ?? '', ['f', 'm'], true) ? $icons[$name] : vb($name, 'm', 'f');
     return $icon === 'f' ? 'Ona' : 'On';
 }
 function people(): array
 {
-    return [['name' => 'On', 'icon' => 'm'], ['name' => 'Ona', 'icon' => 'f']];
+    return array_map(fn ($n, $i) => ['name' => $n, 'icon' => $i], array_keys(FAMILY), array_values(FAMILY));
 }
 function statePayload(PDO $db, array $dev): array
 {
@@ -292,7 +293,7 @@ function applyOps(PDO $db, array $ops, string $who): array
             $byId->execute([$id]);
             if ($byId->fetchColumn()) continue; // already here (sent twice)
             $norm = normName($name);
-            $buyer = in_array($op['buyer'] ?? '', ROLES, true) ? $op['buyer'] : null;
+            $buyer = in_array($op['buyer'] ?? '', array_keys(FAMILY), true) ? $op['buyer'] : null;
             $find->execute([$norm]);
             $same = $find->fetch();
             if ($same) {
@@ -321,7 +322,7 @@ function applyOps(PDO $db, array $ops, string $who): array
                 $db->prepare('UPDATE items SET cat = ?, updated_at = ? WHERE id = ?')->execute([$op['cat'], $now, $id]);
             }
             if (array_key_exists('buyer', $op)) {
-                $b = in_array($op['buyer'], ROLES, true) ? $op['buyer'] : null;
+                $b = in_array($op['buyer'], array_keys(FAMILY), true) ? $op['buyer'] : null;
                 $db->prepare('UPDATE items SET buyer = ?, updated_at = ? WHERE id = ?')->execute([$b, $now, $id]);
             }
         } elseif ($kind === 'del') {
@@ -596,7 +597,7 @@ try {
             if ($a === 'setup') {
                 if ($hasPass) fail('Hasło listy jest już ustawione. Zaloguj się.', 403);
                 if (u_len($pass) < 4) fail('Hasło musi mieć co najmniej 4 znaki.');
-                if ($name === '') fail('Wybierz, kto używa tego telefonu: On czy Ona.');
+                if ($name === '') fail('Wybierz, kto używa tego telefonu.');
                 metaSet($db, 'pass', password_hash($pass, PASSWORD_DEFAULT));
             } else {
                 if (!$hasPass) fail('Najpierw ustaw hasło listy.', 403);
@@ -604,7 +605,7 @@ try {
                     usleep(900000);
                     fail('Nieprawidłowe hasło.', 401);
                 }
-                if ($name === '') fail('Wybierz, kto używa tego telefonu: On czy Ona.');
+                if ($name === '') fail('Wybierz, kto używa tego telefonu.');
             }
             issueDevice($db, $name);
             out(['ok' => true]);
@@ -683,7 +684,7 @@ try {
         /* ----- settings ----- */
         case 'name_save':
             $name = cleanName($body['name'] ?? '', 30);
-            if ($name === '') fail('Wybierz: On czy Ona.');
+            if ($name === '') fail('Wybierz, kto używa tego telefonu.');
             $db->prepare('UPDATE devices SET name = ? WHERE id = ?')->execute([role($db, $name), $me['id']]);
             bump($db);
             out(['ok' => true]);
