@@ -41,19 +41,23 @@ label>input,label>textarea,label>select{margin-top:3px;font-size:15px;color:var(
 .menu .it button:hover{color:var(--acc)}
 .menu p{margin:0;padding:8px;color:var(--mute);font-size:13px}
 .who{display:grid;grid-template-columns:1fr auto;gap:8px 8px;align-items:end}
-.rows{display:grid;grid-template-columns:minmax(0,1fr) 96px 76px 36px;gap:6px}
+.rows{display:grid;grid-template-columns:minmax(0,1fr) 110px 36px;gap:6px}
 .rows .h{font-size:13px;color:var(--mute)}
 .star{padding:0;font-size:18px;line-height:1;color:var(--mute)}
 .star.on{color:var(--acc)}
 .sum{display:flex;justify-content:space-between;gap:16px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
 .sum b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+#stampImg{display:block;max-width:100%;max-height:150px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--fg);font-size:15px}
+.chk input{width:auto;margin:0}
 details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
 summary{cursor:pointer;font-weight:600}
 details>*+*{margin-top:10px}
 #side{position:sticky;top:20px}
 #tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
 #tools label select{width:auto;display:block}
-#next{margin-left:auto}
+#acts{display:flex;gap:8px;margin-left:auto}
 #sendBox{position:relative}
 #sendMenu{position:absolute;z-index:6;right:0;top:calc(100% + 4px);width:310px;max-width:90vw;background:var(--card);border:1px solid #B9BAB3;border-radius:8px;box-shadow:0 8px 24px #0002;padding:4px}
 #sendMenu button{display:block;width:100%;text-align:left;border:0;white-space:normal}
@@ -97,21 +101,27 @@ svg{display:block;width:100%;height:auto}
   </div>
 
   <h2>Za co</h2>
-  <div class="rows" id="rows"><span class="h">Opis</span><span class="h">Kwota (zł)</span><span class="h">Konto</span><span></span></div>
-  <p class="hint">Gwiazdka zapisuje opis i konto na liście. Zapisane pozycje pokazują się po kliknięciu w pole.</p>
+  <div class="rows" id="rows"><span class="h">Opis</span><span class="h">Kwota (zł)</span><span></span></div>
+  <p class="hint">Gwiazdka zapisuje opis na liście. Zapisane pozycje pokazują się po kliknięciu w pole.</p>
   <div class="sum"><span id="words"></span><b id="total"></b></div>
 
   <details id="dFirm"><summary>Pieczątka firmy</summary>
-    <label>Do czterech linii, zostaje na kolejne druki<textarea id="firm" rows="4"></textarea></label>
+    <label id="firmBox">Wpisz do czterech linii albo wstaw zdjęcie<textarea id="firm" rows="4"></textarea></label>
+    <div id="stampBox" hidden>
+      <img id="stampImg" alt="Zdjęcie pieczątki">
+      <label class="chk"><input type="checkbox" id="stampClean"> Usuń tło i przytnij do pieczątki</label>
+    </div>
+    <div class="btns">
+      <button type="button" id="stampAdd">Wstaw zdjęcie pieczątki</button>
+      <button type="button" id="stampRot" hidden>Obróć</button>
+      <button type="button" id="stampDel" hidden>Usuń zdjęcie</button>
+    </div>
+    <input type="file" id="stampFile" accept="image/*" hidden>
   </details>
-  <details><summary>Podpisy, raport kasowy</summary>
+  <details><summary>Podpisy</summary>
     <div class="two">
       <label>Wystawił<input id="by"></label>
-      <label>Sprawdził<input id="chk"></label>
-      <label>Zatwierdził<input id="ok"></label>
-      <label>Symbol pl. kas. nr<input id="sym"></label>
-      <label>Raport kasowy nr<input id="rap"></label>
-      <label>Raport kasowy poz.<input id="poz"></label>
+      <label>Kwotę powyższą otrzymałem<input id="got"></label>
     </div>
   </details>
   <details><summary>Pliki i kopia zapasowa</summary>
@@ -127,7 +137,7 @@ svg{display:block;width:100%;height:auto}
   <div id="tools">
     <label>Papier<select id="paperSel"><option value="A4">A4</option><option value="A6">A6 poziomo</option></select></label>
     <label>Egzemplarze<select id="copies"><option value="1">Jeden</option><option value="2">Oryginał i kopia</option></select></label>
-    <button type="button" id="next">Nowy druk</button>
+    <div id="acts"><button type="button" id="next">Nowy druk</button>
     <button type="button" id="go" class="pri">Drukuj</button>
     <button type="button" id="pdf">Zapisz PDF</button>
     <div id="sendBox"><button type="button" id="send" aria-expanded="false" aria-controls="sendMenu">Wyślij ▾</button>
@@ -137,7 +147,7 @@ svg{display:block;width:100%;height:auto}
         <button type="button" data-to="mail">E-mail przez program pocztowy</button>
         <button type="button" data-to="wa">WhatsApp</button>
         <p id="sendHint">Gmail, program pocztowy i WhatsApp: PDF zapisze się w folderze Pobrane i otworzy się gotowa wiadomość. Plik trzeba do niej przeciągnąć.</p>
-      </div></div>
+      </div></div></div>
   </div>
   <div id="paper"></div>
   <p id="warn" role="status"></p>
@@ -152,16 +162,16 @@ svg{display:block;width:100%;height:auto}
 const $=id=>document.getElementById(id), KEY='kp-v1', N=5;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const FIELDS=['nr','date','who','addr','firm','by','chk','ok','sym','rap','poz'];
-const KEEP=['firm','by','chk','ok'];                       // carried over to the next form
+const FIELDS=['nr','date','who','addr','firm','by','got'];
+const KEEP=['firm','by','got'];                            // carried over to the next form
 
 /* ---------- state ---------- */
-const emptyItems=()=>Array.from({length:N},()=>({t:'',a:'',k:''}));
+const emptyItems=()=>Array.from({length:N},()=>({t:'',a:''}));
 const blank=()=>({...Object.fromEntries(FIELDS.map(f=>[f,''])),date:today(),nr:'1/'+today().slice(0,4),items:emptyItems()});
 let S={doc:blank(),who:[],what:[],paper:'A4',copies:'1'};
 const str=v=>typeof v==='string'?v:'';
 const cleanWho=l=>(Array.isArray(l)?l:[]).filter(x=>x&&str(x.n).trim()).map(x=>({n:x.n,a:str(x.a)}));
-const cleanWhat=l=>(Array.isArray(l)?l:[]).filter(x=>x&&str(x.t).trim()).map(x=>({t:x.t,k:str(x.k)}));
+const cleanWhat=l=>(Array.isArray(l)?l:[]).filter((x,i,a)=>x&&str(x.t).trim()&&a.findIndex(y=>y&&str(y.t).trim()===x.t.trim())===i).map(x=>({t:x.t}));
 // Started by DrukKP.exe the page keeps its data in files through the program (see windows/main.go);
 // anywhere else (opened from disk, https) it uses the browser's storage.
 const TOKEN=new URLSearchParams(location.search).get('k'),LOCAL=location.hostname==='127.0.0.1'&&!!TOKEN,WIN=Math.random().toString(36).slice(2);
@@ -176,10 +186,10 @@ async function load(){
   if(!o)return;
   const d=blank();
   if(o.doc){for(const f of FIELDS)if(typeof o.doc[f]==='string')d[f]=o.doc[f];
-    d.items=d.items.map((e,i)=>{const x=(o.doc.items||[])[i]||{};return{t:str(x.t),a:str(x.a),k:str(x.k)}})}
+    d.items=d.items.map((e,i)=>{const x=(o.doc.items||[])[i]||{};return{t:str(x.t),a:str(x.a)}})}
   S={doc:d,who:cleanWho(o.who),what:cleanWhat(o.what),paper:o.paper==='A6'?'A6':'A4',copies:o.copies==='2'?'2':'1'};
 }
-let saveFailed=false;
+let saveFailed=false,stamp=null;
 let ready=false,dirty=false,timer=0,busy=false;                // ready: never write before the saved data was read
 async function flush(opt){
   clearTimeout(timer);if(!dirty||(busy&&!opt))return;
@@ -286,9 +296,10 @@ function form(d,s,mark){
   lab(423,544,'Nr',13);lab(423,577,'poz.',13);lab(784,580,'podpis kasjera',12,{a:'end'});
 
   // filled in
-  const firm=d.firm.replace(/\s+$/,'').split('\n').slice(0,4);
+  if(stamp)o+=`<image href="${stamp.out}" x="45" y="33" width="246" height="97" preserveAspectRatio="xMidYMid meet"/>`;
+  const firm=stamp?[]:d.firm.replace(/\s+$/,'').split('\n').slice(0,4);
   firm.forEach((t,i)=>inkFit(168,55+i*21,t,240));
-  if(d.firm.replace(/\s+$/,'').split('\n').length>4)cut=true;
+  if(!stamp&&d.firm.replace(/\s+$/,'').split('\n').length>4)cut=true;
   if(mark)ink(595,65,mark,15,'middle');
   const m=/^\d\d(\d)(\d)-(\d)(\d)-(\d)(\d)$/.exec(d.date);
   if(m)[[324,5],[352,6],[388,3],[416,4],[489,1],[519,2]].forEach(([x,i])=>ink(x,125,m[i],19,'middle'));
@@ -302,21 +313,18 @@ function form(d,s,mark){
     if(x.t.trim()){const f=fit(x.t,[[16,[w]],[15,[w]],[14,[w]],[13,[w]],[12.5,[w,w]],[11,[w,w]],[9.5,[w,w]]]);
       if(f.L[1]){ink(l,y-18,f.L[0],f.fs);ink(l,y-5,f.L[1],f.fs)}else ink(l,y-7,f.L[0],f.fs)}
     if(s.a[i]!==null&&!Number.isNaN(s.a[i])){inkFit(650,y-8,zl(s.a[i]),104,'end',17);ink(677,y-8,gr(s.a[i]),17,'middle')}
-    inkFit(744,y-8,x.k,84);
   });
   if(s.any&&!s.bad){
     inkFit(650,430,zl(s.total),104,'end',17);ink(677,430,gr(s.total),17,'middle');
     const f=fit(words(s.total),[16,15,14,13,12,11,10,9].map(z=>[z,[340,474]]));
     ink(104,431,f.L[0],f.fs);ink(56,474,f.L[1],f.fs);
   }
-  inkFit(744,464,d.sym,84);
-  inkFit(105,553,d.by,114);inkFit(229,553,d.chk,114);inkFit(354,553,d.ok,114);
-  inkFit(495,543,d.rap,74);inkFit(495,573,d.poz,74);
+  inkFit(105,553,d.by,114);inkFit(665,548,d.got,236);
   return o;
 }
 const HIT=[['firm',43,34,250,96],['date',305,96,232,50],['nr',604,96,186,48],['who',45,149,494,38],['addr',45,188,494,40],
-  ...[233,269,303,336,369].flatMap((y,i)=>[['t'+i,45,y,494,32],['a'+i,543,y,153,32],['k'+i,700,y,88,32]]),
-  ['sym',700,446,88,45],['by',45,517,120,65],['chk',169,517,120,65],['ok',293,517,122,65],['rap',419,520,118,30],['poz',419,552,118,30]];
+  ...[233,269,303,336,369].flatMap((y,i)=>[['t'+i,45,y,494,32],['a'+i,543,y,153,32]]),
+  ['by',45,517,120,65],['got',543,517,245,65]];
 const svg=(inner,extra='')=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="38 32 757 557" font-family='${FONT}' ${extra}>${inner}</svg>`;
 
 /* ---------- rendering ---------- */
@@ -350,15 +358,89 @@ function draw(){
 }
 function fill(){                                           // state -> inputs
   for(const f of FIELDS)$(f).value=S.doc[f];
-  S.doc.items.forEach((x,i)=>{for(const k of 'tak')$(k+i).value=x[k]});
+  S.doc.items.forEach((x,i)=>{for(const k of 'ta')$(k+i).value=x[k]});
   $('paperSel').value=S.paper;$('copies').value=S.copies;
 }
 const commit=()=>{save();draw()};
 
+/* ---------- photo of the stamp, stored apart from the rest because of its size ---------- */
+// stamp = {src: the photo, rot: quarter turns, clean: remove background, out: what is printed}
+async function loadStamp(){
+  let o=null;
+  if(LOCAL)o=await (await api('GET','pieczatka')).json();
+  else try{o=JSON.parse(localStorage.getItem(KEY+'-stamp'))}catch{}
+  stamp=okStamp(o);
+}
+const isImg=v=>typeof v==='string'&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
+const okStamp=o=>o&&isImg(o.src)&&isImg(o.out)?{src:o.src,out:o.out,rot:(+o.rot||0)%4,clean:o.clean!==false}:null;
+async function setStamp(s){
+  const j=JSON.stringify(s);
+  try{if(LOCAL)await api('PUT','pieczatka',j);else localStorage.setItem(KEY+'-stamp',j)}
+  catch{toast('Nie udało się zapisać zdjęcia pieczątki.');return false}
+  stamp=s;stampUi();draw();return true;
+}
+function stampUi(){
+  $('firmBox').hidden=!!stamp;$('stampBox').hidden=!stamp;$('stampRot').hidden=!stamp;$('stampDel').hidden=!stamp;
+  $('stampAdd').textContent=stamp?'Zmień zdjęcie':'Wstaw zdjęcie pieczątki';
+  if(stamp){$('stampImg').src=stamp.out;$('stampClean').checked=stamp.clean}
+}
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+async function renderStamp(src,rot,clean){
+  const img=new Image();img.src=src;await img.decode();
+  const turn=rot%2,c=canvas(turn?img.height:img.width,turn?img.width:img.height),g=c.getContext('2d',{willReadFrequently:true}),W=c.width,H=c.height;
+  g.translate(W/2,H/2);g.rotate(rot*Math.PI/2);g.drawImage(img,-img.width/2,-img.height/2);g.setTransform(1,0,0,1,0,0);
+  let box=[0,0,W,H];
+  if(clean){
+    // paper colour measured in a coarse grid and smoothed, so shadows on the photo go away; then everything close to it turns white
+    const cell=Math.max(8,Math.ceil(Math.max(W,H)/14)),gw=Math.ceil(W/cell),gh=Math.ceil(H/cell),im=g.getImageData(0,0,W,H),p=im.data;
+    const small=canvas(gw,gh),sg=small.getContext('2d'),sd=sg.createImageData(gw,gh);
+    for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+      for(let ch=0;ch<3;ch++){
+        const hist=new Uint32Array(256);let n=0;
+        for(let j=y*cell;j<Math.min(H,(y+1)*cell);j+=2)for(let i=x*cell;i<Math.min(W,(x+1)*cell);i+=2){hist[p[(j*W+i)*4+ch]]++;n++}
+        let v=255,k=0;while(v>1&&(k+=hist[v])<n*.15)v--;
+        sd.data[(y*gw+x)*4+ch]=v;
+      }
+      sd.data[(y*gw+x)*4+3]=255;
+    }
+    sg.putImageData(sd,0,0);
+    const big=canvas(W,H),bg=big.getContext('2d',{willReadFrequently:true});bg.imageSmoothingQuality='high';bg.drawImage(small,0,0,W,H);
+    const b=bg.getImageData(0,0,W,H).data,rows=new Uint32Array(H),cols=new Uint32Array(W);
+    for(let q=0,y=0;y<H;y++)for(let x=0;x<W;x++,q+=4){
+      let min=255;
+      for(let ch=0;ch<3;ch++){const v=Math.max(0,Math.min(255,(p[q+ch]/Math.max(1,b[q+ch])-.25)/.6*255));p[q+ch]=v;if(v<min)min=v}
+      if(min<170){rows[y]++;cols[x]++}
+    }
+    g.putImageData(im,0,0);
+    const span=(a,t)=>{let s=0,e=a.length-1;while(s<e&&a[s]<t)s++;while(e>s&&a[e]<t)e--;return e>s?[s,e+1]:[0,a.length]};
+    const [y0,y1]=span(rows,Math.max(3,W*.004)),[x0,x1]=span(cols,Math.max(3,H*.004)),m=Math.round(Math.max(x1-x0,y1-y0)*.02);
+    box=[Math.max(0,x0-m),Math.max(0,y0-m),Math.min(W,x1+m),Math.min(H,y1+m)];
+  }
+  const w=box[2]-box[0],h=box[3]-box[1],k=Math.min(1,900/w,500/h),o=canvas(w*k,h*k),og=o.getContext('2d');
+  og.imageSmoothingQuality='high';og.fillStyle='#fff';og.fillRect(0,0,o.width,o.height);og.drawImage(c,box[0],box[1],w,h,0,0,o.width,o.height);
+  return o.toDataURL('image/jpeg',.92);
+}
+$('stampAdd').onclick=()=>$('stampFile').click();
+$('stampFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let s;
+  try{
+    const b=await createImageBitmap(f),k=Math.min(1,1400/Math.max(b.width,b.height)),c=canvas(b.width*k,b.height*k),g=c.getContext('2d');
+    g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);
+    const src=c.toDataURL('image/jpeg',.9);
+    s={src,rot:0,clean:true,out:await renderStamp(src,0,true)};
+  }catch{return toast('Nie da się otworzyć tego zdjęcia. Zapisz je jako JPG lub PNG (zdjęcia HEIC z iPhone’a trzeba przekonwertować).')}
+  const old=stamp;if(await setStamp(s))toast('Pieczątka wstawiona.',()=>setStamp(old));
+};
+const redo=async ch=>{const s={...stamp,...ch};s.out=await renderStamp(s.src,s.rot,s.clean);await setStamp(s)};
+$('stampRot').onclick=()=>redo({rot:(stamp.rot+1)%4});
+$('stampClean').onchange=e=>redo({clean:e.target.checked});
+$('stampDel').onclick=async()=>{const old=stamp;if(await setStamp(null))toast('Usunięto zdjęcie pieczątki.',()=>setStamp(old))};
+
 /* ---------- saved lists ---------- */
 const same=(a,b)=>a.trim().toLocaleLowerCase('pl')===b.trim().toLocaleLowerCase('pl');
 const whoSaved=()=>!!S.doc.who.trim()&&S.who.some(x=>same(x.n,S.doc.who)&&same(x.a,S.doc.addr));
-const whatSaved=x=>!!x.t.trim()&&S.what.some(y=>same(y.t,x.t)&&same(y.k,x.k));
+const whatSaved=x=>!!x.t.trim()&&S.what.some(y=>same(y.t,x.t));
 const sortBy=(l,k)=>l.sort((a,b)=>a[k].localeCompare(b[k],'pl'));
 function removeFrom(list,entry){
   S[list]=S[list].filter(x=>x!==entry);commit();
@@ -371,11 +453,11 @@ $('saveWho').onclick=()=>{
   S.who.push({n,a});sortBy(S.who,'n');commit();toast('Zapisano na liście: '+n);
 };
 function star(i){
-  const x=S.doc.items[i],t=x.t.trim(),k=x.k.trim();
+  const x=S.doc.items[i],t=x.t.trim();
   if(!t){$('t'+i).focus();return toast('Najpierw wpisz, za co jest wpłata.')}
-  const old=S.what.find(y=>same(y.t,t)&&same(y.k,k));
+  const old=S.what.find(y=>same(y.t,t));
   if(old)return removeFrom('what',old);
-  S.what.push({t,k});sortBy(S.what,'t');commit();toast('Zapisano na liście: '+t);
+  S.what.push({t});sortBy(S.what,'t');commit();toast('Zapisano na liście: '+t);
 }
 // text field with a drop-down of saved entries
 function combo(input,list,main,sub,pick,empty){
@@ -389,9 +471,9 @@ function combo(input,list,main,sub,pick,empty){
     at>=0?input.setAttribute('aria-activedescendant',menu.id+at):input.removeAttribute('aria-activedescendant')};
   const show=all=>{
     const q=all?'':input.value.trim().toLocaleLowerCase('pl');
-    items=S[list].filter(x=>(x[main]+' '+x[sub]).toLocaleLowerCase('pl').includes(q));
+    items=S[list].filter(x=>(x[main]+' '+(x[sub]||'')).toLocaleLowerCase('pl').includes(q));
     if(!items.length&&!all)return close();
-    menu.innerHTML=items.length?items.map((x,i)=>`<div class="it" role="option" id="${menu.id+i}" data-i="${i}"><span>${esc(x[main])}${x[sub]?`<small>${sub==='k'?'konto ':''}${esc(x[sub])}</small>`:''}</span><button type="button" tabindex="-1" title="Usuń z listy" aria-label="Usuń z listy: ${esc(x[main])}">✕</button></div>`).join(''):`<p>${empty}</p>`;
+    menu.innerHTML=items.length?items.map((x,i)=>`<div class="it" role="option" id="${menu.id+i}" data-i="${i}"><span>${esc(x[main])}${x[sub]?`<small>${esc(x[sub])}</small>`:''}</span><button type="button" tabindex="-1" title="Usuń z listy" aria-label="Usuń z listy: ${esc(x[main])}">✕</button></div>`).join(''):`<p>${empty}</p>`;
     at=-1;menu.hidden=false;input.setAttribute('aria-expanded','true');
   };
   const choose=i=>{pick(items[i]);fill();commit();close()};
@@ -531,7 +613,7 @@ menuS.onclick=async e=>{
 };
 
 $('exp').onclick=()=>{
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'kp',firm:S.doc.firm,by:S.doc.by,who:S.who,what:S.what},null,1)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'kp',firm:S.doc.firm,by:S.doc.by,got:S.doc.got,stamp,who:S.who,what:S.what},null,1)],{type:'application/json'}));
   a.download='kp-kopia-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 $('imp').onclick=()=>$('file').click();
@@ -541,37 +623,39 @@ $('file').onchange=async e=>{
   if(!o||o.app!=='kp')return toast('To nie jest plik kopii z tej aplikacji.');
   const before=JSON.stringify(S);let n=0;
   for(const x of cleanWho(o.who))if(!S.who.some(y=>same(y.n,x.n)&&same(y.a,x.a))){S.who.push(x);n++}
-  for(const x of cleanWhat(o.what))if(!S.what.some(y=>same(y.t,x.t)&&same(y.k,x.k))){S.what.push(x);n++}
+  for(const x of cleanWhat(o.what))if(!S.what.some(y=>same(y.t,x.t))){S.what.push(x);n++}
   sortBy(S.who,'n');sortBy(S.what,'t');
-  if(str(o.firm))S.doc.firm=o.firm;if(str(o.by))S.doc.by=o.by;
-  fill();commit();toast('Wczytano kopię. Nowe pozycje na listach: '+n+'.',()=>{S=JSON.parse(before);fill();commit()});
+  if(str(o.firm))S.doc.firm=o.firm;if(str(o.by))S.doc.by=o.by;if(str(o.got))S.doc.got=o.got;
+  const oldStamp=stamp,newStamp=okStamp(o.stamp);if(newStamp)await setStamp(newStamp);
+  fill();commit();toast('Wczytano kopię. Nowe pozycje na listach: '+n+'.',()=>{S=JSON.parse(before);if(newStamp)setStamp(oldStamp);fill();commit()});
 };
 
 /* ---------- start ---------- */
 for(let i=0;i<N;i++)$('rows').insertAdjacentHTML('beforeend',
-  `<div class="combo"><input id="t${i}" aria-label="Za co, pozycja ${i+1}"></div><input id="a${i}" inputmode="decimal" aria-label="Kwota, pozycja ${i+1}" style="text-align:right"><input id="k${i}" aria-label="Konto, pozycja ${i+1}"><button type="button" class="star" id="s${i}"></button>`);
+  `<div class="combo"><input id="t${i}" aria-label="Za co, pozycja ${i+1}"></div><input id="a${i}" inputmode="decimal" aria-label="Kwota, pozycja ${i+1}" style="text-align:right"><button type="button" class="star" id="s${i}"></button>`);
 $('openDir').onclick=folder;
 combo($('who'),'who','n','a',x=>{S.doc.who=x.n;S.doc.addr=x.a},'Lista jest pusta. Wpisz dane i kliknij „Zapisz”.');
 for(let i=0;i<N;i++){
-  combo($('t'+i),'what','t','k',x=>{S.doc.items[i].t=x.t;if(x.k)S.doc.items[i].k=x.k},'Lista jest pusta. Wpisz opis i kliknij gwiazdkę.');
+  combo($('t'+i),'what','t','',x=>{S.doc.items[i].t=x.t},'Lista jest pusta. Wpisz opis i kliknij gwiazdkę.');
   $('s'+i).onclick=()=>star(i);
-  for(const k of 'tak')$(k+i).addEventListener('input',e=>{S.doc.items[i][k]=e.target.value;commit()});
+  for(const k of 'ta')$(k+i).addEventListener('input',e=>{S.doc.items[i][k]=e.target.value;commit()});
 }
 for(const f of FIELDS)$(f).addEventListener('input',e=>{S.doc[f]=e.target.value;commit()});
 $('paperSel').onchange=e=>{S.paper=e.target.value;commit()};
 $('copies').onchange=e=>{S.copies=e.target.value;commit()};
 $('form').onsubmit=e=>e.preventDefault();
-$('paper').onclick=e=>{const f=e.target.dataset.f;if(!f)return;const el=$(f),d=el.closest('details');if(d)d.open=true;el.focus()};
-const reload=()=>load().then(()=>{fill();draw()}).catch(()=>{});            // the app open in two windows
+$('paper').onclick=e=>{const f=e.target.dataset.f;if(!f)return;const el=$(f),d=el.closest('details');if(d)d.open=true;(f==='firm'&&stamp?$('stampAdd'):el).focus()};
+const loadAll=()=>Promise.all([load(),loadStamp()]);
+const reload=()=>loadAll().then(()=>{fill();stampUi();draw()}).catch(()=>{});            // the app open in two windows
 if(LOCAL){
   $('openDir').hidden=false;
   $('dataHint').textContent='Listy i pieczątka zapisują się w folderze Dokumenty\\Druk KP, a każdy wydrukowany, zapisany lub wysłany druk trafia jako PDF do podfolderu Wystawione KP.';
   $('sendHint').textContent='Gmail, program pocztowy i WhatsApp: otworzy się gotowa wiadomość, a PDF będzie skopiowany. Wklej go do wiadomości klawiszami Ctrl+V.';
   new EventSource('/api/okno?k='+TOKEN).onmessage=e=>{if(e.data!==WIN&&!dirty&&!busy)reload()};   // also keeps the program running
   addEventListener('pagehide',()=>flush({keepalive:true}));
-}else addEventListener('storage',e=>{if(e.key===KEY)reload()});
+}else addEventListener('storage',e=>{if(e.key?.startsWith(KEY))reload()});
 draw();
-load().then(()=>{ready=true;fill();draw();$('dFirm').open=!S.doc.firm},()=>{
+loadAll().then(()=>{ready=true;fill();stampUi();draw();$('dFirm').open=!S.doc.firm&&!stamp},()=>{
   $('form').inert=true;$('tools').inert=true;$('warn').className='bad';
   $('warn').textContent='Nie udało się odczytać danych. Zamknij to okno i uruchom program ponownie z ikony Druk KP.'});
 if(location.protocol==='https:'){

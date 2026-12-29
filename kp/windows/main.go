@@ -36,7 +36,6 @@ type app struct {
 	empty          time.Time // od kiedy nie ma otwartego okna
 }
 
-func (a *app) data() string { return filepath.Join(a.dir, "dane.json") }
 func (a *app) pdfs() string { return filepath.Join(a.dir, "Wystawione KP") }
 
 // zapis przez plik tymczasowy: przerwany zapis nie niszczy poprzedniej wersji
@@ -62,8 +61,9 @@ func writeFile(path string, b []byte) error {
 }
 
 // Zwraca zapisane dane. Uszkodzony plik odkłada na bok i sięga po kopię z poprzedniego uruchomienia.
-func (a *app) read() ([]byte, error) {
-	b, err := os.ReadFile(a.data())
+func (a *app) read(name string) ([]byte, error) {
+	path := filepath.Join(a.dir, name+".json")
+	b, err := os.ReadFile(path)
 	if err == nil && json.Valid(b) {
 		return b, nil
 	}
@@ -71,11 +71,11 @@ func (a *app) read() ([]byte, error) {
 		return nil, err
 	}
 	if err == nil {
-		if err := os.Rename(a.data(), filepath.Join(a.dir, "dane-uszkodzone-"+time.Now().Format("20060102-150405")+".json")); err != nil {
+		if err := os.Rename(path, filepath.Join(a.dir, name+"-uszkodzone-"+time.Now().Format("20060102-150405")+".json")); err != nil {
 			return nil, err
 		}
 	}
-	b, err = os.ReadFile(a.data() + ".bak")
+	b, err = os.ReadFile(path + ".bak")
 	if err == nil && json.Valid(b) {
 		return b, nil
 	}
@@ -153,14 +153,16 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 		}
 		return b, err == nil
 	}
+	// pliki z danymi: dane.json i osobno pieczatka.json (zdjęcie jest duże)
+	name := map[string]string{"/api/stan": "dane", "/api/pieczatka": "pieczatka"}[r.URL.Path]
 	switch r.Method + " " + r.URL.Path {
 	case "GET /api/ping": // drugie uruchomienie zaraz otworzy okno, więc nie kończ programu w międzyczasie
 		a.cmu.Lock()
 		a.empty = time.Now().Add(30 * time.Second)
 		a.cmu.Unlock()
-	case "GET /api/stan":
+	case "GET /api/stan", "GET /api/pieczatka":
 		a.mu.Lock()
-		b, err := a.read()
+		b, err := a.read(name)
 		a.mu.Unlock()
 		if err != nil {
 			fail(w, err)
@@ -168,7 +170,7 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(b)
-	case "PUT /api/stan":
+	case "PUT /api/stan", "PUT /api/pieczatka":
 		b, ok := body()
 		if !ok {
 			return
@@ -178,7 +180,7 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.mu.Lock()
-		err := writeFile(a.data(), b)
+		err := writeFile(filepath.Join(a.dir, name+".json"), b)
 		a.mu.Unlock()
 		if err != nil {
 			fail(w, err)
@@ -340,8 +342,11 @@ func run() error {
 		return err
 	}
 	a := &app{dir: dir, key: hex.EncodeToString(raw), host: ln.Addr().String(), clients: map[chan string]bool{}, empty: time.Now().Add(time.Minute)}
-	if b, err := os.ReadFile(a.data()); err == nil && json.Valid(b) {
-		writeFile(a.data()+".bak", b)
+	for _, n := range []string{"dane.json", "pieczatka.json"} {
+		p := filepath.Join(dir, n)
+		if b, err := os.ReadFile(p); err == nil && json.Valid(b) {
+			writeFile(p+".bak", b)
+		}
 	}
 	me := running{a.host, a.key}
 	b, _ := json.Marshal(me)

@@ -2,8 +2,9 @@
 
 Wypełnianie dowodów wpłaty KP na komputerze. Po lewej pola, po prawej druk, który uzupełnia się w trakcie pisania. Działa lokalnie, bez NAS-a i bez internetu.
 
-- **Od kogo** i **za co** można zapisać na listach i potem wybierać. Za co zapisuje się razem z kontem.
+- **Od kogo** i **za co** można zapisać na listach i potem wybierać.
 - Razem i kwota słownie liczą się same.
+- Pieczątka firmy: do czterech linii tekstu albo zdjęcie. Tło zdjęcia jest usuwane, a obraz przycinany do pieczątki; można to wyłączyć i obrócić zdjęcie.
 - **Nowy druk** podbija numer (12/2026 → 13/2026) i wstawia dzisiejszą datę. Pieczątka i podpisy zostają.
 - Wydruk na zwykłym papierze: A4 albo A6, jeden egzemplarz albo oryginał i kopia.
 - **Zapisz PDF** tworzy plik bez internetu.
@@ -23,7 +24,8 @@ Aktualizacja: to samo z nowym plikiem ZIP, dane zostają. Odinstalowanie: usuń 
 
 Wszystko jest w zwykłych plikach w folderze `Dokumenty\Druk KP`:
 
-- `dane.json` – listy, pieczątka i bieżący druk (`dane.json.bak` to kopia z poprzedniego uruchomienia),
+- `dane.json` – listy, tekst pieczątki i bieżący druk (`dane.json.bak` to kopia z poprzedniego uruchomienia),
+- `pieczatka.json` – zdjęcie pieczątki,
 - `Wystawione KP\` – PDF każdego druku, który został wydrukowany, zapisany lub wysłany. Poprawiony druk z tym samym numerem i nazwiskiem dostaje dopisek (2), nic nie jest nadpisywane.
 
 Pod adresem na GitHub Pages i po otwarciu samego `index.html` dane zostają w przeglądarce, a PDF trafia do folderu Pobrane.
