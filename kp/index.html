@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Druk KP</title>
+<meta name="theme-color" content="#F4F4F1">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+/* One self-contained file: works opened straight from disk (file://) as well as from a web address.
+   Fields on the left, live SVG of the form on the right; the same SVG is what gets printed. */
+:root{--bg:#F4F4F1;--card:#FFF;--fg:#1B1D1F;--mute:#6A6C67;--line:#D3D3CB;--acc:#C62F39;--acc-d:#A3232C;--soft:#FBE9E9;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea,select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+textarea{resize:vertical;display:block}
+input.bad{border-color:var(--acc);background:var(--soft)}
+button{padding:7px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);cursor:pointer;white-space:nowrap}
+button:hover{border-color:#9C9D96}
+:is(button,input,textarea,select,summary):focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.pri:hover{background:var(--acc-d)}
+main{display:grid;grid-template-columns:minmax(400px,500px) minmax(0,1fr);gap:28px;max-width:1500px;margin:0 auto;padding:20px 24px 60px;align-items:start}
+h1{font-size:20px;margin:0 0 14px}
+h2{font-size:15px;margin:22px 0 6px}
+label{display:block;font-size:13px;color:var(--mute)}
+label>input,label>textarea,label>select{margin-top:3px;font-size:15px;color:var(--fg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.combo{position:relative;min-width:0}
+.combo input{padding-right:32px}
+.combo .open{position:absolute;right:1px;bottom:1px;width:30px;height:35px;padding:0;border:0;background:none;color:var(--mute)}
+.menu{position:absolute;z-index:5;top:calc(100% + 3px);left:0;width:max(100%,340px);max-height:270px;overflow:auto;background:var(--card);border:1px solid #B9BAB3;border-radius:8px;box-shadow:0 8px 24px #0002;padding:4px}
+.menu .it{display:flex;align-items:center;border-radius:5px;cursor:pointer}
+.menu .it.on{background:var(--soft)}
+.menu .it>span{flex:1;min-width:0;padding:6px 8px;overflow-wrap:anywhere}
+.menu small{display:block;color:var(--mute)}
+.menu .it button{border:0;background:none;padding:6px 10px;color:var(--mute)}
+.menu .it button:hover{color:var(--acc)}
+.menu p{margin:0;padding:8px;color:var(--mute);font-size:13px}
+.who{display:grid;grid-template-columns:1fr auto;gap:8px 8px;align-items:end}
+.rows{display:grid;grid-template-columns:minmax(0,1fr) 96px 76px 36px;gap:6px}
+.rows .h{font-size:13px;color:var(--mute)}
+.star{padding:0;font-size:18px;line-height:1;color:var(--mute)}
+.star.on{color:var(--acc)}
+.sum{display:flex;justify-content:space-between;gap:16px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.sum b{font-variant-numeric:tabular-nums;white-space:nowrap}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600}
+details>*+*{margin-top:10px}
+#side{position:sticky;top:20px}
+#tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
+#tools label select{width:auto;display:block}
+#next{margin-left:auto}
+#paper{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px;box-shadow:0 2px 10px #0001}
+svg{display:block;width:100%;height:auto}
+#paper [data-f]{cursor:text}
+#paper [data-f]:hover{fill:#C62F3914}
+#warn{min-height:20px;margin:10px 0 0;font-size:13px;color:var(--mute)}
+#warn.bad{color:var(--acc-d);font-weight:600}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#1B1D1F;color:#fff;border-radius:8px;padding:10px 16px;z-index:9;max-width:92vw}
+#toast button{background:none;border:0;color:#FFB9BD;font-weight:600;padding:0}
+#print{display:none}
+@media (max-width:980px){main{grid-template-columns:minmax(0,1fr);padding:16px 12px 60px}#side{position:static;grid-row:1}}
+@media print{
+  body{background:#fff}
+  main,#toast{display:none!important}
+  #print{display:block}
+  #print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pg{display:flex;flex-direction:column;align-items:center;break-after:page;overflow:hidden}
+  .pg:last-child{break-after:auto}
+}
+</style>
+</head>
+<body>
+<main>
+<form id="form" autocomplete="off">
+  <h1>Druk KP</h1>
+  <div class="two">
+    <label>Numer KP<input id="nr" placeholder="np. 1/2026"></label>
+    <label>Data<input id="date" type="date" min="2000-01-01" max="2099-12-31"></label>
+  </div>
+
+  <h2>Od kogo</h2>
+  <div class="who">
+    <div class="combo"><label>Imię i nazwisko lub firma<input id="who"></label></div>
+    <button type="button" id="saveWho">Zapisz</button>
+    <label style="grid-column:1/-1">Adres lub druga linia<input id="addr"></label>
+  </div>
+
+  <h2>Za co</h2>
+  <div class="rows" id="rows"><span class="h">Opis</span><span class="h">Kwota (zł)</span><span class="h">Konto</span><span></span></div>
+  <p class="hint">Gwiazdka zapisuje opis i konto na liście. Zapisane pozycje pokazują się po kliknięciu w pole.</p>
+  <div class="sum"><span id="words"></span><b id="total"></b></div>
+
+  <details id="dFirm"><summary>Pieczątka firmy</summary>
+    <label>Do czterech linii, zostaje na kolejne druki<textarea id="firm" rows="4"></textarea></label>
+  </details>
+  <details><summary>Podpisy, raport kasowy</summary>
+    <div class="two">
+      <label>Wystawił<input id="by"></label>
+      <label>Sprawdził<input id="chk"></label>
+      <label>Zatwierdził<input id="ok"></label>
+      <label>Symbol pl. kas. nr<input id="sym"></label>
+      <label>Raport kasowy nr<input id="rap"></label>
+      <label>Raport kasowy poz.<input id="poz"></label>
+    </div>
+  </details>
+  <details><summary>Kopia zapasowa</summary>
+    <p class="hint">Listy i pieczątka są zapisane w tej przeglądarce. Plik kopii pozwala przenieść je na inny komputer.</p>
+    <button type="button" id="exp">Zapisz kopię do pliku</button>
+    <button type="button" id="imp">Wczytaj kopię</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </details>
+</form>
+
+<section id="side">
+  <div id="tools">
+    <label>Papier<select id="paperSel"><option value="A4">A4</option><option value="A6">A6 poziomo</option></select></label>
+    <label>Egzemplarze<select id="copies"><option value="1">Jeden</option><option value="2">Oryginał i kopia</option></select></label>
+    <button type="button" id="next">Nowy druk</button>
+    <button type="button" id="go" class="pri">Drukuj lub zapisz PDF</button>
+  </div>
+  <div id="paper"></div>
+  <p id="warn" role="status"></p>
+</section>
+</main>
+<div id="toast" role="status" hidden><span></span><button type="button">Cofnij</button></div>
+<div id="print"></div>
+<style id="pageCss"></style>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id), KEY='kp-v1', N=5;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const FIELDS=['nr','date','who','addr','firm','by','chk','ok','sym','rap','poz'];
+const KEEP=['firm','by','chk','ok'];                       // carried over to the next form
+
+/* ---------- state ---------- */
+const emptyItems=()=>Array.from({length:N},()=>({t:'',a:'',k:''}));
+const blank=()=>({...Object.fromEntries(FIELDS.map(f=>[f,''])),date:today(),nr:'1/'+today().slice(0,4),items:emptyItems()});
+let S={doc:blank(),who:[],what:[],paper:'A4',copies:'1'};
+const str=v=>typeof v==='string'?v:'';
+const cleanWho=l=>(Array.isArray(l)?l:[]).filter(x=>x&&str(x.n).trim()).map(x=>({n:x.n,a:str(x.a)}));
+const cleanWhat=l=>(Array.isArray(l)?l:[]).filter(x=>x&&str(x.t).trim()).map(x=>({t:x.t,k:str(x.k)}));
+function load(){
+  let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(!o)return;
+  const d=blank();
+  if(o.doc){for(const f of FIELDS)if(typeof o.doc[f]==='string')d[f]=o.doc[f];
+    d.items=d.items.map((e,i)=>{const x=(o.doc.items||[])[i]||{};return{t:str(x.t),a:str(x.a),k:str(x.k)}})}
+  S={doc:d,who:cleanWho(o.who),what:cleanWhat(o.what),paper:o.paper==='A6'?'A6':'A4',copies:o.copies==='2'?'2':'1'};
+}
+let saveFailed=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=false}catch{saveFailed=true}}
+
+/* ---------- money ---------- */
+// -> grosze, null when empty, NaN when it is not an amount
+function parse(s){
+  s=s.replace(/[\s\u00a0]|zł/gi,'');if(!s)return null;
+  if(s.includes(','))s=s.replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');
+  const m=/^(\d{1,9})(?:\.(\d{0,2}))?$/.exec(s);
+  return m?+m[1]*100+ +((m[2]||'')+'00').slice(0,2):NaN;
+}
+const zl=g=>String(Math.floor(g/100)).replace(/\B(?=(\d{3})+$)/g,'\u00a0'), gr=g=>String(g%100).padStart(2,'0');
+const U=['','jeden','dwa','trzy','cztery','pięć','sześć','siedem','osiem','dziewięć','dziesięć','jedenaście','dwanaście','trzynaście','czternaście','piętnaście','szesnaście','siedemnaście','osiemnaście','dziewiętnaście'];
+const T=['','','dwadzieścia','trzydzieści','czterdzieści','pięćdziesiąt','sześćdziesiąt','siedemdziesiąt','osiemdziesiąt','dziewięćdziesiąt'];
+const H=['','sto','dwieście','trzysta','czterysta','pięćset','sześćset','siedemset','osiemset','dziewięćset'];
+const G=[null,['tysiąc','tysiące','tysięcy'],['milion','miliony','milionów'],['miliard','miliardy','miliardów']];
+function words(g){
+  let n=Math.floor(g/100),i=0;const out=[];
+  if(!n)out.push('zero');
+  for(;n;n=Math.floor(n/1000),i++){
+    const x=n%1000;if(!x)continue;
+    const r=x%100,w=[H[Math.floor(x/100)],...(r<20?[U[r]]:[T[Math.floor(r/10)],U[r%10]])];
+    if(i)w.push(G[i][x===1?0:(x%10>=2&&x%10<=4&&(r<12||r>14))?1:2]);
+    out.unshift(w.filter(Boolean).join(' '));
+  }
+  return out.join(' ')+' '+gr(g)+'/100';
+}
+function sums(){
+  const a=S.doc.items.map(x=>parse(x.a));
+  return{a,bad:a.some(x=>Number.isNaN(x)),any:a.some(x=>x!==null),total:a.reduce((s,x)=>s+(x||0),0)};
+}
+
+/* ---------- the form as SVG (units: 1/5.4 mm or so, taken from the paper form) ---------- */
+const FONT='Arial,"Liberation Sans",Helvetica,sans-serif', cx=document.createElement('canvas').getContext('2d');
+const width=(t,fs,b)=>{cx.font=(b?'bold ':'')+'100px '+FONT;return cx.measureText(t).width*fs/100};
+function wrap(text,fs,w){                                  // w: width of every line; null = does not fit
+  const L=[''];
+  for(const word of text.trim().split(/\s+/)){
+    const i=L.length-1,t=L[i]?L[i]+' '+word:word;
+    if(width(t,fs)<=w[i])L[i]=t;
+    else if(L.length<w.length&&width(word,fs)<=w[i+1])L.push(word);
+    else return null;
+  }
+  return L;
+}
+let cut=false;
+// tries [font size, line widths] variants from the largest; the last one is squeezed when nothing fits
+function fit(text,variants){
+  for(const [fs,w] of variants){const L=wrap(text,fs,w);if(L)return{fs,L}}
+  const [fs,w]=variants[variants.length-1];cut=true;let t=text.trim();
+  while(t&&!wrap(t+'…',fs,w))t=t.slice(0,-1);
+  return{fs,L:wrap(t+'…',fs,w)||['']};
+}
+const one=(w,max=16,min=9)=>{const v=[];for(let f=max;f>=min;f--)v.push([f,[w]]);return v};
+const R='#E2454D',P1='#F9DCDC',P2='#F5C7C9',INK='#14213D';
+function form(d,s,mark){
+  cut=false;let o='';
+  const rect=(x,y,w,h,fill,st=0)=>o+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${st?` stroke="${R}" stroke-width="${st}"`:''}/>`;
+  const line=(p,w=1)=>o+=`<path d="${p}" fill="none" stroke="${R}" stroke-width="${w}"/>`;
+  const lab=(x,y,t,fs,{b=0,a='start',c=R}={})=>o+=`<text x="${x}" y="${y}" font-size="${fs}" fill="${c}"${b?' font-weight="700"':''} text-anchor="${a}">${t}</text>`;
+  const ink=(x,y,t,fs=16,a='start',b=0)=>{if(t)o+=`<text x="${x}" y="${y}" font-size="${fs}" fill="${INK}"${b?' font-weight="700"':''} text-anchor="${a}">${esc(t)}</text>`};
+  const inkFit=(x,y,t,w,a='middle',max=15)=>{if(t.trim()){const f=fit(t,one(w,max));ink(x,y,f.L[0],f.fs,a)}};
+
+  // header
+  line('M297 37V137M43 131V137H263M263 137V131');
+  lab(266,138,'m.p.',12);
+  lab(303,56,'Dowód wpłaty',20,{b:1});lab(303,79,'Pokwitowanie',20,{b:1});
+  rect(541,38,109,42,P1,2);
+  line('M309 123V129H366V123M338 124V129M373 123V129H430V123M402 124V129M473 123V129H535V123M504 124V129');
+  lab(338,142,'dzień',12,{a:'middle'});lab(402,142,'miesiąc',12,{a:'middle'});lab(488,142,'rok',12,{a:'middle'});
+  lab(438,129,'20',28);
+  rect(541,92,60,54,R);lab(571,131,'KP',31,{b:1,a:'middle',c:'#fff'});lab(608,139,'Nr',31,{b:1});
+  line('M652 132V139H789V132');
+  // table backgrounds
+  rect(541,147,249,59,P2);rect(656,206,42,238,P1);
+  rect(49,408,401,36,P1);rect(49,450,486,37,P1);
+  rect(456,402,85,42,R);rect(698,402,92,42,P2);rect(541,444,157,49,P1);
+  rect(43,493,747,22,P2);
+  // rules
+  line('M49 179V185H535V179M49 219V225H535V219M541 206H790M92 268H790M43 302H790M43 335H790M43 368H790M656 206V444M541 444H790M43 515H790');
+  line('M546 468H692M704 468H784" stroke-dasharray="3 2');
+  line('M167 493V584M291 493V584M417 493V584M455 528V547H535V528M455 558V577H535V558');
+  line('M43 147H790V584H43ZM43 231H790M43 402H790M43 493H790M541 147V584M698 147V493',2);
+  // labels
+  lab(49,161,'Od Kogo',13,{b:1});lab(49,268,'za co',13,{b:1});
+  lab(619,173,'Winien',19,{b:1,a:'middle'});lab(619,194,'Kasa',17,{a:'middle'});
+  lab(744,173,'Ma',19,{b:1,a:'middle'});lab(744,194,'Konto',17,{a:'middle'});
+  lab(598,224,'zł',15,{a:'middle'});lab(677,223,'gr',15,{a:'middle'});lab(744,224,'Numer',15,{a:'middle'});
+  lab(53,423,'Słownie',12);lab(53,438,'złotych',12);
+  lab(498,429,'RAZEM',16,{b:1,a:'middle',c:'#fff'});
+  lab(744,421,'SYMBOLE',14,{a:'middle'});lab(744,437,'PL. KAS. Nr',12.5,{a:'middle'});
+  lab(105,508,'Wystawił',12,{b:1,a:'middle'});lab(229,508,'Sprawdził',12,{b:1,a:'middle'});lab(354,508,'Zatwierdził',12,{b:1,a:'middle'});
+  lab(479,508,'Rap. Kasowy',12,{b:1,a:'middle'});lab(665,508,'Kwotę powyższą otrzymałem',12,{b:1,a:'middle'});
+  lab(423,544,'Nr',13);lab(423,577,'poz.',13);lab(784,580,'podpis kasjera',12,{a:'end'});
+
+  // filled in
+  const firm=d.firm.replace(/\s+$/,'').split('\n').slice(0,4);
+  firm.forEach((t,i)=>inkFit(168,55+i*21,t,240));
+  if(d.firm.replace(/\s+$/,'').split('\n').length>4)cut=true;
+  if(mark)ink(595,65,mark,15,'middle');
+  const m=/^\d\d(\d)(\d)-(\d)(\d)-(\d)(\d)$/.exec(d.date);
+  if(m)[[324,5],[352,6],[388,3],[416,4],[489,1],[519,2]].forEach(([x,i])=>ink(x,125,m[i],19,'middle'));
+  inkFit(720,133,d.nr,130,'middle',18);
+  const W=482,who=d.who.trim(),addr=d.addr.trim();
+  if(who&&!addr){const f=fit(who,[[17,[W]],[17,[W,W]],[15,[W,W]],[13,[W,W]],[11,[W,W]]]);ink(52,181,f.L[0],f.fs);ink(52,221,f.L[1],f.fs)}
+  else{inkFit(52,181,who,W,'start',17);inkFit(52,221,addr,W,'start',17)}
+  const Y=[268,302,335,368,402];
+  d.items.forEach((x,i)=>{
+    const y=Y[i],l=i?50:92,w=536-l;
+    if(x.t.trim()){const f=fit(x.t,[[16,[w]],[15,[w]],[14,[w]],[13,[w]],[12.5,[w,w]],[11,[w,w]],[9.5,[w,w]]]);
+      if(f.L[1]){ink(l,y-18,f.L[0],f.fs);ink(l,y-5,f.L[1],f.fs)}else ink(l,y-7,f.L[0],f.fs)}
+    if(s.a[i]!==null&&!Number.isNaN(s.a[i])){inkFit(650,y-8,zl(s.a[i]),104,'end',17);ink(677,y-8,gr(s.a[i]),17,'middle')}
+    inkFit(744,y-8,x.k,84);
+  });
+  if(s.any&&!s.bad){
+    inkFit(650,430,zl(s.total),104,'end',17);ink(677,430,gr(s.total),17,'middle');
+    const f=fit(words(s.total),[16,15,14,13,12,11,10,9].map(z=>[z,[340,474]]));
+    ink(104,431,f.L[0],f.fs);ink(56,474,f.L[1],f.fs);
+  }
+  inkFit(744,464,d.sym,84);
+  inkFit(105,553,d.by,114);inkFit(229,553,d.chk,114);inkFit(354,553,d.ok,114);
+  inkFit(495,543,d.rap,74);inkFit(495,573,d.poz,74);
+  return o;
+}
+const HIT=[['firm',43,34,250,96],['date',305,96,232,50],['nr',604,96,186,48],['who',45,149,494,38],['addr',45,188,494,40],
+  ...[233,269,303,336,369].flatMap((y,i)=>[['t'+i,45,y,494,32],['a'+i,543,y,153,32],['k'+i,700,y,88,32]]),
+  ['sym',700,446,88,45],['by',45,517,120,65],['chk',169,517,120,65],['ok',293,517,122,65],['rap',419,520,118,30],['poz',419,552,118,30]];
+const svg=(inner,extra='')=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="38 32 757 557" font-family='${FONT}' ${extra}>${inner}</svg>`;
+
+/* ---------- rendering ---------- */
+const VB=757/557;
+function draw(){
+  const d=S.doc,s=sums();
+  $('paper').innerHTML=svg(form(d,s,'')+HIT.map(([f,x,y,w,h])=>`<rect data-f="${f}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/>`).join(''),'role="img" aria-label="Podgląd druku KP"');
+  const tooLong=cut;
+  $('total').textContent='Razem '+(s.bad?'–':zl(s.total)+','+gr(s.total)+' zł');
+  $('words').textContent=s.any&&!s.bad?words(s.total):'';
+  s.a.forEach((v,i)=>{const e=$('a'+i),b=Number.isNaN(v);e.classList.toggle('bad',b);e.setAttribute('aria-invalid',b)});
+  const miss=[!d.nr.trim()&&'numer',!d.date&&'data',!d.who.trim()&&'od kogo',!d.items.some(x=>x.t.trim())&&'za co',!s.any&&'kwota'].filter(Boolean);
+  const w=$('warn');
+  w.className=s.bad||tooLong||saveFailed?'bad':'';
+  w.textContent=s.bad?'Popraw zaznaczoną kwotę, np. 1250,50.'
+    :tooLong?'Któryś tekst nie mieści się na druku i został ucięty. Skróć go.'
+    :saveFailed?'Przeglądarka nie pozwala zapisywać danych (np. tryb prywatny). Listy znikną po zamknięciu.'
+    :miss.length?'Do uzupełnienia: '+miss.join(', ')+'.':'';
+  // stars
+  $('saveWho').textContent=whoSaved()?'Zapisane':'Zapisz';
+  d.items.forEach((x,i)=>{const on=whatSaved(x),b=$('s'+i);b.textContent=on?'★':'☆';b.classList.toggle('on',on);
+    b.title=on?'Usuń z listy zapisanych':'Zapisz na liście';b.setAttribute('aria-label',b.title+': pozycja '+(i+1))});
+  // print sheets
+  const marks=S.copies==='2'?['ORYGINAŁ','KOPIA']:[''], a4=S.paper==='A4';
+  const mm=a4?148:130, one=k=>svg(form(d,s,k),`style="width:${mm}mm;height:${(mm/VB).toFixed(2)}mm;flex:none"`);
+  $('pageCss').textContent=`@page{size:${a4?'A4 portrait':'148mm 105mm'};margin:0}`;
+  $('print').innerHTML=a4
+    ?`<div class="pg" style="height:296mm;padding-top:15mm;gap:18mm">${marks.map(one).join('')}</div>`
+    :marks.map(k=>`<div class="pg" style="height:104.5mm;justify-content:center">${one(k)}</div>`).join('');
+}
+function fill(){                                           // state -> inputs
+  for(const f of FIELDS)$(f).value=S.doc[f];
+  S.doc.items.forEach((x,i)=>{for(const k of 'tak')$(k+i).value=x[k]});
+  $('paperSel').value=S.paper;$('copies').value=S.copies;
+}
+const commit=()=>{save();draw()};
+
+/* ---------- saved lists ---------- */
+const same=(a,b)=>a.trim().toLocaleLowerCase('pl')===b.trim().toLocaleLowerCase('pl');
+const whoSaved=()=>!!S.doc.who.trim()&&S.who.some(x=>same(x.n,S.doc.who)&&same(x.a,S.doc.addr));
+const whatSaved=x=>!!x.t.trim()&&S.what.some(y=>same(y.t,x.t)&&same(y.k,x.k));
+const sortBy=(l,k)=>l.sort((a,b)=>a[k].localeCompare(b[k],'pl'));
+function removeFrom(list,entry){
+  S[list]=S[list].filter(x=>x!==entry);commit();
+  toast('Usunięto z listy: '+(entry.n||entry.t),()=>{S[list].push(entry);sortBy(S[list],list==='who'?'n':'t');commit()});
+}
+$('saveWho').onclick=()=>{
+  const n=S.doc.who.trim(),a=S.doc.addr.trim();
+  if(!n){$('who').focus();return toast('Najpierw wpisz, od kogo jest wpłata.')}
+  if(whoSaved())return toast('Ta osoba lub firma jest już na liście.');
+  S.who.push({n,a});sortBy(S.who,'n');commit();toast('Zapisano na liście: '+n);
+};
+function star(i){
+  const x=S.doc.items[i],t=x.t.trim(),k=x.k.trim();
+  if(!t){$('t'+i).focus();return toast('Najpierw wpisz, za co jest wpłata.')}
+  const old=S.what.find(y=>same(y.t,t)&&same(y.k,k));
+  if(old)return removeFrom('what',old);
+  S.what.push({t,k});sortBy(S.what,'t');commit();toast('Zapisano na liście: '+t);
+}
+// text field with a drop-down of saved entries
+function combo(input,list,main,sub,pick,empty){
+  const box=input.closest('.combo'),btn=document.createElement('button'),menu=document.createElement('div');
+  btn.type='button';btn.className='open';btn.textContent='▾';btn.tabIndex=-1;btn.setAttribute('aria-label','Pokaż zapisane');
+  menu.className='menu';menu.hidden=true;menu.id=input.id+'Menu';menu.setAttribute('role','listbox');box.append(btn,menu);
+  input.setAttribute('role','combobox');input.setAttribute('aria-controls',menu.id);input.setAttribute('aria-expanded','false');
+  let items=[],at=-1;
+  const close=()=>{menu.hidden=true;at=-1;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant')};
+  const mark=()=>{[...menu.querySelectorAll('.it')].forEach((e,i)=>{e.classList.toggle('on',i===at);e.setAttribute('aria-selected',i===at);if(i===at)e.scrollIntoView({block:'nearest'})});
+    at>=0?input.setAttribute('aria-activedescendant',menu.id+at):input.removeAttribute('aria-activedescendant')};
+  const show=all=>{
+    const q=all?'':input.value.trim().toLocaleLowerCase('pl');
+    items=S[list].filter(x=>(x[main]+' '+x[sub]).toLocaleLowerCase('pl').includes(q));
+    if(!items.length&&!all)return close();
+    menu.innerHTML=items.length?items.map((x,i)=>`<div class="it" role="option" id="${menu.id+i}" data-i="${i}"><span>${esc(x[main])}${x[sub]?`<small>${sub==='k'?'konto ':''}${esc(x[sub])}</small>`:''}</span><button type="button" tabindex="-1" title="Usuń z listy" aria-label="Usuń z listy: ${esc(x[main])}">✕</button></div>`).join(''):`<p>${empty}</p>`;
+    at=-1;menu.hidden=false;input.setAttribute('aria-expanded','true');
+  };
+  const choose=i=>{pick(items[i]);fill();commit();close()};
+  input.addEventListener('focus',()=>show(!input.value.trim()&&S[list].length>0));
+  input.addEventListener('click',()=>{if(menu.hidden)show(!input.value.trim()&&S[list].length>0)});
+  input.addEventListener('input',()=>show(false));
+  input.addEventListener('blur',close);
+  input.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(menu.hidden)show(true);
+      if(items.length){at=e.key==='ArrowDown'?(at+1)%items.length:(at<=0?items.length:at)-1;mark()}}
+    else if(e.key==='Enter'&&!menu.hidden&&at>=0){e.preventDefault();choose(at)}
+    else if(e.key==='Escape')close();
+  });
+  // mousedown would take focus away from the field and close the menu before the click
+  btn.addEventListener('mousedown',e=>e.preventDefault());menu.addEventListener('mousedown',e=>e.preventDefault());
+  btn.onclick=()=>{if(!menu.hidden)return close();input.focus();show(true)};
+  menu.onclick=e=>{const it=e.target.closest('.it');if(!it)return;
+    if(e.target.closest('button')){removeFrom(list,items[+it.dataset.i]);S[list].length?show(true):close()}else choose(+it.dataset.i)};
+}
+
+/* ---------- next number ---------- */
+// 12/2026 -> 13/2026, KP 007 -> KP 008; a new year starts from 1 when the number contains the year
+function nextNr(nr,oldY,newY){
+  const g=[...nr.matchAll(/\d+/g)];if(!g.length)return nr;
+  const isY=m=>/^20\d\d$/.test(m[0]);
+  const c=g.length>1?(g.find(m=>!isY(m))||g[g.length-1]):g[0], reset=oldY!==newY&&g.some(m=>m!==c&&m[0]===oldY);
+  const v=reset?'1':String(+c[0]+1);
+  return nr.replace(/\d+/g,(t,i)=>i===c.index?v.padStart(/^0/.test(t)?t.length:0,'0'):reset&&t===oldY?newY:t);
+}
+$('next').onclick=()=>{
+  const old=S.doc,d=blank();for(const k of KEEP)d[k]=old[k];
+  d.nr=nextNr(old.nr,old.date.slice(0,4),d.date.slice(0,4));
+  S.doc=d;fill();commit();$('who').focus();
+  toast('Nowy druk nr '+(d.nr||'–'),()=>{S.doc=old;fill();commit()});
+};
+
+/* ---------- toast, print, backup ---------- */
+let tt;
+function toast(msg,undo){
+  const t=$('toast'),b=t.lastElementChild;t.firstElementChild.textContent=msg;b.hidden=!undo;
+  b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?8000:3500);
+}
+$('go').onclick=()=>{
+  const i=sums().a.findIndex(x=>Number.isNaN(x));
+  if(i>=0){$('a'+i).focus();return toast('Popraw zaznaczoną kwotę, np. 1250,50.')}
+  window.print();
+};
+// the title becomes the suggested PDF file name
+const TITLE=document.title;
+addEventListener('beforeprint',()=>{document.title=('KP '+S.doc.nr+' '+S.doc.who).replace(/[\\/:*?"<>|]+/g,'-').trim()});
+addEventListener('afterprint',()=>{document.title=TITLE});
+$('exp').onclick=()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'kp',firm:S.doc.firm,by:S.doc.by,who:S.who,what:S.what},null,1)],{type:'application/json'}));
+  a.download='kp-kopia-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let o;try{o=JSON.parse(await f.text())}catch{}
+  if(!o||o.app!=='kp')return toast('To nie jest plik kopii z tej aplikacji.');
+  const before=JSON.stringify(S);let n=0;
+  for(const x of cleanWho(o.who))if(!S.who.some(y=>same(y.n,x.n)&&same(y.a,x.a))){S.who.push(x);n++}
+  for(const x of cleanWhat(o.what))if(!S.what.some(y=>same(y.t,x.t)&&same(y.k,x.k))){S.what.push(x);n++}
+  sortBy(S.who,'n');sortBy(S.what,'t');
+  if(str(o.firm))S.doc.firm=o.firm;if(str(o.by))S.doc.by=o.by;
+  fill();commit();toast('Wczytano kopię. Nowe pozycje na listach: '+n+'.',()=>{S=JSON.parse(before);fill();commit()});
+};
+
+/* ---------- start ---------- */
+for(let i=0;i<N;i++)$('rows').insertAdjacentHTML('beforeend',
+  `<div class="combo"><input id="t${i}" aria-label="Za co, pozycja ${i+1}"></div><input id="a${i}" inputmode="decimal" aria-label="Kwota, pozycja ${i+1}" style="text-align:right"><input id="k${i}" aria-label="Konto, pozycja ${i+1}"><button type="button" class="star" id="s${i}"></button>`);
+load();fill();
+if(S.doc.firm)$('dFirm').open=false;else $('dFirm').open=true;
+combo($('who'),'who','n','a',x=>{S.doc.who=x.n;S.doc.addr=x.a},'Lista jest pusta. Wpisz dane i kliknij „Zapisz”.');
+for(let i=0;i<N;i++){
+  combo($('t'+i),'what','t','k',x=>{S.doc.items[i].t=x.t;if(x.k)S.doc.items[i].k=x.k},'Lista jest pusta. Wpisz opis i kliknij gwiazdkę.');
+  $('s'+i).onclick=()=>star(i);
+  for(const k of 'tak')$(k+i).addEventListener('input',e=>{S.doc.items[i][k]=e.target.value;commit()});
+}
+for(const f of FIELDS)$(f).addEventListener('input',e=>{S.doc[f]=e.target.value;commit()});
+$('paperSel').onchange=e=>{S.paper=e.target.value;commit()};
+$('copies').onchange=e=>{S.copies=e.target.value;commit()};
+$('form').onsubmit=e=>e.preventDefault();
+$('paper').onclick=e=>{const f=e.target.dataset.f;if(!f)return;const el=$(f),d=el.closest('details');if(d)d.open=true;el.focus()};
+addEventListener('storage',e=>{if(e.key===KEY){load();fill();draw()}});   // the app open in two tabs
+draw();
+if(location.protocol==='https:'){
+  for(const [r,h] of [['manifest','manifest.webmanifest'],['apple-touch-icon','apple-touch-icon.png']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)}
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

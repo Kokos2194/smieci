@@ -1,6 +1,6 @@
 # Aplikacje
 
-Siedem niezależnych aplikacji na telefon i komputer. Każda leży w swoim folderze i działa sama: można ją skopiować osobno, np. na NAS.
+Osiem niezależnych aplikacji na telefon i komputer. Każda leży w swoim folderze i działa sama: można ją skopiować osobno, np. na NAS.
 
 | Folder | Aplikacja | Co robi | Adres |
 |---|---|---|---|
@@ -11,8 +11,9 @@ Siedem niezależnych aplikacji na telefon i komputer. Każda leży w swoim folde
 | [`oplaty/`](oplaty/) | **Opłaty** | Koszty eksploatacji domu: tabela roku jak w Excelu, wpłata i budżet, podsumowanie miesiąca, odczyty liczników, import z .xlsx. Na NAS-ie wspólne dane telefon ↔ telefon ↔ komputer | https://kokos2194.github.io/smieci/oplaty/ |
 | [`rodzina/`](rodzina/) | **Rodzina** | Sprawy rodzinne z notatkami i skanami, wspólny kalendarz, plany zajęć, przypomnienia i powiadomienia push. Działa na NAS-ie (na GitHub Pages tylko pokaz) | https://kokos2194.github.io/smieci/rodzina/ |
 | [`zakupy-praca/`](zakupy-praca/) | **Zakupy w pracy** | Dwa działy: Fimal (lista do odhaczenia i wysłania) oraz Inne (zamówione → dostarczone, linki, notatki). Na NAS-ie ta sama lista na telefonie i komputerze (na GitHub Pages pokaz) | https://kokos2194.github.io/smieci/zakupy-praca/ |
+| [`kp/`](kp/) | **Druk KP** | Dowody wpłaty KP: podgląd druku na żywo, zapisane „od kogo” i „za co”, kwota słownie, wydruk i PDF. Instalowana lokalnie na komputerze, bez NAS-a | https://kokos2194.github.io/smieci/kp/ |
 
-Pod adresem https://kokos2194.github.io/smieci/ jest lista wszystkich siedmiu.
+Pod adresem https://kokos2194.github.io/smieci/ jest lista wszystkich ośmiu.
 
 Szczegóły każdej aplikacji są w jej folderze, w pliku `README.md`. Instalacja na Synology: [`odbiory/INSTALACJA.md`](odbiory/INSTALACJA.md), sekcja „Instalacja na Synology” w [`delegacje/README.md`](delegacje/README.md), [`rodzina/INSTALACJA.md`](rodzina/INSTALACJA.md), [`smieci/INSTALACJA.md`](smieci/INSTALACJA.md), [`oplaty/INSTALACJA.md`](oplaty/INSTALACJA.md) i [`zakupy-praca/INSTALACJA.md`](zakupy-praca/INSTALACJA.md).
 
