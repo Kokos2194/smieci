@@ -54,6 +54,12 @@ details>*+*{margin-top:10px}
 #tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
 #tools label select{width:auto;display:block}
 #next{margin-left:auto}
+#sendBox{position:relative}
+#sendMenu{position:absolute;z-index:6;right:0;top:calc(100% + 4px);width:310px;max-width:90vw;background:var(--card);border:1px solid #B9BAB3;border-radius:8px;box-shadow:0 8px 24px #0002;padding:4px}
+#sendMenu button{display:block;width:100%;text-align:left;border:0;white-space:normal}
+#sendMenu button:hover{background:var(--soft)}
+#sendMenu small{display:block;color:var(--mute)}
+#sendMenu p{margin:4px 0 0;padding:8px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 #paper{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px;box-shadow:0 2px 10px #0001}
 svg{display:block;width:100%;height:auto}
 #paper [data-f]{cursor:text}
@@ -108,8 +114,9 @@ svg{display:block;width:100%;height:auto}
       <label>Raport kasowy poz.<input id="poz"></label>
     </div>
   </details>
-  <details><summary>Kopia zapasowa</summary>
-    <p class="hint">Listy i pieczątka są zapisane w tej przeglądarce. Plik kopii pozwala przenieść je na inny komputer.</p>
+  <details><summary>Pliki i kopia zapasowa</summary>
+    <p class="hint" id="dataHint">Listy i pieczątka są zapisane w tej przeglądarce. Plik kopii pozwala przenieść je na inny komputer.</p>
+    <button type="button" id="openDir" hidden>Otwórz folder z KP</button>
     <button type="button" id="exp">Zapisz kopię do pliku</button>
     <button type="button" id="imp">Wczytaj kopię</button>
     <input type="file" id="file" accept=".json,application/json" hidden>
@@ -121,7 +128,16 @@ svg{display:block;width:100%;height:auto}
     <label>Papier<select id="paperSel"><option value="A4">A4</option><option value="A6">A6 poziomo</option></select></label>
     <label>Egzemplarze<select id="copies"><option value="1">Jeden</option><option value="2">Oryginał i kopia</option></select></label>
     <button type="button" id="next">Nowy druk</button>
-    <button type="button" id="go" class="pri">Drukuj lub zapisz PDF</button>
+    <button type="button" id="go" class="pri">Drukuj</button>
+    <button type="button" id="pdf">Zapisz PDF</button>
+    <div id="sendBox"><button type="button" id="send" aria-expanded="false" aria-controls="sendMenu">Wyślij ▾</button>
+      <div id="sendMenu" hidden>
+        <button type="button" data-to="share" hidden>Wyślij z załącznikiem<small>Okno udostępniania Windows: wybierz WhatsApp, Outlook lub inny program</small></button>
+        <button type="button" data-to="gmail">E-mail przez Gmail</button>
+        <button type="button" data-to="mail">E-mail przez program pocztowy</button>
+        <button type="button" data-to="wa">WhatsApp</button>
+        <p id="sendHint">Gmail, program pocztowy i WhatsApp: PDF zapisze się w folderze Pobrane i otworzy się gotowa wiadomość. Plik trzeba do niej przeciągnąć.</p>
+      </div></div>
   </div>
   <div id="paper"></div>
   <p id="warn" role="status"></p>
@@ -146,8 +162,17 @@ let S={doc:blank(),who:[],what:[],paper:'A4',copies:'1'};
 const str=v=>typeof v==='string'?v:'';
 const cleanWho=l=>(Array.isArray(l)?l:[]).filter(x=>x&&str(x.n).trim()).map(x=>({n:x.n,a:str(x.a)}));
 const cleanWhat=l=>(Array.isArray(l)?l:[]).filter(x=>x&&str(x.t).trim()).map(x=>({t:x.t,k:str(x.k)}));
-function load(){
-  let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+// Started by DrukKP.exe the page keeps its data in files through the program (see windows/main.go);
+// anywhere else (opened from disk, https) it uses the browser's storage.
+const TOKEN=new URLSearchParams(location.search).get('k'),LOCAL=location.hostname==='127.0.0.1'&&!!TOKEN,WIN=Math.random().toString(36).slice(2);
+async function api(method,path,body,opt={}){
+  const r=await fetch('/api/'+path,{method,body,headers:{'X-Klucz':TOKEN,'X-Okno':WIN},...opt});
+  if(!r.ok)throw Error(await r.text());return r;
+}
+async function load(){
+  let o=null;
+  if(LOCAL)o=await (await api('GET','stan')).json();
+  else try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(!o)return;
   const d=blank();
   if(o.doc){for(const f of FIELDS)if(typeof o.doc[f]==='string')d[f]=o.doc[f];
@@ -155,7 +180,18 @@ function load(){
   S={doc:d,who:cleanWho(o.who),what:cleanWhat(o.what),paper:o.paper==='A6'?'A6':'A4',copies:o.copies==='2'?'2':'1'};
 }
 let saveFailed=false;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=false}catch{saveFailed=true}}
+let ready=false,dirty=false,timer=0,busy=false;                // ready: never write before the saved data was read
+async function flush(opt){
+  clearTimeout(timer);if(!dirty||(busy&&!opt))return;
+  dirty=false;busy=true;const was=saveFailed;
+  try{await api('PUT','stan',JSON.stringify(S),opt);saveFailed=false}catch{saveFailed=true;dirty=true;timer=setTimeout(flush,3000)}
+  busy=false;if(was!==saveFailed)draw();if(dirty&&!saveFailed)flush();
+}
+function save(){
+  if(!ready)return;
+  if(LOCAL){dirty=true;clearTimeout(timer);timer=setTimeout(flush,250);return}
+  try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=false}catch{saveFailed=true}
+}
 
 /* ---------- money ---------- */
 // -> grosze, null when empty, NaN when it is not an amount
@@ -297,6 +333,7 @@ function draw(){
   w.className=s.bad||tooLong||saveFailed?'bad':'';
   w.textContent=s.bad?'Popraw zaznaczoną kwotę, np. 1250,50.'
     :tooLong?'Któryś tekst nie mieści się na druku i został ucięty. Skróć go.'
+    :saveFailed&&LOCAL?'Nie udało się zapisać danych na dysku. Zamknij to okno i uruchom program ponownie z ikony Druk KP.'
     :saveFailed?'Przeglądarka nie pozwala zapisywać danych (np. tryb prywatny). Listy znikną po zamknięciu.'
     :miss.length?'Do uzupełnienia: '+miss.join(', ')+'.':'';
   // stars
@@ -393,19 +430,106 @@ $('next').onclick=()=>{
 
 /* ---------- toast, print, backup ---------- */
 let tt;
-function toast(msg,undo){
-  const t=$('toast'),b=t.lastElementChild;t.firstElementChild.textContent=msg;b.hidden=!undo;
+function toast(msg,undo,label='Cofnij'){
+  const t=$('toast'),b=t.lastElementChild;t.firstElementChild.textContent=msg;b.hidden=!undo;b.textContent=label;
   b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?8000:3500);
 }
-$('go').onclick=()=>{
-  const i=sums().a.findIndex(x=>Number.isNaN(x));
-  if(i>=0){$('a'+i).focus();return toast('Popraw zaznaczoną kwotę, np. 1250,50.')}
+function amountsOk(){
+  const i=sums().a.findIndex(x=>Number.isNaN(x));if(i<0)return true;
+  $('a'+i).focus();toast('Popraw zaznaczoną kwotę, np. 1250,50.');return false;
+}
+async function printKP(){
+  if(!amountsOk())return;
+  if(LOCAL){const f=await pdfOrWarn();if(!f||!await store(f))return}
   window.print();
-};
+}
+$('go').onclick=printKP;
+if(LOCAL)addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'){e.preventDefault();printKP()}});
 // the title becomes the suggested PDF file name
 const TITLE=document.title;
-addEventListener('beforeprint',()=>{document.title=('KP '+S.doc.nr+' '+S.doc.who).replace(/[\\/:*?"<>|]+/g,'-').trim()});
+const fileName=()=>('KP '+S.doc.nr+' '+S.doc.who).replace(/[\\/:*?"<>|\s]+/g,m=>/^\s+$/.test(m)?' ':'-').trim();
+addEventListener('beforeprint',()=>{document.title=fileName()});
 addEventListener('afterprint',()=>{document.title=TITLE});
+
+/* ---------- PDF: every form is drawn at 300 dpi and placed on the page as a JPEG; no library needed ---------- */
+async function jpeg(mark,mm){
+  const w=Math.round(mm/25.4*300),h=Math.round(w/VB),img=new Image();
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(form(S.doc,sums(),mark),`width="${w}" height="${h}"`));
+  await img.decode();
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));
+  return{w,h,data:new Uint8Array(await b.arrayBuffer())};
+}
+async function makePdf(){
+  const a4=S.paper==='A4',marks=S.copies==='2'?['ORYGINAŁ','KOPIA']:[''],mm=a4?148:130,hh=mm/VB,PW=a4?210:148,PH=a4?297:105;
+  const pt=v=>(v*72/25.4).toFixed(2),imgs=[];
+  for(const k of marks)imgs.push(await jpeg(k,mm));
+  const pages=a4?[imgs.map((_,i)=>[i,15+i*(hh+18)])]:imgs.map((_,i)=>[[i,(PH-hh)/2]]);
+  const enc=new TextEncoder(),parts=[],off=[];let len=0;
+  const put=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length};
+  const obj=(n,dict,stream)=>{off[n]=len;put(`${n} 0 obj\n${dict}\n`);if(stream){put('stream\n');put(stream);put('\nendstream\n')}put('endobj\n')};
+  const I=3,P=I+imgs.length;                               // 1 catalog, 2 pages, images, then page + content pairs
+  put('%PDF-1.4\n');
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+  obj(2,`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_,i)=>P+2*i+' 0 R').join(' ')}]>>`);
+  imgs.forEach((m,i)=>obj(I+i,`<</Type/XObject/Subtype/Image/Width ${m.w}/Height ${m.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${m.data.length}>>`,m.data));
+  pages.forEach((pg,i)=>{
+    const c=pg.map(([k,y])=>`q ${pt(mm)} 0 0 ${pt(hh)} ${pt((PW-mm)/2)} ${pt(PH-y-hh)} cm /I${k} Do Q`).join('\n');
+    obj(P+2*i,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pt(PW)} ${pt(PH)}]/Resources<</XObject<<${pg.map(([k])=>`/I${k} ${I+k} 0 R`).join('')}>>>>/Contents ${P+2*i+1} 0 R>>`);
+    obj(P+2*i+1,`<</Length ${c.length}>>`,c);
+  });
+  const xref=len;
+  put(`xref\n0 ${off.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`);
+  return new File(parts,fileName()+'.pdf',{type:'application/pdf'});
+}
+function download(f){
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+async function pdfOrWarn(){
+  if(!amountsOk())return null;
+  try{return await makePdf()}catch(e){console.error(e);toast('Nie udało się utworzyć PDF. Użyj Drukuj i wybierz „Zapisz jako PDF”.');return null}
+}
+// every printed, saved or sent form is kept as a PDF in Documents\Druk KP\Wystawione KP
+async function store(f){
+  try{return await (await api('POST','pdf?nazwa='+encodeURIComponent(f.name),f)).text()}
+  catch{toast('Nie udało się zapisać PDF na dysku. Uruchom program ponownie z ikony Druk KP.');return null}
+}
+const folder=()=>api('POST','folder').catch(()=>toast('Nie udało się otworzyć folderu.'));
+$('pdf').onclick=async()=>{
+  const f=await pdfOrWarn();if(!f)return;
+  if(LOCAL){const n=await store(f);if(n)toast('Zapisano: '+n,folder,'Otwórz folder')}
+  else{download(f);toast('Zapisano w folderze Pobrane: '+f.name)}
+};
+
+/* ---------- sending: links to Gmail/mail/WhatsApp cannot carry a file, only the system share window can ---------- */
+const menuS=$('sendMenu'),openS=o=>{menuS.hidden=!o;$('send').setAttribute('aria-expanded',o)};
+try{menuS.querySelector('[data-to=share]').hidden=!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]}))}catch{}
+$('send').onclick=()=>openS(menuS.hidden);
+addEventListener('click',e=>{if(!e.target.closest('#sendBox'))openS(false)});
+$('sendBox').addEventListener('keydown',e=>{if(e.key==='Escape'){openS(false);$('send').focus()}});
+menuS.onclick=async e=>{
+  const to=e.target.closest('button')?.dataset.to;if(!to)return;
+  openS(false);
+  const f=await pdfOrWarn();if(!f)return;
+  const subj=('Dowód wpłaty KP '+S.doc.nr).trim(),text='Dzień dobry,\nw załączniku przesyłam dowód wpłaty'+(S.doc.nr.trim()?' KP nr '+S.doc.nr.trim():' KP')+'.';
+  let stored=null;if(LOCAL&&!(stored=await store(f)))return;
+  if(to==='share'){
+    try{await navigator.share({files:[f],title:subj})}
+    catch(err){if(err.name==='AbortError')return;if(LOCAL)toast('Okno udostępniania nie zadziałało. Wybierz inny sposób wysłania.');else{download(f);toast('Okno udostępniania nie zadziałało. PDF jest w folderze Pobrane: '+f.name)}}
+    return;
+  }
+  const q=encodeURIComponent,url=to==='mail'?`mailto:?subject=${q(subj)}&body=${q(text.replace(/\n/g,'\r\n'))}`:to==='gmail'?`https://mail.google.com/mail/?view=cm&fs=1&su=${q(subj)}&body=${q(text)}`:`https://wa.me/?text=${q(text)}`;
+  if(LOCAL){
+    let copied=true;try{await api('POST','schowek',stored)}catch{copied=false;folder()}
+    try{await api('POST','link',url)}catch{return toast('Nie udało się otworzyć wiadomości. PDF jest zapisany.',folder,'Otwórz folder')}
+    return toast(copied?'PDF jest skopiowany. Kliknij w treść wiadomości i naciśnij Ctrl+V.':'Przeciągnij do wiadomości plik '+stored,folder,'Otwórz folder');
+  }
+  download(f);
+  if(to==='mail')location.href=url;else window.open(url,'_blank','noopener');
+  toast('Dołącz do wiadomości plik z folderu Pobrane: '+f.name);
+};
+
 $('exp').onclick=()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'kp',firm:S.doc.firm,by:S.doc.by,who:S.who,what:S.what},null,1)],{type:'application/json'}));
   a.download='kp-kopia-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -426,8 +550,7 @@ $('file').onchange=async e=>{
 /* ---------- start ---------- */
 for(let i=0;i<N;i++)$('rows').insertAdjacentHTML('beforeend',
   `<div class="combo"><input id="t${i}" aria-label="Za co, pozycja ${i+1}"></div><input id="a${i}" inputmode="decimal" aria-label="Kwota, pozycja ${i+1}" style="text-align:right"><input id="k${i}" aria-label="Konto, pozycja ${i+1}"><button type="button" class="star" id="s${i}"></button>`);
-load();fill();
-if(S.doc.firm)$('dFirm').open=false;else $('dFirm').open=true;
+$('openDir').onclick=folder;
 combo($('who'),'who','n','a',x=>{S.doc.who=x.n;S.doc.addr=x.a},'Lista jest pusta. Wpisz dane i kliknij „Zapisz”.');
 for(let i=0;i<N;i++){
   combo($('t'+i),'what','t','k',x=>{S.doc.items[i].t=x.t;if(x.k)S.doc.items[i].k=x.k},'Lista jest pusta. Wpisz opis i kliknij gwiazdkę.');
@@ -439,8 +562,18 @@ $('paperSel').onchange=e=>{S.paper=e.target.value;commit()};
 $('copies').onchange=e=>{S.copies=e.target.value;commit()};
 $('form').onsubmit=e=>e.preventDefault();
 $('paper').onclick=e=>{const f=e.target.dataset.f;if(!f)return;const el=$(f),d=el.closest('details');if(d)d.open=true;el.focus()};
-addEventListener('storage',e=>{if(e.key===KEY){load();fill();draw()}});   // the app open in two tabs
+const reload=()=>load().then(()=>{fill();draw()}).catch(()=>{});            // the app open in two windows
+if(LOCAL){
+  $('openDir').hidden=false;
+  $('dataHint').textContent='Listy i pieczątka zapisują się w folderze Dokumenty\\Druk KP, a każdy wydrukowany, zapisany lub wysłany druk trafia jako PDF do podfolderu Wystawione KP.';
+  $('sendHint').textContent='Gmail, program pocztowy i WhatsApp: otworzy się gotowa wiadomość, a PDF będzie skopiowany. Wklej go do wiadomości klawiszami Ctrl+V.';
+  new EventSource('/api/okno?k='+TOKEN).onmessage=e=>{if(e.data!==WIN&&!dirty&&!busy)reload()};   // also keeps the program running
+  addEventListener('pagehide',()=>flush({keepalive:true}));
+}else addEventListener('storage',e=>{if(e.key===KEY)reload()});
 draw();
+load().then(()=>{ready=true;fill();draw();$('dFirm').open=!S.doc.firm},()=>{
+  $('form').inert=true;$('tools').inert=true;$('warn').className='bad';
+  $('warn').textContent='Nie udało się odczytać danych. Zamknij to okno i uruchom program ponownie z ikony Druk KP.'});
 if(location.protocol==='https:'){
   for(const [r,h] of [['manifest','manifest.webmanifest'],['apple-touch-icon','apple-touch-icon.png']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)}
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

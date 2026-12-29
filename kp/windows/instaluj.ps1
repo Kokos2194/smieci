@@ -1,30 +1,21 @@
 ﻿# Instaluje Druk KP dla bieżącego użytkownika (bez uprawnień administratora).
-# Ponowne uruchomienie aktualizuje program; zapisane listy zostają, bo trzyma je przeglądarka.
+# Ponowne uruchomienie aktualizuje program. Dane są osobno, w folderze Dokumenty\Druk KP, i zostają.
 $ErrorActionPreference = 'Stop'
 try {
   $cel = Join-Path $env:LOCALAPPDATA 'DrukKP'
+  $exe = Join-Path $cel 'DrukKP.exe'
   New-Item -ItemType Directory -Force -Path $cel | Out-Null
-  foreach ($p in 'index.html', 'icon-192.png', 'kp.ico') {
+  # działającego programu nie da się podmienić
+  Get-Process -Name 'DrukKP' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | ForEach-Object { $_ | Stop-Process -Force; $_.WaitForExit(5000) | Out-Null }
+  foreach ($p in 'DrukKP.exe', 'kp.ico') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $p) -Destination $cel -Force
     Unblock-File -LiteralPath (Join-Path $cel $p)
   }
-  $strona = Join-Path $cel 'index.html'
-  $adres = ([Uri]$strona).AbsoluteUri
-
-  # Edge jest w każdym Windows 10 i 11; Chrome w zapasie. Parametr --app daje okno bez paska adresu.
-  $przegladarka = @(
-    "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
-    "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
-    "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
-    "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
-    "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe"
-  ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-
   $sh = New-Object -ComObject WScript.Shell
   foreach ($folder in 'Desktop', 'Programs') {
     $s = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath($folder)) 'Druk KP.lnk'))
-    if ($przegladarka) { $s.TargetPath = $przegladarka; $s.Arguments = "--app=`"$adres`"" }
-    else { $s.TargetPath = $strona }
+    $s.TargetPath = $exe
+    $s.Arguments = ''
     $s.WorkingDirectory = $cel
     $s.IconLocation = (Join-Path $cel 'kp.ico')
     $s.Save()
